@@ -5,12 +5,16 @@ import { credentialsSchema, isFailure, login, me, signup } from "./service.js";
 
 export async function signupHandler(req: Request, res: Response) {
   const parsed = credentialsSchema.safeParse(req.body);
-  if (!parsed.success || !parsed.data.name) {
-    badRequest(res, "name, email, and password (min 6) required");
+  if (!parsed.success || !parsed.data.name || !parsed.data.phone) {
+    badRequest(res, "name, email, phone, and password (min 6) required");
     return;
   }
 
-  const result = await signup({ ...parsed.data, name: parsed.data.name });
+  const result = await signup({
+    ...parsed.data,
+    name: parsed.data.name,
+    phone: parsed.data.phone,
+  });
   if (isFailure(result)) {
     res.status(result.status).json({ error: result.error });
     return;

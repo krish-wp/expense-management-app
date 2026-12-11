@@ -21,6 +21,7 @@ enum SplitMode {
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
+  phone        String   @unique
   name         String
   passwordHash String
   createdAt    DateTime @default(now())
@@ -85,9 +86,9 @@ model Settlement {
   createdAt    DateTime @default(now())
 
   friendship Friendship @relation(fields: [friendshipId], references: [id], onDelete: Cascade)
-  fromUser   User @relation("SettlementFrom", fields: [fromUserId], references: [id])
-  toUser     User @relation("SettlementTo", fields: [toUserId], references: [id])
-  addedBy    User @relation("SettlementAddedBy", fields: [addedById], references: [id])
+  fromUser   User       @relation("SettlementFrom", fields: [fromUserId], references: [id])
+  toUser     User       @relation("SettlementTo", fields: [toUserId], references: [id])
+  addedBy    User       @relation("SettlementAddedBy", fields: [addedById], references: [id])
 
   @@index([friendshipId])
 }
