@@ -23,9 +23,7 @@ export function Friend() {
   const [friendship, setFriendship] = useState<Friendship | null>(null)
   const [balance, setBalance] = useState<Balance | null>(null)
   const [expenses, setExpenses] = useState<Expense[]>([])
-  const [editing, setEditing] = useState<Expense | null>(null)
   const [showSettlement, setShowSettlement] = useState(false)
-  const [deletingId, setDeletingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -85,32 +83,6 @@ export function Friend() {
     await load()
   }
 
-  async function handleUpdate(input: {
-    title: string
-    amountPaise: number
-    paidById: string
-    splitMode: SplitMode
-  }) {
-    if (!editing) return
-    await api.updateExpense(editing.id, input)
-    setEditing(null)
-    setError(null)
-    await load()
-  }
-
-  async function handleDelete(expense: Expense) {
-    setDeletingId(expense.id)
-    try {
-      await api.deleteExpense(expense.id)
-      setError(null)
-      await load()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete')
-    } finally {
-      setDeletingId(null)
-    }
-  }
-
   async function handleSettlement(input: {
     fromUserId: string
     toUserId: string
@@ -168,27 +140,10 @@ export function Friend() {
           Expenses
         </h2>
         <div className="mt-3">
-          {editing ? (
-            <ExpenseForm
-              me={user}
-              friend={friend}
-              expense={editing}
-              onSubmit={handleUpdate}
-              onCancel={() => setEditing(null)}
-            />
-          ) : (
-            <ExpenseForm me={user} friend={friend} onSubmit={handleCreate} />
-          )}
+          <ExpenseForm me={user} friend={friend} onSubmit={handleCreate} />
         </div>
         <div className="mt-4">
-          <ExpenseList
-            expenses={expenses}
-            me={user}
-            friend={friend}
-            onEdit={setEditing}
-            onDelete={handleDelete}
-            deletingId={deletingId}
-          />
+          <ExpenseList expenses={expenses} me={user} friend={friend} />
         </div>
       </section>
     </main>

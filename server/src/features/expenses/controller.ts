@@ -5,6 +5,7 @@ import { userId } from "../../shared/http.js";
 import {
   createExpense,
   deleteExpense,
+  getExpense,
   isServiceError,
   listExpenses,
   updateExpense,
@@ -41,6 +42,15 @@ export async function listHandler(req: Request, res: Response) {
     return;
   }
   res.json({ expenses: result.expenses });
+}
+
+export async function getHandler(req: Request, res: Response) {
+  const result = await getExpense(userId(req), String(req.params.id));
+  if (isServiceError(result)) {
+    res.status(result.status).json({ error: result.error });
+    return;
+  }
+  res.json({ expense: result.expense });
 }
 
 export async function createHandler(req: Request, res: Response) {

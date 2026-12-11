@@ -105,6 +105,8 @@ export const api = {
     request<{ expenses: Expense[] }>(
       `/expenses?friendshipId=${encodeURIComponent(friendshipId)}`,
     ),
+  getExpense: (id: string) =>
+    request<{ expense: Expense }>(`/expenses/${encodeURIComponent(id)}`),
   createExpense: (body: {
     friendshipId: string
     title: string

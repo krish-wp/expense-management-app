@@ -34,6 +34,22 @@ export async function listExpenses(
   return { status: 200, expenses: rows.map(serializeExpense) };
 }
 
+export async function getExpense(
+  me: string,
+  expenseId: string,
+): Promise<ExpenseResult | ServiceError> {
+  const expense = await prisma.expense.findUnique({
+    where: { id: expenseId },
+    include: expenseInclude,
+  });
+  if (!expense) return { status: 404, error: "Expense not found" };
+
+  const friendship = await loadAcceptedFriendship(expense.friendshipId, me);
+  if (!friendship) return { status: 404, error: "Expense not found" };
+
+  return { status: 200, expense: serializeExpense(expense) };
+}
+
 export async function createExpense(
   me: string,
   input: {

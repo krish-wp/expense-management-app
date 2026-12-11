@@ -7,6 +7,7 @@ import {
 } from 'react-router-dom'
 import { AuthProvider } from './auth'
 import { AppHeader } from './components/AppHeader'
+import { ExpenseDetail } from './pages/ExpenseDetail'
 import { Friend } from './pages/Friend'
 import { Home } from './pages/Home'
 import { Login } from './pages/Login'
@@ -31,6 +32,7 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/friends/requests" element={<Requests />} />
             <Route path="/friends/:friendshipId" element={<Friend />} />
+            <Route path="/expenses/:expenseId" element={<ExpenseDetail />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
           </Route>
