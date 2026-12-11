@@ -3,6 +3,7 @@ import { type ActivityItem, type User, formatPaise } from '../api'
 type Props = {
   activity: ActivityItem[]
   me: User
+  friend: User
 }
 
 function formatDate(iso: string): string {
@@ -15,7 +16,7 @@ function formatDate(iso: string): string {
   })
 }
 
-export function ActivityList({ activity, me }: Props) {
+export function ActivityList({ activity, me, friend }: Props) {
   if (activity.length === 0) {
     return (
       <p className="rounded border border-neutral-200 bg-white px-4 py-6 text-sm text-neutral-500">
@@ -29,6 +30,9 @@ export function ActivityList({ activity, me }: Props) {
       {activity.map((item) => {
         if (item.kind === 'expense') {
           const e = item.expense
+          const payer = e.paidBy.id === me.id ? 'you' : friend.name
+          const splitNote =
+            e.splitMode === 'NONE' ? 'no split' : 'split equally'
           return (
             <li key={`e-${e.id}`} className="px-4 py-3 text-sm">
               <p>
@@ -36,7 +40,7 @@ export function ActivityList({ activity, me }: Props) {
                   {e.addedBy.id === me.id ? 'You' : e.addedBy.name}
                 </span>{' '}
                 added “{e.title}” — {formatPaise(e.amountPaise)}, paid by{' '}
-                {e.paidBy.id === me.id ? 'you' : e.paidBy.name}
+                {payer} ({splitNote})
               </p>
               <p className="mt-0.5 text-xs text-neutral-500">{formatDate(item.at)}</p>
             </li>

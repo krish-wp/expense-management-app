@@ -19,6 +19,8 @@ export type Friendship = {
   direction: 'incoming' | 'outgoing' | null
 }
 
+export type SplitMode = 'NONE' | 'EQUAL'
+
 export type Expense = {
   id: string
   friendshipId: string
@@ -26,6 +28,7 @@ export type Expense = {
   amountPaise: number
   paidBy: User
   addedBy: User
+  splitMode: SplitMode
   createdAt: string
   updatedAt: string
 }
@@ -107,6 +110,7 @@ export const api = {
     title: string
     amountPaise: number
     paidById: string
+    splitMode: SplitMode
   }) =>
     request<{ expense: Expense }>('/expenses', {
       method: 'POST',
@@ -114,7 +118,12 @@ export const api = {
     }),
   updateExpense: (
     id: string,
-    body: { title?: string; amountPaise?: number; paidById?: string },
+    body: {
+      title?: string
+      amountPaise?: number
+      paidById?: string
+      splitMode?: SplitMode
+    },
   ) =>
     request<{ expense: Expense }>(`/expenses/${id}`, {
       method: 'PATCH',

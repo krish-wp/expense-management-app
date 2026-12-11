@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
 import {
   api,
-  type ActivityItem,
   type Balance,
   type Expense,
   type Friendship,
+  type SplitMode,
 } from '../api'
 import { useAuth } from '../auth'
-import { ActivityList } from '../components/ActivityList'
 import { BalanceCard } from '../components/BalanceCard'
 import { ExpenseForm } from '../components/ExpenseForm'
 import { ExpenseList } from '../components/ExpenseList'
@@ -21,23 +20,20 @@ export function Friend() {
   const [friendship, setFriendship] = useState<Friendship | null>(null)
   const [balance, setBalance] = useState<Balance | null>(null)
   const [expenses, setExpenses] = useState<Expense[]>([])
-  const [activity, setActivity] = useState<ActivityItem[]>([])
   const [editing, setEditing] = useState<Expense | null>(null)
   const [showSettlement, setShowSettlement] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    const [all, bal, exp, act] = await Promise.all([
+    const [all, bal, exp] = await Promise.all([
       api.listFriendships('ACCEPTED'),
       api.getBalance(friendshipId),
       api.listExpenses(friendshipId),
-      api.getActivity(friendshipId),
     ])
     setFriendship(all.friendships.find((f) => f.id === friendshipId) ?? null)
     setBalance(bal)
     setExpenses(exp.expenses)
-    setActivity(act.activity)
   }, [friendshipId])
 
   useEffect(() => {
@@ -49,7 +45,7 @@ export function Friend() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-lg px-4 py-16 text-sm text-neutral-500">
+      <main className="mx-auto max-w-lg px-4 py-8 text-sm text-neutral-500">
         Loading…
       </main>
     )
@@ -59,18 +55,15 @@ export function Friend() {
 
   if (error && !friendship) {
     return (
-      <main className="mx-auto max-w-lg px-4 py-16">
-        <Link to="/" className="text-sm underline">
-          ← Friends
-        </Link>
-        <p className="mt-4 text-sm text-red-700">{error}</p>
+      <main className="mx-auto max-w-lg px-4 py-8">
+        <p className="text-sm text-red-700">{error}</p>
       </main>
     )
   }
 
   if (!friendship) {
     return (
-      <main className="mx-auto max-w-lg px-4 py-16 text-sm text-neutral-500">
+      <main className="mx-auto max-w-lg px-4 py-8 text-sm text-neutral-500">
         Loading…
       </main>
     )
@@ -82,6 +75,7 @@ export function Friend() {
     title: string
     amountPaise: number
     paidById: string
+    splitMode: SplitMode
   }) {
     await api.createExpense({ friendshipId, ...input })
     setError(null)
@@ -92,6 +86,7 @@ export function Friend() {
     title: string
     amountPaise: number
     paidById: string
+    splitMode: SplitMode
   }) {
     if (!editing) return
     await api.updateExpense(editing.id, input)
@@ -124,11 +119,8 @@ export function Friend() {
   }
 
   return (
-    <main className="mx-auto max-w-lg px-4 py-16">
-      <Link to="/" className="text-sm underline">
-        ← Friends
-      </Link>
-      <h1 className="mt-4 text-2xl font-semibold tracking-tight">{friend.name}</h1>
+    <main className="mx-auto max-w-lg px-4 py-8">
+      <h1 className="text-2xl font-semibold tracking-tight">{friend.name}</h1>
       <p className="mt-1 text-sm text-neutral-600">{friend.email}</p>
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
 
@@ -171,17 +163,11 @@ export function Friend() {
           <ExpenseList
             expenses={expenses}
             me={user}
+            friend={friend}
             onEdit={setEditing}
             onDelete={handleDelete}
             deletingId={deletingId}
           />
-        </div>
-      </section>
-
-      <section className="mt-8">
-        <h2 className="text-sm font-medium">Activity</h2>
-        <div className="mt-3">
-          <ActivityList activity={activity} me={user} />
         </div>
       </section>
     </main>
