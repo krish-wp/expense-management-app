@@ -17,7 +17,7 @@ type Props = {
 export function SettlementForm({ me, friend, netPaise, onSubmit, onCancel }: Props) {
   const defaultToFriend = netPaise < 0
   const [fromUserId, setFromUserId] = useState(defaultToFriend ? me.id : friend.id)
-  const [toUserId, setToUserId] = useState(defaultToFriend ? friend.id : me.id)
+  const toUserId = fromUserId === me.id ? friend.id : me.id
   const [amount, setAmount] = useState(
     netPaise !== 0 ? (Math.abs(netPaise) / 100).toString() : '',
   )
@@ -51,44 +51,44 @@ export function SettlementForm({ me, friend, netPaise, onSubmit, onCancel }: Pro
     >
       <p className="text-sm font-medium">Record repayment</p>
       <div className="mt-3 grid gap-3">
-        <div>
-          <label
-            htmlFor="settlement-from"
-            className="block text-xs font-medium text-neutral-600"
-          >
+        <fieldset>
+          <legend className="text-xs font-medium text-neutral-600">
             Paid by
-          </label>
-          <select
-            id="settlement-from"
-            value={fromUserId}
-            onChange={(e) => {
-              setFromUserId(e.target.value)
-              setToUserId(e.target.value === me.id ? friend.id : me.id)
-            }}
-            className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
-          >
-            <option value={me.id}>You</option>
-            <option value={friend.id}>{friend.name}</option>
-          </select>
-        </div>
-        <div>
-          <label
-            htmlFor="settlement-to"
-            className="block text-xs font-medium text-neutral-600"
-          >
-            Paid to
-          </label>
-          <select
-            id="settlement-to"
-            value={toUserId}
-            disabled
-            className="mt-1 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-sm"
-          >
-            <option value={fromUserId === me.id ? friend.id : me.id}>
-              {fromUserId === me.id ? friend.name : 'You'}
-            </option>
-          </select>
-        </div>
+          </legend>
+          <div className="mt-1.5 flex flex-wrap gap-2">
+            {[
+              { value: me.id, label: 'You' },
+              { value: friend.id, label: friend.name },
+            ].map((opt) => (
+              <label
+                key={opt.value}
+                className={`cursor-pointer rounded-full px-3 py-1.5 text-sm font-medium transition ${
+                  fromUserId === opt.value
+                    ? 'bg-indigo-600 text-white'
+                    : 'border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-600'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="settlementFrom"
+                  value={opt.value}
+                  checked={fromUserId === opt.value}
+                  onChange={() => setFromUserId(opt.value)}
+                  className="sr-only"
+                />
+                {opt.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <p className="text-xs text-neutral-500">
+          Paid to{' '}
+          <span className="font-medium text-neutral-700">
+            {toUserId === me.id ? 'You' : friend.name}
+          </span>
+        </p>
+
         <div>
           <label
             htmlFor="settlement-amount"
