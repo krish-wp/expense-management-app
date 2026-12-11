@@ -19,6 +19,38 @@ export type Friendship = {
   direction: 'incoming' | 'outgoing' | null
 }
 
+export type Expense = {
+  id: string
+  friendshipId: string
+  title: string
+  amountPaise: number
+  paidBy: User
+  addedBy: User
+  createdAt: string
+  updatedAt: string
+}
+
+export type Settlement = {
+  id: string
+  friendshipId: string
+  fromUser: User
+  toUser: User
+  amountPaise: number
+  addedBy: User
+  createdAt: string
+}
+
+export type Balance = {
+  friendshipId: string
+  netPaise: number
+  youOwePaise: number
+  friendOwesPaise: number
+}
+
+export type ActivityItem =
+  | { kind: 'expense'; at: string; expense: Expense }
+  | { kind: 'settlement'; at: string; settlement: Settlement }
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   if (!headers.has('Content-Type') && init.body) {
@@ -65,4 +97,62 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify({ action }),
     }),
+
+  listExpenses: (friendshipId: string) =>
+    request<{ expenses: Expense[] }>(
+      `/expenses?friendshipId=${encodeURIComponent(friendshipId)}`,
+    ),
+  createExpense: (body: {
+    friendshipId: string
+    title: string
+    amountPaise: number
+    paidById: string
+  }) =>
+    request<{ expense: Expense }>('/expenses', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  updateExpense: (
+    id: string,
+    body: { title?: string; amountPaise?: number; paidById?: string },
+  ) =>
+    request<{ expense: Expense }>(`/expenses/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  deleteExpense: (id: string) =>
+    request<{ ok: boolean }>(`/expenses/${id}`, { method: 'DELETE' }),
+
+  listSettlements: (friendshipId: string) =>
+    request<{ settlements: Settlement[] }>(
+      `/settlements?friendshipId=${encodeURIComponent(friendshipId)}`,
+    ),
+  createSettlement: (body: {
+    friendshipId: string
+    fromUserId: string
+    toUserId: string
+    amountPaise: number
+  }) =>
+    request<{ settlement: Settlement }>('/settlements', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  getBalance: (friendshipId: string) =>
+    request<Balance>(`/balances/${encodeURIComponent(friendshipId)}`),
+  getAllBalances: () => request<{ balances: Balance[] }>('/balances'),
+
+  getActivity: (friendshipId: string) =>
+    request<{ activity: ActivityItem[] }>(
+      `/activity/${encodeURIComponent(friendshipId)}`,
+    ),
+}
+
+/** Format integer paise as ₹ display string. */
+export function formatPaise(paise: number): string {
+  const rupees = paise / 100
+  return `₹${rupees.toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`
 }

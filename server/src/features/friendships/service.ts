@@ -1,0 +1,93 @@
+import { prisma } from "../../shared/prisma.js";
+import { orderedPair } from "./pair.js";
+import { serializeFriendship, type SerializedFriendship } from "./serializer.js";
+
+const friendshipInclude = {
+  user1: { select: { id: true, email: true, name: true } },
+  user2: { select: { id: true, email: true, name: true } },
+} as const;
+
+export type ListResult = { friendships: SerializedFriendship[] };
+
+export async function list(me: string, status?: string): Promise<ListResult> {
+  const rows = await prisma.friendship.findMany({
+    where: {
+      OR: [{ user1Id: me }, { user2Id: me }],
+      ...(status === "PENDING" || status === "ACCEPTED" || status === "REJECTED"
+        ? { status }
+        : { status: { in: ["PENDING", "ACCEPTED"] } }),
+    },
+    include: friendshipInclude,
+    orderBy: { updatedAt: "desc" },
+  });
+
+  return { friendships: rows.map((f) => serializeFriendship(f, me)) };
+}
+
+type SendResult =
+  | { status: 400 | 404 | 409; error: string }
+  | { status: 201; friendship: SerializedFriendship };
+
+export async function sendRequest(me: string, email: string): Promise<SendResult> {
+  const other = await prisma.user.findUnique({ where: { email } });
+  if (!other) return { status: 404, error: "User not found" };
+  if (other.id === me) return { status: 400, error: "Cannot connect with yourself" };
+
+  const [user1Id, user2Id] = orderedPair(me, other.id);
+  const existing = await prisma.friendship.findUnique({
+    where: { user1Id_user2Id: { user1Id, user2Id } },
+  });
+
+  if (existing?.status === "ACCEPTED") {
+    return { status: 409, error: "Already connected" };
+  }
+  if (existing?.status === "PENDING") {
+    return { status: 409, error: "Request already pending" };
+  }
+
+  const friendship = existing
+    ? await prisma.friendship.update({
+        where: { id: existing.id },
+        data: { status: "PENDING", requestedById: me },
+        include: friendshipInclude,
+      })
+    : await prisma.friendship.create({
+        data: { user1Id, user2Id, requestedById: me, status: "PENDING" },
+        include: friendshipInclude,
+      });
+
+  return { status: 201, friendship: serializeFriendship(friendship, me) };
+}
+
+type RespondResult =
+  | { status: 400 | 403 | 404; error: string }
+  | { status: 200; friendship: SerializedFriendship };
+
+export async function respond(
+  me: string,
+  id: string,
+  action: "accept" | "reject",
+): Promise<RespondResult> {
+  const friendship = await prisma.friendship.findUnique({
+    where: { id },
+    include: friendshipInclude,
+  });
+
+  if (!friendship || (friendship.user1Id !== me && friendship.user2Id !== me)) {
+    return { status: 404, error: "Friendship not found" };
+  }
+  if (friendship.status !== "PENDING") {
+    return { status: 400, error: "Friendship is not pending" };
+  }
+  if (friendship.requestedById === me) {
+    return { status: 403, error: "Only the recipient can accept or reject" };
+  }
+
+  const updated = await prisma.friendship.update({
+    where: { id: friendship.id },
+    data: { status: action === "accept" ? "ACCEPTED" : "REJECTED" },
+    include: friendshipInclude,
+  });
+
+  return { status: 200, friendship: serializeFriendship(updated, me) };
+}

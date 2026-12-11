@@ -1,9 +1,14 @@
 import "dotenv/config";
 import cors from "cors";
 import express from "express";
-import { prisma } from "./prisma.js";
-import { authRouter } from "./auth/routes.js";
-import { friendshipsRouter, usersRouter } from "./friendships/routes.js";
+import { prisma } from "./shared/prisma.js";
+import { authRouter } from "./features/auth/routes.js";
+import { usersRouter } from "./features/users/routes.js";
+import { friendshipsRouter } from "./features/friendships/routes.js";
+import { expensesRouter } from "./features/expenses/routes.js";
+import { settlementsRouter } from "./features/settlements/routes.js";
+import { balancesRouter } from "./features/balances/routes.js";
+import { activityRouter } from "./features/activity/routes.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
@@ -23,6 +28,10 @@ app.get("/health", async (_req, res) => {
 app.use("/auth", authRouter);
 app.use("/users", usersRouter);
 app.use("/friendships", friendshipsRouter);
+app.use("/expenses", expensesRouter);
+app.use("/settlements", settlementsRouter);
+app.use("/balances", balancesRouter);
+app.use("/activity", activityRouter);
 
 app.listen(port, () => {
   console.log(`API listening on http://localhost:${port}`);

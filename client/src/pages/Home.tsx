@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { api, type Friendship } from '../api'
+import { api, formatPaise, type Balance, type Friendship } from '../api'
 import { useAuth } from '../auth'
 
 export function Home() {
   const { user, loading, logout } = useAuth()
   const [friends, setFriends] = useState<Friendship[]>([])
+  const [balances, setBalances] = useState<Map<string, Balance>>(new Map())
   const [pendingCount, setPendingCount] = useState(0)
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -13,13 +14,17 @@ export function Home() {
   const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
-    const [accepted, pending] = await Promise.all([
+    const [accepted, pending, allBalances] = await Promise.all([
       api.listFriendships('ACCEPTED'),
       api.listFriendships('PENDING'),
+      api.getAllBalances(),
     ])
     setFriends(accepted.friendships)
     setPendingCount(
       pending.friendships.filter((f) => f.direction === 'incoming').length,
+    )
+    setBalances(
+      new Map(allBalances.balances.map((b) => [b.friendshipId, b])),
     )
   }, [])
 
@@ -55,6 +60,25 @@ export function Home() {
     } finally {
       setBusy(false)
     }
+  }
+
+  function balanceBadge(f: Friendship) {
+    const b = balances.get(f.id)
+    if (!b || b.netPaise === 0) {
+      return <span className="text-xs text-neutral-500">settled up</span>
+    }
+    if (b.netPaise > 0) {
+      return (
+        <span className="text-xs font-medium text-green-700">
+          owes you {formatPaise(b.netPaise)}
+        </span>
+      )
+    }
+    return (
+      <span className="text-xs font-medium text-red-700">
+        you owe {formatPaise(-b.netPaise)}
+      </span>
+    )
   }
 
   return (
@@ -109,9 +133,17 @@ export function Home() {
           </li>
         )}
         {friends.map((f) => (
-          <li key={f.id} className="px-4 py-3 text-sm">
-            <p className="font-medium">{f.friend.name}</p>
-            <p className="text-neutral-600">{f.friend.email}</p>
+          <li key={f.id}>
+            <Link
+              to={`/friends/${f.id}`}
+              className="flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-neutral-50"
+            >
+              <div className="min-w-0">
+                <p className="font-medium">{f.friend.name}</p>
+                <p className="truncate text-neutral-600">{f.friend.email}</p>
+              </div>
+              {balanceBadge(f)}
+            </Link>
           </li>
         ))}
       </ul>

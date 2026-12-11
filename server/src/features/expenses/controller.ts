@@ -1,0 +1,80 @@
+import type { Request, Response } from "express";
+import { z } from "zod";
+import { badRequest } from "../../shared/errors.js";
+import { userId } from "../../shared/http.js";
+import {
+  createExpense,
+  deleteExpense,
+  isServiceError,
+  listExpenses,
+  updateExpense,
+} from "./service.js";
+
+const amountSchema = z.number().int().positive();
+const createSchema = z.object({
+  friendshipId: z.string().min(1),
+  title: z.string().trim().min(1).max(200),
+  amountPaise: amountSchema,
+  paidById: z.string().min(1),
+});
+const updateSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200).optional(),
+    amountPaise: amountSchema.optional(),
+    paidById: z.string().min(1).optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, { message: "No fields to update" });
+
+export async function listHandler(req: Request, res: Response) {
+  const friendshipId = typeof req.query.friendshipId === "string" ? req.query.friendshipId : "";
+  if (!friendshipId) {
+    badRequest(res, "friendshipId query required");
+    return;
+  }
+
+  const result = await listExpenses(userId(req), friendshipId);
+  if (isServiceError(result)) {
+    res.status(result.status).json({ error: result.error });
+    return;
+  }
+  res.json({ expenses: result.expenses });
+}
+
+export async function createHandler(req: Request, res: Response) {
+  const parsed = createSchema.safeParse(req.body);
+  if (!parsed.success) {
+    badRequest(res, "friendshipId, title, amountPaise (>0), paidById required");
+    return;
+  }
+
+  const result = await createExpense(userId(req), parsed.data);
+  if (isServiceError(result)) {
+    res.status(result.status).json({ error: result.error });
+    return;
+  }
+  res.status(201).json({ expense: result.expense });
+}
+
+export async function updateHandler(req: Request, res: Response) {
+  const parsed = updateSchema.safeParse(req.body);
+  if (!parsed.success) {
+    badRequest(res, "Provide title, amountPaise, or paidById to update");
+    return;
+  }
+
+  const result = await updateExpense(userId(req), String(req.params.id), parsed.data);
+  if (isServiceError(result)) {
+    res.status(result.status).json({ error: result.error });
+    return;
+  }
+  res.json({ expense: result.expense });
+}
+
+export async function deleteHandler(req: Request, res: Response) {
+  const result = await deleteExpense(userId(req), String(req.params.id));
+  if (isServiceError(result)) {
+    res.status(result.status).json({ error: result.error });
+    return;
+  }
+  res.json({ ok: true });
+}
