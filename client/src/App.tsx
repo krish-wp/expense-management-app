@@ -11,6 +11,7 @@ import { ExpenseDetail } from './pages/ExpenseDetail'
 import { Friend } from './pages/Friend'
 import { Home } from './pages/Home'
 import { Login } from './pages/Login'
+import { Profile } from './pages/Profile'
 import { Requests } from './pages/Requests'
 import { Signup } from './pages/Signup'
 
@@ -30,6 +31,7 @@ export default function App() {
         <Routes>
           <Route element={<AppLayout />}>
             <Route path="/" element={<Home />} />
+            <Route path="/profile" element={<Profile />} />
             <Route path="/friends/requests" element={<Requests />} />
             <Route path="/friends/:friendshipId" element={<Friend />} />
             <Route path="/expenses/:expenseId" element={<ExpenseDetail />} />

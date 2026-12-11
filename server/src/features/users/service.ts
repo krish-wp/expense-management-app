@@ -14,3 +14,33 @@ export async function searchByEmail(me: string, email: string): Promise<SearchRe
 
   return { user };
 }
+
+type ProfileUser = { id: string; email: string; name: string; phone: string };
+
+type UpdateResult = { user: ProfileUser } | { error: string };
+
+export async function updateMe(
+  me: string,
+  input: { name?: string; phone?: string },
+): Promise<UpdateResult> {
+  if (input.phone !== undefined) {
+    const existing = await prisma.user.findUnique({
+      where: { phone: input.phone },
+      select: { id: true },
+    });
+    if (existing && existing.id !== me) {
+      return { error: "Mobile number already registered — one account per number" };
+    }
+  }
+
+  const user = await prisma.user.update({
+    where: { id: me },
+    data: {
+      ...(input.name !== undefined ? { name: input.name } : {}),
+      ...(input.phone !== undefined ? { phone: input.phone } : {}),
+    },
+    select: { id: true, email: true, name: true, phone: true },
+  });
+
+  return { user };
+}

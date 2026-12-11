@@ -67,7 +67,13 @@ export function AppHeader() {
                 </span>
               )}
             </Link>
-            <Avatar name={user.name} size="sm" />
+            <Link
+              to="/profile"
+              aria-label="Profile"
+              className="rounded-full ring-offset-2 hover:ring-2 hover:ring-indigo-600"
+            >
+              <Avatar name={user.name} size="sm" />
+            </Link>
             <button
               type="button"
               onClick={logout}

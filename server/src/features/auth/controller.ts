@@ -1,7 +1,15 @@
 import type { Request, Response } from "express";
+import { z } from "zod";
 import { badRequest, unauthorized } from "../../shared/errors.js";
 import { userId } from "../../shared/http.js";
-import { credentialsSchema, isFailure, login, me, signup } from "./service.js";
+import {
+  changePassword,
+  credentialsSchema,
+  isFailure,
+  login,
+  me,
+  signup,
+} from "./service.js";
 
 export async function signupHandler(req: Request, res: Response) {
   const parsed = credentialsSchema.safeParse(req.body);
@@ -44,4 +52,27 @@ export async function meHandler(req: Request, res: Response) {
     return;
   }
   res.json({ user });
+}
+
+const passwordSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: z.string().min(6),
+});
+
+export async function changePasswordHandler(req: Request, res: Response) {
+  const parsed = passwordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    badRequest(res, "currentPassword and newPassword (min 6) required");
+    return;
+  }
+  const result = await changePassword(
+    userId(req),
+    parsed.data.currentPassword,
+    parsed.data.newPassword,
+  );
+  if (isFailure(result)) {
+    res.status(result.status).json({ error: result.error });
+    return;
+  }
+  res.json({ ok: true });
 }

@@ -16,11 +16,11 @@ type AuthFailure = { status: 400 | 401 | 409; error: string };
 type AuthSuccess = {
   status: 200 | 201;
   token: string;
-  user: { id: string; email: string; name: string };
+  user: { id: string; email: string; name: string; phone: string };
 };
 export type AuthResult = AuthFailure | AuthSuccess;
 
-function isFailure(r: AuthResult): r is AuthFailure {
+function isFailure(r: { status: number }): r is AuthFailure {
   return "error" in r;
 }
 
@@ -63,7 +63,7 @@ export async function signup(
   const passwordHash = await bcrypt.hash(password, 10);
   const user = await prisma.user.create({
     data: { email, phone, passwordHash, name },
-    select: { id: true, email: true, name: true },
+    select: { id: true, email: true, name: true, phone: true },
   });
 
   return { status: 201, token: signToken(user.id), user };
@@ -82,7 +82,7 @@ export async function login(input: {
   return {
     status: 200,
     token: signToken(user.id),
-    user: { id: user.id, email: user.email, name: user.name },
+    user: { id: user.id, email: user.email, name: user.name, phone: user.phone },
   };
 }
 
@@ -91,8 +91,22 @@ export { isFailure };
 export async function me(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, email: true, name: true },
+    select: { id: true, email: true, name: true, phone: true },
   });
   if (!user) return null;
   return user;
+}
+
+export async function changePassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string,
+): Promise<AuthFailure | { status: 200; ok: true }> {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    return { status: 401, error: "Current password is incorrect" };
+  }
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+  return { status: 200, ok: true };
 }

@@ -9,7 +9,7 @@ export function setToken(token: string | null) {
   else localStorage.removeItem(TOKEN_KEY)
 }
 
-export type User = { id: string; email: string; name: string }
+export type User = { id: string; email: string; name: string; phone: string }
 
 export type Friendship = {
   id: string
@@ -82,6 +82,16 @@ export const api = {
       body: JSON.stringify(body),
     }),
   me: () => request<{ user: User }>('/auth/me'),
+  updateMe: (body: { name?: string; phone?: string }) =>
+    request<{ user: User }>('/users/me', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  changePassword: (body: { currentPassword: string; newPassword: string }) =>
+    request<{ ok: boolean }>('/auth/password', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
   searchUser: (email: string) =>
     request<{ user: User | null }>(
       `/users/search?email=${encodeURIComponent(email)}`,

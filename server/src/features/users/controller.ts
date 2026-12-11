@@ -1,10 +1,16 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { badRequest } from "../../shared/errors.js";
+import { badRequest, conflict } from "../../shared/errors.js";
 import { userId } from "../../shared/http.js";
-import { searchByEmail } from "./service.js";
+import { normalizePhone } from "../auth/service.js";
+import { searchByEmail, updateMe } from "./service.js";
 
 const emailSchema = z.string().email().transform((e) => e.trim().toLowerCase());
+
+const updateSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  phone: z.string().trim().min(1).max(20).optional(),
+});
 
 export async function searchHandler(req: Request, res: Response) {
   const parsed = emailSchema.safeParse(req.query.email);
@@ -14,4 +20,37 @@ export async function searchHandler(req: Request, res: Response) {
   }
 
   res.json(await searchByEmail(userId(req), parsed.data));
+}
+
+export async function updateMeHandler(req: Request, res: Response) {
+  const parsed = updateSchema.safeParse(req.body);
+  if (!parsed.success) {
+    badRequest(res, "name or phone required");
+    return;
+  }
+  if (parsed.data.name === undefined && parsed.data.phone === undefined) {
+    badRequest(res, "name or phone required");
+    return;
+  }
+
+  let phone: string | undefined;
+  if (parsed.data.phone !== undefined) {
+    const normalized = normalizePhone(parsed.data.phone);
+    if (!normalized) {
+      badRequest(res, "Enter a valid 10-digit mobile number");
+      return;
+    }
+    phone = normalized;
+  }
+
+  const result = await updateMe(userId(req), {
+    name: parsed.data.name,
+    phone,
+  });
+  if ("error" in result) {
+    conflict(res, result.error);
+    return;
+  }
+
+  res.json({ user: result.user });
 }

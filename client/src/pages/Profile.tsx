@@ -1,0 +1,305 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, Navigate } from 'react-router-dom'
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
+import { api, type User } from '../api'
+import { useAuth } from '../auth'
+import { Avatar } from '../components/Avatar'
+import { Spinner } from '../components/Spinner'
+
+export function Profile() {
+  const { user, loading, updateUser } = useAuth()
+
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [detailsError, setDetailsError] = useState<string | null>(null)
+  const [detailsMessage, setDetailsMessage] = useState<string | null>(null)
+  const [detailsBusy, setDetailsBusy] = useState(false)
+
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showNew, setShowNew] = useState(false)
+  const [pwError, setPwError] = useState<string | null>(null)
+  const [pwMessage, setPwMessage] = useState<string | null>(null)
+  const [pwBusy, setPwBusy] = useState(false)
+
+  useEffect(() => {
+    if (!user) return
+    setName(user.name)
+    setPhone(user.phone)
+  }, [user])
+
+  useEffect(() => {
+    if (!detailsMessage) return
+    const t = setTimeout(() => setDetailsMessage(null), 2500)
+    return () => clearTimeout(t)
+  }, [detailsMessage])
+
+  useEffect(() => {
+    if (!pwMessage) return
+    const t = setTimeout(() => setPwMessage(null), 2500)
+    return () => clearTimeout(t)
+  }, [pwMessage])
+
+  if (loading) {
+    return (
+      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
+        <Spinner />
+      </main>
+    )
+  }
+
+  if (!user) return <Navigate to="/login" replace />
+
+  async function onSaveDetails(e: FormEvent) {
+    e.preventDefault()
+    setDetailsError(null)
+    setDetailsMessage(null)
+    setDetailsBusy(true)
+    try {
+      const { user: updated } = await api.updateMe({
+        name: name.trim(),
+        phone: phone.trim(),
+      })
+      updateUser(updated as User)
+      setDetailsMessage('Saved')
+    } catch (err) {
+      setDetailsError(
+        err instanceof Error ? err.message : 'Failed to save details',
+      )
+    } finally {
+      setDetailsBusy(false)
+    }
+  }
+
+  async function onChangePassword(e: FormEvent) {
+    e.preventDefault()
+    setPwError(null)
+    setPwMessage(null)
+    if (newPassword !== confirmPassword) {
+      setPwError('New passwords do not match')
+      return
+    }
+    setPwBusy(true)
+    try {
+      await api.changePassword({
+        currentPassword,
+        newPassword,
+      })
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+      setPwMessage('Password updated')
+    } catch (err) {
+      setPwError(
+        err instanceof Error ? err.message : 'Failed to change password',
+      )
+    } finally {
+      setPwBusy(false)
+    }
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
+      <Link
+        to="/"
+        aria-label="Back to friends"
+        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+      >
+        <ArrowLeft size={16} aria-hidden="true" />
+        Friends
+      </Link>
+
+      <div className="mt-3 flex items-center gap-3">
+        <Avatar name={user.name} size="lg" />
+        <div className="min-w-0">
+          <h1 className="truncate text-2xl font-semibold tracking-tight">
+            {user.name}
+          </h1>
+          <p className="truncate text-sm text-neutral-500">{user.email}</p>
+        </div>
+      </div>
+
+      <section className="mt-8">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
+          Personal details
+        </h2>
+        <form
+          onSubmit={onSaveDetails}
+          className="mt-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-card"
+        >
+          <div className="grid gap-3">
+            <div>
+              <label
+                htmlFor="profile-name"
+                className="block text-xs font-medium text-neutral-600"
+              >
+                Name
+              </label>
+              <input
+                id="profile-name"
+                type="text"
+                required
+                maxLength={80}
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="profile-phone"
+                className="block text-xs font-medium text-neutral-600"
+              >
+                Mobile number
+              </label>
+              <input
+                id="profile-phone"
+                type="tel"
+                inputMode="tel"
+                required
+                autoComplete="tel"
+                placeholder="10-digit mobile number"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 tabular-nums"
+              />
+              <p className="mt-1 text-xs text-neutral-500">
+                One account per mobile number.
+              </p>
+            </div>
+            <div>
+              <label
+                htmlFor="profile-email"
+                className="block text-xs font-medium text-neutral-600"
+              >
+                Email
+              </label>
+              <input
+                id="profile-email"
+                type="email"
+                value={user.email}
+                disabled
+                readOnly
+                className="mt-1 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-sm text-neutral-500"
+              />
+              <p className="mt-1 text-xs text-neutral-500">
+                Email can&apos;t be changed.
+              </p>
+            </div>
+          </div>
+          {detailsError && (
+            <p className="mt-2 text-sm text-red-700">{detailsError}</p>
+          )}
+          {detailsMessage && (
+            <p className="mt-2 text-sm text-green-700">{detailsMessage}</p>
+          )}
+          <div className="mt-3">
+            <button
+              type="submit"
+              disabled={detailsBusy}
+              className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+            >
+              {detailsBusy ? 'Saving…' : 'Save'}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section className="mt-8">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
+          Change password
+        </h2>
+        <form
+          onSubmit={onChangePassword}
+          className="mt-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-card"
+        >
+          <div className="grid gap-3">
+            <div>
+              <label
+                htmlFor="profile-current-password"
+                className="block text-xs font-medium text-neutral-600"
+              >
+                Current password
+              </label>
+              <input
+                id="profile-current-password"
+                type="password"
+                required
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="profile-new-password"
+                className="block text-xs font-medium text-neutral-600"
+              >
+                New password
+              </label>
+              <div className="relative mt-1">
+                <input
+                  id="profile-new-password"
+                  type={showNew ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 pr-11 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNew((v) => !v)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-neutral-500 hover:text-neutral-700"
+                  aria-label={showNew ? 'Hide password' : 'Show password'}
+                >
+                  {showNew ? (
+                    <EyeOff size={16} aria-hidden="true" />
+                  ) : (
+                    <Eye size={16} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+              <p className="mt-1 text-xs text-neutral-500">At least 6 characters.</p>
+            </div>
+            <div>
+              <label
+                htmlFor="profile-confirm-password"
+                className="block text-xs font-medium text-neutral-600"
+              >
+                Confirm new password
+              </label>
+              <input
+                id="profile-confirm-password"
+                type="password"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+              />
+            </div>
+          </div>
+          {pwError && <p className="mt-2 text-sm text-red-700">{pwError}</p>}
+          {pwMessage && (
+            <p className="mt-2 text-sm text-green-700">{pwMessage}</p>
+          )}
+          <div className="mt-3">
+            <button
+              type="submit"
+              disabled={pwBusy}
+              className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+            >
+              {pwBusy ? 'Saving…' : 'Change password'}
+            </button>
+          </div>
+        </form>
+      </section>
+    </main>
+  )
+}
