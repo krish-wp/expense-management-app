@@ -3,3 +3,12 @@ dist
 .env
 *.log
 .DS_Store
+
+# IDE / editor
+.idea/
+.vscode/
+
+# Android signing keys (never commit)
+*.keystore
+*.jks
+*.apk

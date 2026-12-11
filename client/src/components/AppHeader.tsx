@@ -40,7 +40,7 @@ export function AppHeader() {
         <Link
           to="/"
           className="flex items-center gap-2.5 text-sm font-semibold tracking-tight"
-          aria-label="Expense Sharing home"
+          aria-label="YUNO home"
         >
           <span
             aria-hidden="true"
@@ -48,7 +48,7 @@ export function AppHeader() {
           >
             ₹
           </span>
-          <span className="hidden sm:inline">Expense Sharing</span>
+          <span className="hidden sm:inline">YUNO</span>
         </Link>
 
         {user && (

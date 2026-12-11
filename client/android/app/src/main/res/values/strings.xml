@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">YUNO</string>
+    <string name="title_activity_main">YUNO</string>
+    <string name="package_name">com.krish.yuno</string>
+    <string name="custom_url_scheme">com.krish.yuno</string>
+</resources>
