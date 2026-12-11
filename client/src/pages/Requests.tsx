@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { api, type Friendship } from '../api'
 import { useAuth } from '../auth'
 
@@ -23,7 +23,7 @@ export function Requests() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-lg px-4 py-16 text-sm text-neutral-500">
+      <main className="mx-auto max-w-lg px-4 py-8 text-sm text-neutral-500">
         Loading…
       </main>
     )
@@ -48,11 +48,8 @@ export function Requests() {
   const outgoing = items.filter((f) => f.direction === 'outgoing')
 
   return (
-    <main className="mx-auto max-w-lg px-4 py-16">
-      <Link to="/" className="text-sm underline">
-        ← Friends
-      </Link>
-      <h1 className="mt-4 text-2xl font-semibold tracking-tight">Requests</h1>
+    <main className="mx-auto max-w-lg px-4 py-8">
+      <h1 className="text-2xl font-semibold tracking-tight">Requests</h1>
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
 
       <section className="mt-8">
@@ -66,16 +63,16 @@ export function Requests() {
               key={f.id}
               className="flex items-center justify-between gap-3 px-4 py-3 text-sm"
             >
-              <div>
+              <div className="min-w-0">
                 <p className="font-medium">{f.friend.name}</p>
-                <p className="text-neutral-600">{f.friend.email}</p>
+                <p className="truncate text-neutral-600">{f.friend.email}</p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex shrink-0 gap-2">
                 <button
                   type="button"
                   disabled={busyId === f.id}
                   onClick={() => respond(f.id, 'accept')}
-                  className="rounded bg-neutral-900 px-2.5 py-1 text-white disabled:opacity-50"
+                  className="rounded bg-indigo-600 px-2.5 py-1.5 text-xs text-white hover:bg-indigo-700 disabled:opacity-50"
                 >
                   Accept
                 </button>
@@ -83,7 +80,7 @@ export function Requests() {
                   type="button"
                   disabled={busyId === f.id}
                   onClick={() => respond(f.id, 'reject')}
-                  className="rounded border border-neutral-300 px-2.5 py-1 disabled:opacity-50"
+                  className="rounded border border-neutral-300 px-2.5 py-1.5 text-xs hover:bg-neutral-100 disabled:opacity-50"
                 >
                   Reject
                 </button>
@@ -102,8 +99,8 @@ export function Requests() {
           {outgoing.map((f) => (
             <li key={f.id} className="px-4 py-3 text-sm">
               <p className="font-medium">{f.friend.name}</p>
-              <p className="text-neutral-600">{f.friend.email}</p>
-              <p className="mt-1 text-neutral-500">Pending</p>
+              <p className="truncate text-neutral-600">{f.friend.email}</p>
+              <p className="mt-1 text-xs text-neutral-500">Pending</p>
             </li>
           ))}
         </ul>

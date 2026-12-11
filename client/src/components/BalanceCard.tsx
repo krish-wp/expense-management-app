@@ -29,7 +29,7 @@ export function BalanceCard({ balance, friendName, onRecordRepayment }: Props) {
         type="button"
         onClick={onRecordRepayment}
         disabled={net === 0}
-        className="mt-2 rounded border border-neutral-300 px-3 py-1.5 text-sm disabled:opacity-50"
+        className="mt-2 rounded border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100 disabled:opacity-50"
       >
         Record repayment
       </button>

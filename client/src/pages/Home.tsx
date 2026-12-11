@@ -1,10 +1,16 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { api, formatPaise, type Balance, type Friendship } from '../api'
 import { useAuth } from '../auth'
 
 export function Home() {
-  const { user, loading, logout } = useAuth()
+  const { user, loading } = useAuth()
   const [friends, setFriends] = useState<Friendship[]>([])
   const [balances, setBalances] = useState<Map<string, Balance>>(new Map())
   const [pendingCount, setPendingCount] = useState(0)
@@ -34,6 +40,22 @@ export function Home() {
       setError(err instanceof Error ? err.message : 'Failed to load friends'),
     )
   }, [user, load])
+
+  useEffect(() => {
+    if (!message) return
+    const t = setTimeout(() => setMessage(null), 2500)
+    return () => clearTimeout(t)
+  }, [message])
+
+  const totals = useMemo(() => {
+    let owed = 0
+    let owe = 0
+    for (const b of balances.values()) {
+      if (b.netPaise > 0) owed += b.netPaise
+      else owe += -b.netPaise
+    }
+    return { owed, owe }
+  }, [balances])
 
   if (loading) {
     return (
@@ -69,56 +91,67 @@ export function Home() {
     }
     if (b.netPaise > 0) {
       return (
-        <span className="text-xs font-medium text-green-700">
+        <span className="rounded bg-green-50 px-2 py-0.5 text-sm font-medium text-green-700">
           owes you {formatPaise(b.netPaise)}
         </span>
       )
     }
     return (
-      <span className="text-xs font-medium text-red-700">
+      <span className="rounded bg-red-50 px-2 py-0.5 text-sm font-medium text-red-700">
         you owe {formatPaise(-b.netPaise)}
       </span>
     )
   }
 
   return (
-    <main className="mx-auto max-w-lg px-4 py-16">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Hi, {user.name}
-          </h1>
-          <p className="mt-1 text-sm text-neutral-600">{user.email}</p>
+    <main className="mx-auto max-w-lg px-4 py-8">
+      <h1 className="text-2xl font-semibold tracking-tight">
+        Hi, {user.name}
+      </h1>
+      <p className="mt-1 text-sm text-neutral-600">{user.email}</p>
+
+      <div className="mt-6 grid grid-cols-2 gap-3">
+        <div className="rounded border border-neutral-200 bg-white px-4 py-3">
+          <p className="text-xs text-neutral-500">You are owed</p>
+          <p className="mt-1 text-lg font-semibold text-green-700">
+            {formatPaise(totals.owed)}
+          </p>
         </div>
-        <button
-          type="button"
-          onClick={logout}
-          className="rounded border border-neutral-300 px-3 py-1.5 text-sm"
-        >
-          Log out
-        </button>
+        <div className="rounded border border-neutral-200 bg-white px-4 py-3">
+          <p className="text-xs text-neutral-500">You owe</p>
+          <p className="mt-1 text-lg font-semibold text-red-700">
+            {formatPaise(totals.owe)}
+          </p>
+        </div>
       </div>
 
       <div className="mt-6 flex items-center justify-between text-sm">
         <h2 className="font-medium">Friends</h2>
-        <Link to="/friends/requests" className="underline">
+        <Link
+          to="/friends/requests"
+          className="text-indigo-600 underline-offset-4 hover:underline"
+        >
           Requests{pendingCount > 0 ? ` (${pendingCount})` : ''}
         </Link>
       </div>
 
       <form onSubmit={onAdd} className="mt-4 flex gap-2">
+        <label htmlFor="friend-email" className="sr-only">
+          Friend&apos;s email
+        </label>
         <input
+          id="friend-email"
           type="email"
           required
           placeholder="Friend's email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="min-w-0 flex-1 rounded border border-neutral-300 px-3 py-2 text-sm"
+          className="min-w-0 flex-1 rounded border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
         />
         <button
           type="submit"
           disabled={busy}
-          className="rounded bg-neutral-900 px-3 py-2 text-sm text-white disabled:opacity-50"
+          className="rounded bg-indigo-600 px-3 py-2 text-sm text-white hover:bg-indigo-700 disabled:opacity-50"
         >
           Add
         </button>

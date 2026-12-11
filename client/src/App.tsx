@@ -1,21 +1,39 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import {
+  BrowserRouter,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+} from 'react-router-dom'
 import { AuthProvider } from './auth'
+import { AppHeader } from './components/AppHeader'
 import { Friend } from './pages/Friend'
 import { Home } from './pages/Home'
 import { Login } from './pages/Login'
 import { Requests } from './pages/Requests'
 import { Signup } from './pages/Signup'
 
+function AppLayout() {
+  return (
+    <>
+      <AppHeader />
+      <Outlet />
+    </>
+  )
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/friends/requests" element={<Requests />} />
-          <Route path="/friends/:friendshipId" element={<Friend />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
+          <Route element={<AppLayout />}>
+            <Route path="/" element={<Home />} />
+            <Route path="/friends/requests" element={<Requests />} />
+            <Route path="/friends/:friendshipId" element={<Friend />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+          </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

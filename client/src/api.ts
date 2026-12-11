@@ -157,11 +157,12 @@ export const api = {
     ),
 }
 
-/** Format integer paise as ₹ display string. */
+/** Format integer paise as ₹ display string (no decimals when whole). */
 export function formatPaise(paise: number): string {
   const rupees = paise / 100
+  const whole = paise % 100 === 0
   return `₹${rupees.toLocaleString('en-IN', {
-    minimumFractionDigits: 2,
+    minimumFractionDigits: whole ? 0 : 2,
     maximumFractionDigits: 2,
   })}`
 }
