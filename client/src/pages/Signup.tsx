@@ -7,6 +7,7 @@ export function Signup() {
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -19,7 +20,7 @@ export function Signup() {
     setError(null)
     setPending(true)
     try {
-      await signup(name, email, password)
+      await signup(name, email, phone, password)
       navigate('/')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Signup failed')
@@ -64,6 +65,28 @@ export function Signup() {
             onChange={(e) => setEmail(e.target.value)}
             className="mt-1 w-full rounded border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
           />
+        </div>
+        <div>
+          <label
+            htmlFor="signup-phone"
+            className="block text-xs font-medium text-neutral-600"
+          >
+            Mobile number
+          </label>
+          <input
+            id="signup-phone"
+            type="tel"
+            inputMode="tel"
+            required
+            autoComplete="tel"
+            placeholder="10-digit mobile number"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className="mt-1 w-full rounded border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+          />
+          <p className="mt-1 text-xs text-neutral-500">
+            One account per mobile number.
+          </p>
         </div>
         <div>
           <label

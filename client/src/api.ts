@@ -71,7 +71,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
-  signup: (body: { name: string; email: string; password: string }) =>
+  signup: (body: { name: string; email: string; phone: string; password: string }) =>
     request<{ token: string; user: User }>('/auth/signup', {
       method: 'POST',
       body: JSON.stringify(body),
