@@ -13,6 +13,11 @@ enum FriendshipStatus {
   REJECTED
 }
 
+enum SplitMode {
+  NONE
+  EQUAL
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -53,14 +58,15 @@ model Friendship {
 }
 
 model Expense {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   friendshipId String
   title        String
   amountPaise  Int
   paidById     String
   addedById    String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  splitMode    SplitMode @default(EQUAL)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   friendship Friendship @relation(fields: [friendshipId], references: [id], onDelete: Cascade)
   paidBy     User       @relation("PaidBy", fields: [paidById], references: [id])
@@ -79,9 +85,9 @@ model Settlement {
   createdAt    DateTime @default(now())
 
   friendship Friendship @relation(fields: [friendshipId], references: [id], onDelete: Cascade)
-  fromUser   User       @relation("SettlementFrom", fields: [fromUserId], references: [id])
-  toUser     User       @relation("SettlementTo", fields: [toUserId], references: [id])
-  addedBy    User       @relation("SettlementAddedBy", fields: [addedById], references: [id])
+  fromUser   User @relation("SettlementFrom", fields: [fromUserId], references: [id])
+  toUser     User @relation("SettlementTo", fields: [toUserId], references: [id])
+  addedBy    User @relation("SettlementAddedBy", fields: [addedById], references: [id])
 
   @@index([friendshipId])
 }

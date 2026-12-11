@@ -11,17 +11,20 @@ import {
 } from "./service.js";
 
 const amountSchema = z.number().int().positive();
+const splitModeSchema = z.enum(["NONE", "EQUAL"]);
 const createSchema = z.object({
   friendshipId: z.string().min(1),
   title: z.string().trim().min(1).max(200),
   amountPaise: amountSchema,
   paidById: z.string().min(1),
+  splitMode: splitModeSchema,
 });
 const updateSchema = z
   .object({
     title: z.string().trim().min(1).max(200).optional(),
     amountPaise: amountSchema.optional(),
     paidById: z.string().min(1).optional(),
+    splitMode: splitModeSchema.optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: "No fields to update" });
 
@@ -43,7 +46,7 @@ export async function listHandler(req: Request, res: Response) {
 export async function createHandler(req: Request, res: Response) {
   const parsed = createSchema.safeParse(req.body);
   if (!parsed.success) {
-    badRequest(res, "friendshipId, title, amountPaise (>0), paidById required");
+    badRequest(res, "friendshipId, title, amountPaise (>0), paidById, splitMode required");
     return;
   }
 
@@ -58,7 +61,7 @@ export async function createHandler(req: Request, res: Response) {
 export async function updateHandler(req: Request, res: Response) {
   const parsed = updateSchema.safeParse(req.body);
   if (!parsed.success) {
-    badRequest(res, "Provide title, amountPaise, or paidById to update");
+    badRequest(res, "Provide title, amountPaise, paidById, or splitMode to update");
     return;
   }
 

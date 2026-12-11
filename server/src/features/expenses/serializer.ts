@@ -1,5 +1,7 @@
 export type ExpenseUser = { id: string; email: string; name: string };
 
+export type SplitMode = "NONE" | "EQUAL";
+
 export type ExpenseRecord = {
   id: string;
   friendshipId: string;
@@ -7,6 +9,7 @@ export type ExpenseRecord = {
   amountPaise: number;
   paidById: string;
   addedById: string;
+  splitMode: SplitMode;
   createdAt: Date;
   updatedAt: Date;
   paidBy: ExpenseUser;
@@ -20,6 +23,7 @@ export type SerializedExpense = {
   amountPaise: number;
   paidBy: ExpenseUser;
   addedBy: ExpenseUser;
+  splitMode: SplitMode;
   createdAt: string;
   updatedAt: string;
 };
@@ -32,6 +36,7 @@ export function serializeExpense(e: ExpenseRecord): SerializedExpense {
     amountPaise: e.amountPaise,
     paidBy: e.paidBy,
     addedBy: e.addedBy,
+    splitMode: e.splitMode,
     createdAt: e.createdAt.toISOString(),
     updatedAt: e.updatedAt.toISOString(),
   };

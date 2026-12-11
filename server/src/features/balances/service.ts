@@ -12,13 +12,18 @@ export type FriendshipBalance = {
   friendOwesPaise: number;
 };
 
-type ExpenseRow = { amountPaise: number; paidById: string };
+type ExpenseRow = {
+  amountPaise: number;
+  paidById: string;
+  splitMode: "NONE" | "EQUAL";
+};
 type SettlementRow = { amountPaise: number; fromUserId: string; toUserId: string };
 
 /**
  * net > 0 → friend owes you.
- * Expenses: payer receives otherShare, payer pays own share.
- * Settlement from→to: from reduces what from owes (moves net against from).
+ * NONE: non-payer owes the full amount to the payer.
+ * EQUAL: each owes their share (remainder to payer).
+ * Settlement from→to: from reduces what from owes.
  */
 export function computeNet(
   me: string,
@@ -29,10 +34,16 @@ export function computeNet(
   let net = 0;
 
   for (const e of expenses) {
-    const { otherShare } = splitEqual(e.amountPaise);
-    // I paid → friend owes me their share; friend paid → I owe my share
-    if (e.paidById === me) net += otherShare;
-    else if (e.paidById === otherId) net -= otherShare;
+    if (e.splitMode === "NONE") {
+      // Full amount: non-payer owes payer
+      if (e.paidById === me) net += e.amountPaise;
+      else if (e.paidById === otherId) net -= e.amountPaise;
+    } else {
+      const { otherShare } = splitEqual(e.amountPaise);
+      // I paid → friend owes me their share; friend paid → I owe my share
+      if (e.paidById === me) net += otherShare;
+      else if (e.paidById === otherId) net -= otherShare;
+    }
   }
 
   for (const s of settlements) {
@@ -49,7 +60,7 @@ async function loadLedger(friendshipId: string) {
   const [expenses, settlements] = await Promise.all([
     prisma.expense.findMany({
       where: { friendshipId },
-      select: { amountPaise: true, paidById: true },
+      select: { amountPaise: true, paidById: true, splitMode: true },
     }),
     prisma.settlement.findMany({
       where: { friendshipId },
@@ -95,7 +106,7 @@ export async function getAllBalances(
   const [expenses, settlements] = await Promise.all([
     prisma.expense.findMany({
       where: { friendshipId: { in: ids } },
-      select: { friendshipId: true, amountPaise: true, paidById: true },
+      select: { friendshipId: true, amountPaise: true, paidById: true, splitMode: true },
     }),
     prisma.settlement.findMany({
       where: { friendshipId: { in: ids } },

@@ -36,7 +36,13 @@ export async function listExpenses(
 
 export async function createExpense(
   me: string,
-  input: { friendshipId: string; title: string; amountPaise: number; paidById: string },
+  input: {
+    friendshipId: string;
+    title: string;
+    amountPaise: number;
+    paidById: string;
+    splitMode: "NONE" | "EQUAL";
+  },
 ): Promise<ExpenseResult | ServiceError> {
   const friendship = await loadAcceptedFriendship(input.friendshipId, me);
   if (!friendship) return { status: 404, error: "Friendship not found" };
@@ -53,6 +59,7 @@ export async function createExpense(
       amountPaise: input.amountPaise,
       paidById: input.paidById,
       addedById: me,
+      splitMode: input.splitMode,
     },
     include: expenseInclude,
   });
@@ -63,7 +70,12 @@ export async function createExpense(
 export async function updateExpense(
   me: string,
   expenseId: string,
-  input: { title?: string; amountPaise?: number; paidById?: string },
+  input: {
+    title?: string;
+    amountPaise?: number;
+    paidById?: string;
+    splitMode?: "NONE" | "EQUAL";
+  },
 ): Promise<ExpenseResult | ServiceError> {
   const existing = await prisma.expense.findUnique({
     where: { id: expenseId },
@@ -91,6 +103,7 @@ export async function updateExpense(
       ...(input.title !== undefined ? { title: input.title } : {}),
       ...(input.amountPaise !== undefined ? { amountPaise: input.amountPaise } : {}),
       ...(input.paidById !== undefined ? { paidById: input.paidById } : {}),
+      ...(input.splitMode !== undefined ? { splitMode: input.splitMode } : {}),
     },
     include: expenseInclude,
   });
