@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { type Expense, type SplitMode, type User } from '../api'
 
-type Mode = 'PAID_BY_YOU' | 'PAID_BY_FRIEND' | 'SPLIT'
+type Mode = 'PAID_BY_YOU' | 'PAID_BY_FRIEND'
 
 type Props = {
   me: User
@@ -20,36 +20,33 @@ function rupeesToPaise(value: string): number {
   return Math.round(Number(value) * 100)
 }
 
-function modeFromExpense(expense: Expense, me: User): { mode: Mode; splitPayer: string } {
-  if (expense.splitMode === 'EQUAL') {
-    return { mode: 'SPLIT', splitPayer: expense.paidBy.id }
-  }
+function fromExpense(expense: Expense, me: User): { mode: Mode; split: boolean } {
   return {
     mode: expense.paidBy.id === me.id ? 'PAID_BY_YOU' : 'PAID_BY_FRIEND',
-    splitPayer: expense.paidBy.id,
+    split: expense.splitMode === 'EQUAL',
   }
 }
 
-function toApi(mode: Mode, splitPayer: string, me: User, friend: User) {
-  if (mode === 'PAID_BY_YOU') return { paidById: me.id, splitMode: 'NONE' as const }
-  if (mode === 'PAID_BY_FRIEND') return { paidById: friend.id, splitMode: 'NONE' as const }
-  return { paidById: splitPayer, splitMode: 'EQUAL' as const }
+function toApi(mode: Mode, split: boolean, me: User, friend: User) {
+  const paidById = mode === 'PAID_BY_YOU' ? me.id : friend.id
+  return { paidById, splitMode: (split ? 'EQUAL' : 'NONE') as SplitMode }
 }
 
 const modeOptions: { value: Mode; label: string }[] = [
   { value: 'PAID_BY_YOU', label: 'Paid by you' },
   { value: 'PAID_BY_FRIEND', label: 'Paid by friend' },
-  { value: 'SPLIT', label: 'Split' },
 ]
 
 export function ExpenseForm({ me, friend, expense, onSubmit, onCancel }: Props) {
-  const initial = expense ? modeFromExpense(expense, me) : { mode: 'PAID_BY_YOU' as Mode, splitPayer: me.id }
+  const initial = expense
+    ? fromExpense(expense, me)
+    : { mode: 'PAID_BY_YOU' as Mode, split: false }
   const [title, setTitle] = useState(expense?.title ?? '')
   const [amount, setAmount] = useState(
     expense ? (expense.amountPaise / 100).toString() : '',
   )
   const [mode, setMode] = useState<Mode>(initial.mode)
-  const [splitPayer, setSplitPayer] = useState(initial.splitPayer)
+  const [split, setSplit] = useState(initial.split)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -67,13 +64,13 @@ export function ExpenseForm({ me, friend, expense, onSubmit, onCancel }: Props) 
       await onSubmit({
         title: title.trim(),
         amountPaise,
-        ...toApi(mode, splitPayer, me, friend),
+        ...toApi(mode, split, me, friend),
       })
       if (!expense) {
         setTitle('')
         setAmount('')
         setMode('PAID_BY_YOU')
-        setSplitPayer(me.id)
+        setSplit(false)
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save expense')
@@ -134,9 +131,37 @@ export function ExpenseForm({ me, friend, expense, onSubmit, onCancel }: Props) 
           </div>
         </div>
 
+        <label
+          htmlFor="expense-split"
+          className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2.5"
+        >
+          <span className="text-sm font-medium text-neutral-700">
+            Split equally
+          </span>
+          <input
+            id="expense-split"
+            type="checkbox"
+            checked={split}
+            onChange={(e) => setSplit(e.target.checked)}
+            className="peer sr-only"
+          />
+          <span
+            aria-hidden="true"
+            className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+              split ? 'bg-indigo-600' : 'bg-neutral-300'
+            }`}
+          >
+            <span
+              className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                split ? 'translate-x-5' : 'translate-x-0'
+              }`}
+            />
+          </span>
+        </label>
+
         <fieldset>
           <legend className="text-xs font-medium text-neutral-600">
-            How it was paid
+            Paid by
           </legend>
           <div className="mt-1.5 flex flex-wrap gap-2">
             {modeOptions.map((opt) => (
@@ -161,26 +186,6 @@ export function ExpenseForm({ me, friend, expense, onSubmit, onCancel }: Props) 
             ))}
           </div>
         </fieldset>
-
-        {mode === 'SPLIT' && (
-          <div>
-            <label
-              htmlFor="expense-payer"
-              className="block text-xs font-medium text-neutral-600"
-            >
-              Who paid?
-            </label>
-            <select
-              id="expense-payer"
-              value={splitPayer}
-              onChange={(e) => setSplitPayer(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
-            >
-              <option value={me.id}>You</option>
-              <option value={friend.id}>{friend.name}</option>
-            </select>
-          </div>
-        )}
       </div>
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
       <div className="mt-3 flex gap-2">
