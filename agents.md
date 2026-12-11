@@ -102,10 +102,13 @@ Rahul must never be able to see Krish and Aman's expenses.
 - Responsive on mobile and desktop.
 - Easy friend list and individual expense dashboards.
 - Simple balance overview.
-- Avoid unnecessary animations and features.
+- Avoid unnecessary animations and features. Subtle 150ms transitions and `active:scale` press feedback are allowed; respect `prefers-reduced-motion`.
 - Accent color: `indigo-600` for primary actions, links, focus rings, selected pills.
 - Money semantics: green (`text-green-700`) = owed to you / getting money; red (`text-red-700`) = you owe / errors. Never use red/green for non-money decoration.
-- No icon libraries, no UI kits, no animation libraries.
+- Icons: `lucide-react` only. One consistent stroke set; never mix icon libraries.
+- Typography: Inter (loaded in index.html). Money always uses `tabular-nums`.
+- Elevation: cards use `shadow-card`; clickable cards add `hover:shadow-card-hover`.
+- Avatars: `components/Avatar.tsx` initials circles. Never use green/red avatar palettes (reserved for money).
 
 ## 8. Development Rules
 
@@ -138,10 +141,11 @@ server/src/
 
 client/src/
   pages/        one file per route: Home, Friend, Login, Signup, Requests
-  components/   BalanceCard, ExpenseForm, ExpenseList, SettlementForm, ActivityList, AppHeader
+  components/   BalanceCard, ExpenseForm, ExpenseList, SettlementForm, ActivityList,
+                AppHeader, Avatar, EmptyState, Spinner
   api.ts        typed fetch wrapper + types + formatPaise()
   auth.tsx      AuthProvider context
-  index.css     Tailwind import + base styles only
+  index.css     Tailwind import + @theme tokens + base styles
 ```
 
 ### Server Rules
@@ -157,28 +161,36 @@ client/src/
 ### Client Rules
 
 - Tailwind CSS v4, CSS-first config. No `tailwind.config.*` file. Utilities written inline in JSX.
-- No new dependencies without asking. No UI kits, icon libraries, or animation libraries.
+- Allowed dependency: `lucide-react` for icons. No UI kits or animation libraries.
 - Copy these class patterns exactly; do not invent new ones:
 
 ```
-Page container:   mx-auto max-w-lg px-4 py-16        (auth pages: max-w-sm)
-Card:             rounded border border-neutral-200 bg-white
-List:             divide-y divide-neutral-200 rounded border border-neutral-200 bg-white
-Primary button:   rounded bg-indigo-600 px-3 py-2 text-sm text-white disabled:opacity-50
-                  hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600
-Secondary button: rounded border border-neutral-300 px-3 py-2 text-sm hover:bg-neutral-100
-Small button:     px-2.5 py-1.5 text-xs (only in dense rows)
-Input:            rounded border border-neutral-300 px-3 py-2 text-sm
-                  focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100
-Label:            text-xs font-medium text-neutral-600 (every input needs a label or aria-label)
-Error text:       text-sm text-red-700
+Page container:   mx-auto w-full max-w-xl px-4 sm:px-6 py-8
+                  (auth pages: max-w-sm + min-h-screen flex items-center justify-center)
+Card:             rounded-xl border border-neutral-200 bg-white shadow-card
+Clickable card:   + transition-shadow hover:shadow-card-hover
+List:             rounded-xl border border-neutral-200 bg-white shadow-card overflow-hidden
+                  rows: divide-y divide-neutral-100, hover:bg-neutral-50 transition-colors
+Primary button:   rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white
+                  hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition
+Secondary button: rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium
+                  hover:bg-neutral-50 active:scale-[.98] transition
+Small button:     rounded-lg px-2.5 py-1.5 text-xs font-medium (only in dense rows)
+Input:            rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm
+                  placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100
+Label:            block text-xs font-medium text-neutral-600 (every input needs a label or aria-label)
+Section heading:  text-sm font-semibold uppercase tracking-wide text-neutral-500
 Heading:          text-2xl font-semibold tracking-tight
-Section heading:  text-sm font-medium
+Error text:       text-sm text-red-700
 Meta text:        text-xs text-neutral-500
+Money:            tabular-nums (always) + formatPaise()
+Badge/pill:       rounded-full px-2 py-0.5 text-xs font-medium
+Empty state:      <EmptyState icon={LucideIcon} title hint />
+Loading:          <Spinner />
 ```
 
-- Buttons: one size scale only. Primary/secondary are `px-3 py-2 text-sm`. Use `px-2.5 py-1.5 text-xs` only when the button sits inside a dense list row.
-- Money display: always through `formatPaise()`. Never hand-format ₹ symbols or decimal places.
+- Buttons: two size scales only. Primary/secondary are `px-4 py-2.5 text-sm`. Use `px-2.5 py-1.5 text-xs` only when the button sits inside a dense list row.
+- Money display: always through `formatPaise()`. Never hand-format ₹ symbols or decimal places. Money elements carry `tabular-nums`.
 - Money colors: `text-green-700` = getting / owed to you; `text-red-700` = paying / you owe. Same colors for balance badges and expense direction indicators.
 - Destructive actions (delete) require an inline confirmation step. Never delete on first click.
 - Gender-neutral copy. Say "Paid by friend", never "Paid by him".
@@ -191,8 +203,8 @@ Meta text:        text-xs text-neutral-500
 - Components receive data via props; no direct `fetch` inside components — always call `api.*` from `api.ts`.
 - One component per file. File name matches the exported component name (PascalCase).
 - Keep components small. If a component exceeds ~200 lines, split it.
-- Empty states are required for every list: one sentence telling the user what to do next.
-- Loading is handled at the page level with a simple text state for now.
+- Empty states use the shared `EmptyState` component: icon + one sentence telling the user what to do next.
+- Loading is handled at the page level with the shared `Spinner` component.
 
 ### Verification (run before claiming work is done)
 

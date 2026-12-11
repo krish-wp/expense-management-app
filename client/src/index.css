@@ -1,11 +1,31 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Inter", system-ui, "Segoe UI", sans-serif;
+  --color-surface: #f7f7f5;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 3px rgb(0 0 0 / 0.06);
+  --shadow-card-hover: 0 4px 12px rgb(0 0 0 / 0.08);
+  --shadow-header: 0 1px 0 rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.04);
+}
+
 body {
   margin: 0;
   min-height: 100vh;
-  font-family: system-ui, "Segoe UI", sans-serif;
-  background: #f7f7f5;
+  font-family: var(--font-sans);
+  background: var(--color-surface);
   color: #1a1a1a;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+a {
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    opacity 150ms ease;
 }
 
 button:focus-visible,
@@ -15,4 +35,20 @@ select:focus-visible,
 [tabindex]:focus-visible {
   outline: 2px solid #4f46e5;
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a {
+    transition: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

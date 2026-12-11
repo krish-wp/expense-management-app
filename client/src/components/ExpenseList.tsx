@@ -1,5 +1,8 @@
 import { useState } from 'react'
+import { Receipt } from 'lucide-react'
 import { type Expense, type User, formatPaise } from '../api'
+import { Avatar } from './Avatar'
+import { EmptyState } from './EmptyState'
 
 type Props = {
   expenses: Expense[]
@@ -27,7 +30,7 @@ function contribution(e: Expense, me: User) {
       : Math.floor(e.amountPaise / 2)
 
   return {
-    label: iPaid ? 'to get' : 'to pay',
+    label: iPaid ? 'You get' : 'You pay',
     amountPaise: amount,
     color: iPaid ? 'text-green-700' : 'text-red-700',
   }
@@ -53,34 +56,47 @@ export function ExpenseList({
 
   if (expenses.length === 0) {
     return (
-      <p className="rounded border border-neutral-200 bg-white px-4 py-6 text-sm text-neutral-500">
-        No expenses yet. Add one above.
-      </p>
+      <div className="rounded-xl border border-neutral-200 bg-white shadow-card">
+        <EmptyState
+          icon={Receipt}
+          title="No expenses yet"
+          hint="Add one above to start tracking."
+        />
+      </div>
     )
   }
 
   return (
-    <ul className="divide-y divide-neutral-200 rounded border border-neutral-200 bg-white">
+    <ul className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-card">
       {expenses.map((e) => {
         const mine = e.addedBy.id === me.id
         const c = contribution(e, me)
         const confirming = confirmId === e.id
         return (
-          <li key={e.id} className="px-4 py-3 text-sm">
+          <li
+            key={e.id}
+            className="border-t border-neutral-100 px-4 py-3.5 first:border-t-0 hover:bg-neutral-50 transition-colors"
+          >
             <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="font-medium">{e.title}</p>
-                <p className="mt-0.5 text-neutral-600">
-                  {formatPaise(e.amountPaise)} · {splitLabel(e, me, friend)}
-                </p>
-                <p className="mt-0.5 text-xs text-neutral-500">
-                  Added by {e.addedBy.id === me.id ? 'you' : e.addedBy.name} ·{' '}
-                  {shortDate(e.createdAt)}
-                </p>
+              <div className="flex min-w-0 gap-3">
+                <Avatar name={e.paidBy.name} size="sm" className="mt-0.5" />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{e.title}</p>
+                  <p className="mt-0.5 text-xs text-neutral-500">
+                    {splitLabel(e, me, friend)}
+                  </p>
+                  <p className="mt-0.5 text-xs text-neutral-500">
+                    Added by {e.addedBy.id === me.id ? 'you' : e.addedBy.name} ·{' '}
+                    {shortDate(e.createdAt)}
+                  </p>
+                </div>
               </div>
               <div className={`shrink-0 text-right ${c.color}`}>
                 <p className="text-xs">{c.label}</p>
-                <p className="font-medium">{formatPaise(c.amountPaise)}</p>
+                <p className="text-sm font-medium tabular-nums">
+                  {formatPaise(e.amountPaise)}
+                </p>
+                <p className="text-xs tabular-nums">{formatPaise(c.amountPaise)}</p>
               </div>
             </div>
             {mine && (
@@ -97,7 +113,7 @@ export function ExpenseList({
                         onDelete(e)
                       }}
                       disabled={deletingId === e.id}
-                      className="text-xs font-medium text-red-700 underline disabled:opacity-50"
+                      className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 transition"
                     >
                       {deletingId === e.id ? 'Deleting…' : 'Yes, delete'}
                     </button>
@@ -105,7 +121,7 @@ export function ExpenseList({
                       type="button"
                       onClick={() => setConfirmId(null)}
                       disabled={deletingId === e.id}
-                      className="text-xs text-neutral-500 underline disabled:opacity-50"
+                      className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-neutral-500 hover:bg-neutral-100 disabled:opacity-50 transition"
                     >
                       Cancel
                     </button>
@@ -115,14 +131,14 @@ export function ExpenseList({
                     <button
                       type="button"
                       onClick={() => onEdit(e)}
-                      className="text-xs text-neutral-600 underline"
+                      className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-100 transition"
                     >
                       Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmId(e.id)}
-                      className="text-xs text-red-700 underline"
+                      className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 transition"
                     >
                       Delete
                     </button>

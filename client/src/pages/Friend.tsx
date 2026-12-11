@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
+import { ArrowLeft } from 'lucide-react'
 import {
   api,
   type Balance,
@@ -8,10 +9,12 @@ import {
   type SplitMode,
 } from '../api'
 import { useAuth } from '../auth'
+import { Avatar } from '../components/Avatar'
 import { BalanceCard } from '../components/BalanceCard'
 import { ExpenseForm } from '../components/ExpenseForm'
 import { ExpenseList } from '../components/ExpenseList'
 import { SettlementForm } from '../components/SettlementForm'
+import { Spinner } from '../components/Spinner'
 
 export function Friend() {
   const { friendshipId = '' } = useParams()
@@ -45,8 +48,8 @@ export function Friend() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-lg px-4 py-8 text-sm text-neutral-500">
-        Loading…
+      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
+        <Spinner />
       </main>
     )
   }
@@ -55,7 +58,7 @@ export function Friend() {
 
   if (error && !friendship) {
     return (
-      <main className="mx-auto max-w-lg px-4 py-8">
+      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
         <p className="text-sm text-red-700">{error}</p>
       </main>
     )
@@ -63,8 +66,8 @@ export function Friend() {
 
   if (!friendship) {
     return (
-      <main className="mx-auto max-w-lg px-4 py-8 text-sm text-neutral-500">
-        Loading…
+      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
+        <Spinner />
       </main>
     )
   }
@@ -119,15 +122,31 @@ export function Friend() {
   }
 
   return (
-    <main className="mx-auto max-w-lg px-4 py-8">
-      <h1 className="text-2xl font-semibold tracking-tight">{friend.name}</h1>
-      <p className="mt-1 text-sm text-neutral-600">{friend.email}</p>
-      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+    <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
+      <Link
+        to="/"
+        aria-label="Back to friends"
+        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+      >
+        <ArrowLeft size={16} aria-hidden="true" />
+        Friends
+      </Link>
+
+      <div className="mt-3 flex items-center gap-3">
+        <Avatar name={friend.name} size="lg" />
+        <div className="min-w-0">
+          <h1 className="truncate text-2xl font-semibold tracking-tight">
+            {friend.name}
+          </h1>
+          <p className="truncate text-sm text-neutral-500">{friend.email}</p>
+        </div>
+      </div>
+
+      {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
 
       <div className="mt-6">
         <BalanceCard
           balance={balance}
-          friendName={friend.name}
           onRecordRepayment={() => setShowSettlement(true)}
         />
       </div>
@@ -145,7 +164,9 @@ export function Friend() {
       )}
 
       <section className="mt-8">
-        <h2 className="text-sm font-medium">Expenses</h2>
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
+          Expenses
+        </h2>
         <div className="mt-3">
           {editing ? (
             <ExpenseForm

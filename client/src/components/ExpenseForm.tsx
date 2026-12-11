@@ -83,7 +83,10 @@ export function ExpenseForm({ me, friend, expense, onSubmit, onCancel }: Props) 
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded border border-neutral-200 bg-white p-4">
+    <form
+      onSubmit={handleSubmit}
+      className="rounded-xl border border-neutral-200 bg-white p-4 shadow-card"
+    >
       <p className="text-sm font-medium">{expense ? 'Edit expense' : 'Add expense'}</p>
       <div className="mt-3 grid gap-3">
         <div>
@@ -101,7 +104,7 @@ export function ExpenseForm({ me, friend, expense, onSubmit, onCancel }: Props) 
             placeholder="e.g. Dinner"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="mt-1 w-full rounded border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+            className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
           />
         </div>
         <div>
@@ -109,18 +112,26 @@ export function ExpenseForm({ me, friend, expense, onSubmit, onCancel }: Props) 
             htmlFor="expense-amount"
             className="block text-xs font-medium text-neutral-600"
           >
-            Amount (₹)
+            Amount
           </label>
-          <input
-            id="expense-amount"
-            type="text"
-            inputMode="decimal"
-            required
-            placeholder="0"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className="mt-1 w-full rounded border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
-          />
+          <div className="relative mt-1">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-neutral-500"
+            >
+              ₹
+            </span>
+            <input
+              id="expense-amount"
+              type="text"
+              inputMode="decimal"
+              required
+              placeholder="0"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-7 pr-3 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 tabular-nums"
+            />
+          </div>
         </div>
 
         <fieldset>
@@ -131,10 +142,10 @@ export function ExpenseForm({ me, friend, expense, onSubmit, onCancel }: Props) 
             {modeOptions.map((opt) => (
               <label
                 key={opt.value}
-                className={`cursor-pointer rounded border px-3 py-1.5 text-sm ${
+                className={`cursor-pointer rounded-full px-3 py-1.5 text-sm font-medium transition ${
                   mode === opt.value
-                    ? 'border-indigo-600 bg-indigo-600 text-white'
-                    : 'border-neutral-300 hover:bg-neutral-50'
+                    ? 'bg-indigo-600 text-white'
+                    : 'border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-600'
                 }`}
               >
                 <input
@@ -163,7 +174,7 @@ export function ExpenseForm({ me, friend, expense, onSubmit, onCancel }: Props) 
               id="expense-payer"
               value={splitPayer}
               onChange={(e) => setSplitPayer(e.target.value)}
-              className="mt-1 w-full rounded border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+              className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
             >
               <option value={me.id}>You</option>
               <option value={friend.id}>{friend.name}</option>
@@ -176,7 +187,7 @@ export function ExpenseForm({ me, friend, expense, onSubmit, onCancel }: Props) 
         <button
           type="submit"
           disabled={busy}
-          className="rounded bg-indigo-600 px-3 py-2 text-sm text-white hover:bg-indigo-700 disabled:opacity-50"
+          className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
         >
           {busy ? 'Saving…' : expense ? 'Save' : 'Add'}
         </button>
@@ -185,7 +196,7 @@ export function ExpenseForm({ me, friend, expense, onSubmit, onCancel }: Props) 
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="rounded border border-neutral-300 px-3 py-2 text-sm hover:bg-neutral-100 disabled:opacity-50"
+            className="rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
           >
             Cancel
           </button>

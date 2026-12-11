@@ -45,7 +45,10 @@ export function SettlementForm({ me, friend, netPaise, onSubmit, onCancel }: Pro
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded border border-neutral-200 bg-white p-4">
+    <form
+      onSubmit={handleSubmit}
+      className="rounded-xl border border-neutral-200 bg-white p-4 shadow-card"
+    >
       <p className="text-sm font-medium">Record repayment</p>
       <div className="mt-3 grid gap-3">
         <div>
@@ -62,7 +65,7 @@ export function SettlementForm({ me, friend, netPaise, onSubmit, onCancel }: Pro
               setFromUserId(e.target.value)
               setToUserId(e.target.value === me.id ? friend.id : me.id)
             }}
-            className="mt-1 w-full rounded border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+            className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
           >
             <option value={me.id}>You</option>
             <option value={friend.id}>{friend.name}</option>
@@ -79,7 +82,7 @@ export function SettlementForm({ me, friend, netPaise, onSubmit, onCancel }: Pro
             id="settlement-to"
             value={toUserId}
             disabled
-            className="mt-1 w-full rounded border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-sm"
           >
             <option value={fromUserId === me.id ? friend.id : me.id}>
               {fromUserId === me.id ? friend.name : 'You'}
@@ -91,34 +94,42 @@ export function SettlementForm({ me, friend, netPaise, onSubmit, onCancel }: Pro
             htmlFor="settlement-amount"
             className="block text-xs font-medium text-neutral-600"
           >
-            Amount (₹)
+            Amount
           </label>
-          <input
-            id="settlement-amount"
-            type="text"
-            inputMode="decimal"
-            required
-            placeholder="0"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className="mt-1 w-full rounded border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
-          />
+          <div className="relative mt-1">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-neutral-500"
+            >
+              ₹
+            </span>
+            <input
+              id="settlement-amount"
+              type="text"
+              inputMode="decimal"
+              required
+              placeholder="0"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-7 pr-3 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 tabular-nums"
+            />
+          </div>
         </div>
       </div>
-      <p className="mt-2 text-xs text-neutral-500">
+      <p className="mt-2 text-xs text-neutral-500 tabular-nums">
         Current balance:{' '}
         {netPaise > 0
-          ? `owed ${formatPaise(netPaise)}`
+          ? `you get ${formatPaise(netPaise)}`
           : netPaise < 0
-            ? `owing ${formatPaise(-netPaise)}`
-            : 'settled'}
+            ? `you pay ${formatPaise(-netPaise)}`
+            : 'All settled'}
       </p>
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
       <div className="mt-3 flex gap-2">
         <button
           type="submit"
           disabled={busy}
-          className="rounded bg-indigo-600 px-3 py-2 text-sm text-white hover:bg-indigo-700 disabled:opacity-50"
+          className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
         >
           {busy ? 'Saving…' : 'Save'}
         </button>
@@ -126,7 +137,7 @@ export function SettlementForm({ me, friend, netPaise, onSubmit, onCancel }: Pro
           type="button"
           onClick={onCancel}
           disabled={busy}
-          className="rounded border border-neutral-300 px-3 py-2 text-sm hover:bg-neutral-100 disabled:opacity-50"
+          className="rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
         >
           Cancel
         </button>
