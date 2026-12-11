@@ -13,7 +13,12 @@ import { activityRouter } from "./features/activity/routes.js";
 const app = express();
 const port = Number(process.env.PORT) || 3001;
 
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || "http://localhost:5173" }));
+const allowedOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:5173")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
+
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
 
 app.get("/health", async (_req, res) => {
