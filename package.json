@@ -1,0 +1,10 @@
+{
+  "name": "expense-management-app",
+  "private": true,
+  "scripts": {
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "db:up": "docker compose up -d",
+    "db:migrate": "npm run db:migrate --prefix server"
+  }
+}

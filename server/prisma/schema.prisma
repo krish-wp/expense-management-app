@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  friendshipsAsUser1 Friendship[] @relation("User1")
+  friendshipsAsUser2 Friendship[] @relation("User2")
+  requestedFriendships Friendship[] @relation("RequestedBy")
+  expensesPaid   Expense[] @relation("PaidBy")
+  expensesAdded  Expense[] @relation("AddedBy")
+  settlementsFrom Settlement[] @relation("SettlementFrom")
+  settlementsTo   Settlement[] @relation("SettlementTo")
+  settlementsAdded Settlement[] @relation("SettlementAddedBy")
+}
+
+model Friendship {
+  id            String           @id @default(cuid())
+  user1Id       String
+  user2Id       String
+  status        FriendshipStatus @default(PENDING)
+  requestedById String
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  user1       User @relation("User1", fields: [user1Id], references: [id])
+  user2       User @relation("User2", fields: [user2Id], references: [id])
+  requestedBy User @relation("RequestedBy", fields: [requestedById], references: [id])
+
+  expenses    Expense[]
+  settlements Settlement[]
+
+  @@unique([user1Id, user2Id])
+  @@index([user1Id])
+  @@index([user2Id])
+}
+
+model Expense {
+  id           String   @id @default(cuid())
+  friendshipId String
+  title        String
+  amountPaise  Int
+  paidById     String
+  addedById    String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  friendship Friendship @relation(fields: [friendshipId], references: [id], onDelete: Cascade)
+  paidBy     User       @relation("PaidBy", fields: [paidById], references: [id])
+  addedBy    User       @relation("AddedBy", fields: [addedById], references: [id])
+
+  @@index([friendshipId])
+}
+
+model Settlement {
+  id           String   @id @default(cuid())
+  friendshipId String
+  fromUserId   String
+  toUserId     String
+  amountPaise  Int
+  addedById    String
+  createdAt    DateTime @default(now())
+
+  friendship Friendship @relation(fields: [friendshipId], references: [id], onDelete: Cascade)
+  fromUser   User       @relation("SettlementFrom", fields: [fromUserId], references: [id])
+  toUser     User       @relation("SettlementTo", fields: [toUserId], references: [id])
+  addedBy    User       @relation("SettlementAddedBy", fields: [addedById], references: [id])
+
+  @@index([friendshipId])
+}
