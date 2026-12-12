@@ -54,10 +54,25 @@ export function Friend() {
 
   if (!user) return <Navigate to="/login" replace />
 
-  if (error && !friendship) {
+  if (loading) {
+    return (
+      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
+        <Spinner />
+      </main>
+    )
+  }
+
+  if (error) {
     return (
       <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
         <p className="text-sm text-red-700">{error}</p>
+        <Link
+          to="/"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          Friends
+        </Link>
       </main>
     )
   }
@@ -65,7 +80,16 @@ export function Friend() {
   if (!friendship) {
     return (
       <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
-        <Spinner />
+        <p className="text-sm text-red-700">
+          Friendship not found or not accessible.
+        </p>
+        <Link
+          to="/"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+        >
+          <ArrowLeft size={16} aria-hidden="true" />
+          Friends
+        </Link>
       </main>
     )
   }
