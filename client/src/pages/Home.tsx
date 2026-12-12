@@ -11,10 +11,12 @@ import { api, formatPaise, type Balance, type Friendship } from '../api'
 import { useAuth } from '../auth'
 import { Avatar } from '../components/Avatar'
 import { EmptyState } from '../components/EmptyState'
-import { Spinner } from '../components/Spinner'
+import { Skeleton } from '../components/Skeleton'
+import { useToast } from '../components/Toast'
 
 export function Home() {
   const { user, loading } = useAuth()
+  const { showToast } = useToast()
   const [friends, setFriends] = useState<Friendship[]>([])
   const [balances, setBalances] = useState<Map<string, Balance>>(new Map())
   const [pendingCount, setPendingCount] = useState(0)
@@ -22,28 +24,46 @@ export function Home() {
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [friendsLoading, setFriendsLoading] = useState(true)
+  const [balancesLoading, setBalancesLoading] = useState(true)
 
-  const load = useCallback(async () => {
-    const [accepted, pending, allBalances] = await Promise.all([
-      api.listFriendships('ACCEPTED'),
-      api.listFriendships('PENDING'),
-      api.getAllBalances(),
-    ])
-    setFriends(accepted.friendships)
-    setPendingCount(
-      pending.friendships.filter((f) => f.direction === 'incoming').length,
-    )
-    setBalances(
-      new Map(allBalances.balances.map((b) => [b.friendshipId, b])),
-    )
-  }, [])
+  const loadFriends = useCallback(async () => {
+    try {
+      setFriendsLoading(true)
+      const [accepted, pending] = await Promise.all([
+        api.listFriendships('ACCEPTED'),
+        api.listFriendships('PENDING'),
+      ])
+      setFriends(accepted.friendships)
+      setPendingCount(
+        pending.friendships.filter((f) => f.direction === 'incoming').length,
+      )
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Failed to load friends')
+    } finally {
+      setFriendsLoading(false)
+    }
+  }, [showToast])
+
+  const loadBalances = useCallback(async () => {
+    try {
+      setBalancesLoading(true)
+      const allBalances = await api.getAllBalances()
+      setBalances(
+        new Map(allBalances.balances.map((b) => [b.friendshipId, b])),
+      )
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Failed to load balances')
+    } finally {
+      setBalancesLoading(false)
+    }
+  }, [showToast])
 
   useEffect(() => {
     if (!user) return
-    load().catch((err) =>
-      setError(err instanceof Error ? err.message : 'Failed to load friends'),
-    )
-  }, [user, load])
+    loadFriends()
+    loadBalances()
+  }, [user, loadFriends, loadBalances])
 
   useEffect(() => {
     if (!message) return
@@ -61,10 +81,22 @@ export function Home() {
     return { get, pay }
   }, [balances])
 
+  const netPaise = totals.get - totals.pay
+
   if (loading) {
     return (
       <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
-        <Spinner />
+        <div className="space-y-6">
+          <Skeleton width="30%" height="32px" />
+          <div className="p-5">
+            <Skeleton width="100%" height="40px" />
+            <Skeleton width="40%" height="56px" />
+          </div>
+          <div className="p-4 space-y-3">
+            <Skeleton width="100%" height="80px" />
+            <Skeleton width="100%" height="80px" />
+          </div>
+        </div>
       </main>
     )
   }
@@ -80,7 +112,8 @@ export function Home() {
       await api.sendFriendRequest(email)
       setEmail('')
       setMessage('Request sent')
-      await load()
+      await loadFriends()
+      await loadBalances()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Request failed')
     } finally {
@@ -92,49 +125,54 @@ export function Home() {
     const b = balances.get(f.id)
     if (!b || b.netPaise === 0) {
       return (
-        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-500">
-          All settled
+        <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-500 tabular-nums">
+          Settled
         </span>
       )
     }
     if (b.netPaise > 0) {
       return (
-        <span className="rounded-full bg-green-50 px-2 py-0.5 text-xs font-medium text-green-700 tabular-nums">
-          You get {formatPaise(b.netPaise)}
+        <span className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700 tabular-nums">
+          +{formatPaise(b.netPaise)}
         </span>
       )
     }
     return (
-      <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 tabular-nums">
-        You pay {formatPaise(-b.netPaise)}
+      <span className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 tabular-nums">
+        −{formatPaise(-b.netPaise)}
       </span>
     )
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
-      <h1 className="text-2xl font-semibold tracking-tight">
+    <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-20">
+      <h1 className="text-2xl font-semibold tracking-tight text-wrap-pretty">
         Hi, {user.name}
       </h1>
       <p className="mt-1 text-sm text-neutral-500">{user.email}</p>
 
-      <div className="mt-6 grid grid-cols-2 gap-3">
-        <div className="rounded-xl border border-neutral-200 bg-white px-4 py-4 shadow-card">
-          <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
-            You get
-          </p>
-          <p className="mt-1 text-3xl font-semibold tracking-tight text-green-700 tabular-nums">
-            {formatPaise(totals.get)}
-          </p>
-        </div>
-        <div className="rounded-xl border border-neutral-200 bg-white px-4 py-4 shadow-card">
-          <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
-            You pay
-          </p>
-          <p className="mt-1 text-3xl font-semibold tracking-tight text-red-700 tabular-nums">
-            {formatPaise(totals.pay)}
-          </p>
-        </div>
+      <div className="mt-6 rounded-xl border shadow-card px-4 py-6">
+        {balancesLoading ? (
+          <div className="flex items-baseline gap-2">
+            <Skeleton width="40%" height="40px" />
+            <Skeleton width="60%" height="48px" />
+          </div>
+        ) : (
+          <>
+            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              Your balance
+            </p>
+            <p className={`mt-1 text-4xl font-bold tracking-tight tabular-nums sm:text-5xl ${
+              netPaise > 0
+                ? 'text-green-700 border-green-100 bg-green-50'
+                : netPaise < 0
+                  ? 'text-red-700 border-red-100 bg-red-50'
+                  : 'text-neutral-600 border-neutral-100 bg-neutral-50'
+            }`}>
+              {netPaise >= 0 ? '+' : '−'}{formatPaise(Math.abs(netPaise))}
+            </p>
+          </>
+        )}
       </div>
 
       <div className="mt-8 flex items-center justify-between">
@@ -156,9 +194,12 @@ export function Home() {
           </label>
           <input
             id="friend-email"
+            name="friend-email"
+            autoComplete="off"
+            spellCheck={false}
             type="email"
             required
-            placeholder="Friend's email"
+            placeholder="Friend's email…"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
@@ -177,39 +218,82 @@ export function Home() {
         {message && <p className="mt-2 text-sm text-green-700">{message}</p>}
       </div>
 
-      <ul className="mt-4 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-card">
-        {friends.length === 0 && (
-          <li>
-            <EmptyState
-              icon={Users}
-              title="No friends yet"
-              hint="Search by email above to send a request."
-            />
-          </li>
-        )}
-        {friends.map((f) => (
-          <li key={f.id} className="border-t border-neutral-100 first:border-t-0">
-            <Link
-              to={`/friends/${f.id}`}
-              className="flex items-center gap-3 px-4 py-3.5 hover:bg-neutral-50 transition-colors"
-            >
-              <Avatar name={f.friend.name} size="md" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{f.friend.name}</p>
-                <p className="truncate text-xs text-neutral-500">
-                  {f.friend.email}
-                </p>
-              </div>
-              {balanceBadge(f)}
-              <ArrowRight
-                size={16}
-                aria-hidden="true"
-                className="shrink-0 text-neutral-400"
+      <h2 className="mt-8 section-heading">Friends</h2>
+
+      <div className="card-elevated mt-3 overflow-hidden">
+        <div className="p-4 space-y-4">
+          {friendsLoading ? (
+            <>
+              <li className="border-t border-neutral-100 first:border-t-0 py-4">
+                <Skeleton className="shrink-0" width="40px" height="40px" radius="full" />
+                <div className="ml-3 space-y-2">
+                  <Skeleton width="55%" height="20px" radius="sm" />
+                  <Skeleton width="75%" height="16px" radius="sm" />
+                </div>
+                <div className="mt-1 flex items-center gap-2">
+                  <Skeleton width="35%" height="16px" radius="sm" />
+                  <Skeleton width="20%" height="20px" radius="full" />
+                </div>
+              </li>
+              <li className="border-t border-neutral-100 py-4">
+                <Skeleton className="shrink-0" width="40px" height="40px" radius="full" />
+                <div className="ml-3 space-y-2">
+                  <Skeleton width="55%" height="20px" radius="sm" />
+                  <Skeleton width="75%" height="16px" radius="sm" />
+                </div>
+                <div className="mt-1 flex items-center gap-2">
+                  <Skeleton width="35%" height="16px" radius="sm" />
+                  <Skeleton width="20%" height="20px" radius="full" />
+                </div>
+              </li>
+              <li className="border-t border-neutral-100 py-4">
+                <Skeleton className="shrink-0" width="40px" height="40px" radius="full" />
+                <div className="ml-3 space-y-2">
+                  <Skeleton width="55%" height="20px" radius="sm" />
+                  <Skeleton width="75%" height="16px" radius="sm" />
+                </div>
+                <div className="mt-1 flex items-center gap-2">
+                  <Skeleton width="35%" height="16px" radius="sm" />
+                  <Skeleton width="20%" height="20px" radius="full" />
+                </div>
+              </li>
+            </>
+          ) : friends.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-8 text-center">
+              <EmptyState
+                icon={Users}
+                title="No friends yet"
+                hint="Search by email above to send a request."
               />
-            </Link>
-          </li>
-        ))}
-      </ul>
+            </div>
+          ) : (
+            friends.map((f) => (
+              <li key={f.id} className="border-t border-neutral-100 first:border-t-0">
+                <Link
+                  to={`/friends/${f.id}`}
+                  className="flex items-center gap-3 px-4 py-3.5 hover:bg-neutral-50 transition-colors"
+                >
+                  <Avatar name={f.friend.name} size="md" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{f.friend.name}</p>
+                    <p className="text-xs text-neutral-500" title={f.friend.email}>
+                      {f.friend.email}
+                    </p>
+                  </div>
+                  <div className="shrink-0 flex items-center gap-1">
+                    {balanceBadge(f)}
+                    <ArrowRight
+                      size={14}
+                      aria-hidden="true"
+                      className="ml-1 text-neutral-400"
+                    />
+                  </div>
+                </Link>
+              </li>
+            ))
+          )}
+        </div>
+      </div>
     </main>
   )
 }
