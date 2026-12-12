@@ -10,6 +10,28 @@ export function getToken(): string | null {
 export function setToken(token: string | null) {
   if (token) localStorage.setItem(TOKEN_KEY, token)
   else localStorage.removeItem(TOKEN_KEY)
+  cacheClear()
+}
+
+/** GET cache: key = path, value = { data, expiry }. TTL 30s. */
+const cache = new Map<string, { data: unknown; expiry: number }>()
+const CACHE_TTL = 30_000
+
+function cacheGet<T>(key: string): T | null {
+  const entry = cache.get(key)
+  if (!entry || Date.now() > entry.expiry) {
+    cache.delete(key)
+    return null
+  }
+  return entry.data as T
+}
+
+function cacheSet<T>(key: string, data: T) {
+  cache.set(key, { data, expiry: Date.now() + CACHE_TTL })
+}
+
+function cacheClear() {
+  cache.clear()
 }
 
 export type User = { id: string; email: string; name: string; phone: string }
@@ -20,6 +42,7 @@ export type Friendship = {
   requestedById: string
   friend: User
   direction: 'incoming' | 'outgoing' | null
+  updatedAt: string
 }
 
 export type SplitMode = 'NONE' | 'EQUAL'
@@ -57,7 +80,35 @@ export type ActivityItem =
   | { kind: 'expense'; at: string; expense: Expense }
   | { kind: 'settlement'; at: string; settlement: Settlement }
 
+export type NotificationType =
+  | 'FRIEND_REQUEST'
+  | 'FRIEND_ACCEPTED'
+  | 'EXPENSE_ADDED'
+  | 'SETTLEMENT_RECORDED'
+
+export type AppNotification = {
+  id: string
+  type: NotificationType
+  actor: { id: string; name: string }
+  friendshipId: string | null
+  data: { title?: string; amountPaise?: number } | null
+  read: boolean
+  readAt: string | null
+  createdAt: string
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const isGet = !init.method || init.method === 'GET'
+  const skipCache = init.cache === 'no-store'
+  const cacheKey = isGet && !skipCache ? `${API_BASE}${path}` : null
+
+  if (!isGet) cacheClear()
+
+  if (cacheKey) {
+    const cached = cacheGet<T>(cacheKey)
+    if (cached) return cached
+  }
+
   const headers = new Headers(init.headers)
   if (!headers.has('Content-Type') && init.body) {
     headers.set('Content-Type', 'application/json')
@@ -70,6 +121,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!res.ok) {
     throw new Error((data as { error?: string }).error || res.statusText)
   }
+
+  if (cacheKey) cacheSet(cacheKey, data)
   return data as T
 }
 
@@ -113,6 +166,10 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify({ action }),
     }),
+  getFriendship: (friendshipId: string) =>
+    request<{ friendship: Friendship }>(
+      `/friendships/${encodeURIComponent(friendshipId)}`,
+    ),
 
   listExpenses: (friendshipId: string) =>
     request<{ expenses: Expense[] }>(
@@ -170,6 +227,25 @@ export const api = {
     request<{ activity: ActivityItem[] }>(
       `/activity/${encodeURIComponent(friendshipId)}`,
     ),
+
+  listNotifications: (limit = 20) =>
+    request<{ notifications: AppNotification[] }>(
+      `/notifications?limit=${limit}`,
+      { cache: 'no-store' },
+    ),
+  unreadNotificationCount: () =>
+    request<{ count: number }>('/notifications/unread-count', {
+      cache: 'no-store',
+    }),
+  markNotificationRead: (id: string) =>
+    request<{ notification: AppNotification }>(
+      `/notifications/${encodeURIComponent(id)}/read`,
+      { method: 'POST' },
+    ),
+  markAllNotificationsRead: () =>
+    request<{ updated: number }>('/notifications/read-all', {
+      method: 'POST',
+    }),
 }
 
 /** Parse a rupee string like "123.45" into integer paise without float math. Returns null on invalid input. */
@@ -189,12 +265,11 @@ export function parseRupeesToPaise(value: string): number | null {
   return total
 }
 
-/** Format integer paise as ₹ display string (no decimals when whole). */
+/** Format integer paise as ₹ display string (always 2 decimals). */
 export function formatPaise(paise: number): string {
   const rupees = paise / 100
-  const whole = paise % 100 === 0
   return `₹${rupees.toLocaleString('en-IN', {
-    minimumFractionDigits: whole ? 0 : 2,
+    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`
 }
