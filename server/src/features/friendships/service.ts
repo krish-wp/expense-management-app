@@ -1,4 +1,5 @@
 import { prisma } from "../../shared/prisma.js";
+import { createNotification } from "../notifications/service.js";
 import { orderedPair } from "./pair.js";
 import { serializeFriendship, type SerializedFriendship } from "./serializer.js";
 
@@ -8,6 +9,23 @@ const friendshipInclude = {
 } as const;
 
 export type ListResult = { friendships: SerializedFriendship[] };
+
+export type GetOneResult =
+  | { status: 404; error: string }
+  | { status: 200; friendship: SerializedFriendship };
+
+export async function getOne(me: string, id: string): Promise<GetOneResult> {
+  const friendship = await prisma.friendship.findUnique({
+    where: { id },
+    include: friendshipInclude,
+  });
+
+  if (!friendship || (friendship.user1Id !== me && friendship.user2Id !== me)) {
+    return { status: 404, error: "Friendship not found" };
+  }
+
+  return { status: 200, friendship: serializeFriendship(friendship, me) };
+}
 
 export async function list(me: string, status?: string): Promise<ListResult> {
   const rows = await prisma.friendship.findMany({
@@ -56,6 +74,13 @@ export async function sendRequest(me: string, email: string): Promise<SendResult
         include: friendshipInclude,
       });
 
+  await createNotification({
+    userId: other.id,
+    actorId: me,
+    type: "FRIEND_REQUEST",
+    friendshipId: friendship.id,
+  });
+
   return { status: 201, friendship: serializeFriendship(friendship, me) };
 }
 
@@ -88,6 +113,15 @@ export async function respond(
     data: { status: action === "accept" ? "ACCEPTED" : "REJECTED" },
     include: friendshipInclude,
   });
+
+  if (action === "accept") {
+    await createNotification({
+      userId: friendship.requestedById,
+      actorId: me,
+      type: "FRIEND_ACCEPTED",
+      friendshipId: friendship.id,
+    });
+  }
 
   return { status: 200, friendship: serializeFriendship(updated, me) };
 }
