@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { type User, formatPaise } from '../api'
+import { type User, formatPaise, parseRupeesToPaise } from '../api'
 
 type Props = {
   me: User
@@ -27,8 +27,8 @@ export function SettlementForm({ me, friend, netPaise, onSubmit, onCancel }: Pro
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
-    const amountPaise = Math.round(Number(amount) * 100)
-    if (!Number.isFinite(amountPaise) || amountPaise <= 0) {
+    const amountPaise = parseRupeesToPaise(amount)
+    if (amountPaise === null) {
       setError('Enter a positive amount')
       return
     }

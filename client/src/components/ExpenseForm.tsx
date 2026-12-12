@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { type Expense, type SplitMode, type User } from '../api'
+import { type Expense, type SplitMode, type User, parseRupeesToPaise } from '../api'
 
 type Mode = 'PAID_BY_YOU' | 'PAID_BY_FRIEND'
 
@@ -14,10 +14,6 @@ type Props = {
     splitMode: SplitMode
   }) => Promise<void>
   onCancel?: () => void
-}
-
-function rupeesToPaise(value: string): number {
-  return Math.round(Number(value) * 100)
 }
 
 function fromExpense(expense: Expense, me: User): { mode: Mode; split: boolean } {
@@ -53,8 +49,8 @@ export function ExpenseForm({ me, friend, expense, onSubmit, onCancel }: Props) 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
-    const amountPaise = rupeesToPaise(amount)
-    if (!title.trim() || !Number.isFinite(amountPaise) || amountPaise <= 0) {
+    const amountPaise = parseRupeesToPaise(amount)
+    if (!title.trim() || amountPaise === null) {
       setError('Enter a title and positive amount')
       return
     }

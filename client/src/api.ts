@@ -172,6 +172,23 @@ export const api = {
     ),
 }
 
+/** Parse a rupee string like "123.45" into integer paise without float math. Returns null on invalid input. */
+export function parseRupeesToPaise(value: string): number | null {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  const parts = trimmed.split('.')
+  if (parts.length > 2) return null
+  const rupees = parts[0]
+  const paise = parts[1] ?? ''
+  if (!/^\d+$/.test(rupees)) return null
+  if (!/^\d{0,2}$/.test(paise)) return null
+  const rupeesNum = parseInt(rupees, 10)
+  const paiseNum = paise ? parseInt(paise.padEnd(2, '0'), 10) : 0
+  const total = rupeesNum * 100 + paiseNum
+  if (total <= 0) return null
+  return total
+}
+
 /** Format integer paise as ₹ display string (no decimals when whole). */
 export function formatPaise(paise: number): string {
   const rupees = paise / 100
