@@ -1,4 +1,5 @@
 import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import { requireAuth } from "../../shared/http.js";
 import {
   changePasswordHandler,
@@ -9,7 +10,15 @@ import {
 
 export const authRouter = Router();
 
-authRouter.post("/signup", signupHandler);
-authRouter.post("/login", loginHandler);
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { error: "Too many attempts, please try again later" },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+authRouter.post("/signup", authLimiter, signupHandler);
+authRouter.post("/login", authLimiter, loginHandler);
 authRouter.get("/me", requireAuth, meHandler);
 authRouter.patch("/password", requireAuth, changePasswordHandler);
