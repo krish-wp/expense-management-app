@@ -5,6 +5,9 @@
     "dev:server": "npm run dev --prefix server",
     "dev:client": "npm run dev --prefix client",
     "db:up": "docker compose up -d",
-    "db:migrate": "npm run db:migrate --prefix server"
+    "db:migrate": "npm run db:migrate --prefix server",
+    "check:fast": "cd client && npx tsc -b && npm run lint",
+    "check:build": "cd client && npm run build && cd ../server && npx tsc --noEmit",
+    "check:task": "npm run check:fast && npm run check:build"
   }
 }
