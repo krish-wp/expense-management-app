@@ -1,5 +1,6 @@
 import { prisma } from "../../shared/prisma.js";
 import { loadAcceptedFriendship } from "../../shared/friendshipAccess.js";
+import { createNotification } from "../notifications/service.js";
 import { serializeExpense, type SerializedExpense } from "./serializer.js";
 
 const expenseInclude = {
@@ -79,6 +80,17 @@ export async function createExpense(
     },
     include: expenseInclude,
   });
+
+  const other = participants.find((p) => p !== me);
+  if (other) {
+    await createNotification({
+      userId: other,
+      actorId: me,
+      type: "EXPENSE_ADDED",
+      friendshipId: friendship.id,
+      data: { title: input.title, amountPaise: input.amountPaise },
+    });
+  }
 
   return { status: 201, expense: serializeExpense(expense) };
 }

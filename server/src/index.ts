@@ -1,4 +1,5 @@
 import "dotenv/config";
+import compression from "compression";
 import cors from "cors";
 import express from "express";
 import { prisma } from "./shared/prisma.js";
@@ -9,6 +10,7 @@ import { expensesRouter } from "./features/expenses/routes.js";
 import { settlementsRouter } from "./features/settlements/routes.js";
 import { balancesRouter } from "./features/balances/routes.js";
 import { activityRouter } from "./features/activity/routes.js";
+import { notificationsRouter } from "./features/notifications/routes.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
@@ -20,6 +22,7 @@ const allowedOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:5173")
 
 app.use(cors({ origin: allowedOrigins }));
 app.use(express.json());
+app.use(compression());
 
 app.get("/health", async (_req, res) => {
   try {
@@ -37,6 +40,7 @@ app.use("/expenses", expensesRouter);
 app.use("/settlements", settlementsRouter);
 app.use("/balances", balancesRouter);
 app.use("/activity", activityRouter);
+app.use("/notifications", notificationsRouter);
 
 app.listen(port, () => {
   console.log(`API listening on http://localhost:${port}`);

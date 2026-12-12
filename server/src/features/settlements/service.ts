@@ -1,5 +1,6 @@
 import { prisma } from "../../shared/prisma.js";
 import { loadAcceptedFriendship } from "../../shared/friendshipAccess.js";
+import { createNotification } from "../notifications/service.js";
 import { serializeSettlement, type SerializedSettlement } from "./serializer.js";
 
 const settlementInclude = {
@@ -60,6 +61,17 @@ export async function createSettlement(
     },
     include: settlementInclude,
   });
+
+  const other = participants.find((p) => p !== me);
+  if (other) {
+    await createNotification({
+      userId: other,
+      actorId: me,
+      type: "SETTLEMENT_RECORDED",
+      friendshipId: friendship.id,
+      data: { amountPaise: input.amountPaise },
+    });
+  }
 
   return { status: 201, settlement: serializeSettlement(settlement) };
 }

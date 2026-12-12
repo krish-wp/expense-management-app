@@ -18,6 +18,13 @@ enum SplitMode {
   EQUAL
 }
 
+enum NotificationType {
+  FRIEND_REQUEST
+  FRIEND_ACCEPTED
+  EXPENSE_ADDED
+  SETTLEMENT_RECORDED
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -35,6 +42,25 @@ model User {
   settlementsFrom Settlement[] @relation("SettlementFrom")
   settlementsTo   Settlement[] @relation("SettlementTo")
   settlementsAdded Settlement[] @relation("SettlementAddedBy")
+  notificationsReceived Notification[] @relation("NotificationUser")
+  notificationsActed    Notification[] @relation("NotificationActor")
+}
+
+model Notification {
+  id           String           @id @default(cuid())
+  userId       String
+  actorId      String
+  type         NotificationType
+  friendshipId String?
+  data         Json?
+  readAt       DateTime?
+  createdAt    DateTime         @default(now())
+
+  user  User @relation("NotificationUser", fields: [userId], references: [id], onDelete: Cascade)
+  actor User @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, readAt])
 }
 
 model Friendship {
