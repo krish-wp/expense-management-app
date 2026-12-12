@@ -4,6 +4,7 @@ import { LogOut } from 'lucide-react'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { Avatar } from './Avatar'
+import { NotificationBell } from './NotificationBell'
 
 export function AppHeader() {
   const { user, logout } = useAuth()
@@ -52,7 +53,8 @@ export function AppHeader() {
         </Link>
 
         {user && (
-          <nav className="flex items-center gap-3 text-sm" aria-label="Main">
+          <nav className="flex items-center gap-1.5 text-sm" aria-label="Main">
+            <NotificationBell />
             <Link
               to="/friends/requests"
               className="rounded-lg px-2 py-1.5 font-medium text-neutral-700 hover:bg-neutral-100"

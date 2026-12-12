@@ -1,0 +1,239 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Bell, CheckCheck } from 'lucide-react'
+import { api, formatPaise, type AppNotification } from '../api'
+import { useAuth } from '../auth'
+import { EmptyState } from './EmptyState'
+import { Spinner } from './Spinner'
+
+function messageFor(n: AppNotification): string {
+  const { actor, data } = n
+  switch (n.type) {
+    case 'FRIEND_REQUEST':
+      return `${actor.name} sent you a friend request`
+    case 'FRIEND_ACCEPTED':
+      return `${actor.name} accepted your friend request`
+    case 'EXPENSE_ADDED': {
+      const amount =
+        typeof data?.amountPaise === 'number'
+          ? ` — ${formatPaise(data.amountPaise)}`
+          : ''
+      return `${actor.name} added "${data?.title ?? 'an expense'}"${amount}`
+    }
+    case 'SETTLEMENT_RECORDED': {
+      const amount =
+        typeof data?.amountPaise === 'number'
+          ? ` of ${formatPaise(data.amountPaise)}`
+          : ''
+      return `${actor.name} recorded a repayment${amount}`
+    }
+  }
+}
+
+function targetFor(n: AppNotification): string {
+  if (n.type === 'FRIEND_REQUEST') return '/friends/requests'
+  return n.friendshipId ? `/friends/${n.friendshipId}` : '/'
+}
+
+function shortDateTime(iso: string): string {
+  return new Date(iso).toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+export function NotificationBell() {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const [count, setCount] = useState(0)
+  const [items, setItems] = useState<AppNotification[]>([])
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    const load = () => {
+      api
+        .unreadNotificationCount()
+        .then(({ count }) => {
+          if (!cancelled) setCount(count)
+        })
+        .catch(() => {})
+    }
+    load()
+    const timer = window.setInterval(load, 30_000)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [user])
+
+  useEffect(() => {
+    if (!open) return
+    const onMouseDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false)
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onMouseDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [open])
+
+  const toggle = useCallback(async () => {
+    if (open) {
+      setOpen(false)
+      return
+    }
+    setOpen(true)
+    setLoading(true)
+    setError(null)
+    try {
+      const [list, unread] = await Promise.all([
+        api.listNotifications(),
+        api.unreadNotificationCount(),
+      ])
+      setItems(list.notifications)
+      setCount(unread.count)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load notifications')
+    } finally {
+      setLoading(false)
+    }
+  }, [open])
+
+  const onItemClick = useCallback(
+    async (n: AppNotification) => {
+      if (!n.read) {
+        try {
+          await api.markNotificationRead(n.id)
+          setItems((prev) =>
+            prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)),
+          )
+          setCount((c) => Math.max(0, c - 1))
+        } catch {
+          // marking read failed — still navigate
+        }
+      }
+      setOpen(false)
+      navigate(targetFor(n))
+    },
+    [navigate],
+  )
+
+  const onMarkAll = useCallback(async () => {
+    try {
+      await api.markAllNotificationsRead()
+      setItems((prev) => prev.map((x) => ({ ...x, read: true })))
+      setCount(0)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to mark all read')
+    }
+  }, [])
+
+  if (!user) return null
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={
+          count > 0 ? `Notifications, ${count} unread` : 'Notifications'
+        }
+        aria-expanded={open}
+        className="relative rounded-lg p-2 text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 transition-colors"
+      >
+        <Bell size={18} aria-hidden="true" />
+        {count > 0 && (
+          <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1 text-[11px] font-semibold text-white">
+            {count > 99 ? '99+' : count}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Notifications"
+          className="absolute right-0 top-full z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-card"
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-neutral-100 px-4 py-3">
+            <h2 className="section-heading">Notifications</h2>
+            {count > 0 && (
+              <button
+                type="button"
+                onClick={onMarkAll}
+                className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 active:scale-[.98] transition"
+              >
+                <CheckCheck size={14} aria-hidden="true" />
+                Mark all read
+              </button>
+            )}
+          </div>
+
+          <div className="max-h-96 overflow-y-auto">
+            {loading ? (
+              <Spinner label="Loading notifications…" />
+            ) : error ? (
+              <p className="px-4 py-6 text-sm text-red-700">{error}</p>
+            ) : items.length === 0 ? (
+              <EmptyState
+                icon={Bell}
+                title="No notifications yet"
+                hint="Activity from your friends will appear here."
+              />
+            ) : (
+              <ul className="divide-y divide-neutral-100">
+                {items.map((n) => (
+                  <li key={n.id}>
+                    <button
+                      type="button"
+                      onClick={() => onItemClick(n)}
+                      className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-neutral-50 ${
+                        n.read ? '' : 'bg-indigo-50'
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                          n.read ? 'bg-transparent' : 'bg-indigo-600'
+                        }`}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span
+                          className={`block text-sm ${
+                            n.read
+                              ? 'text-neutral-700'
+                              : 'font-medium text-neutral-900'
+                          }`}
+                        >
+                          {messageFor(n)}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-neutral-500 tabular-nums">
+                          {shortDateTime(n.createdAt)}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
