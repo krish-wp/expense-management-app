@@ -98,17 +98,19 @@ Rahul must never be able to see Krish and Aman's expenses.
 
 ## 7. Design
 
-- Clean, modern and minimal interface.
+- Direction: **ink statement** — quiet light surfaces, one bold moment per page: an oversized display numeral on a plain white card with a single hairline rule. No gradients, glow, or glass anywhere.
 - Responsive on mobile and desktop.
 - Easy friend list and individual expense dashboards.
 - Simple balance overview.
-- Avoid unnecessary animations and features. Subtle 150ms transitions and `active:scale` press feedback are allowed; respect `prefers-reduced-motion`.
+- Typography: **Plus Jakarta Sans** single family — main headings (h1) `font-bold` (700), section headings (h2–h6) `font-semibold` (600), body 400, amounts/balances `font-bold` (700), buttons `font-semibold` (600), secondary labels `font-normal` (400). Money always uses `tabular-nums`.
+- Boldness budget: spend it on the type scale alone. Solid indigo buttons (`bg-indigo-600`), flat solid-color avatars, solid white bottom nav with a hairline top (`.bottom-nav`), white cards with `border-neutral-200`.
+- Motion: one count-up on the balance (`hooks/useCountUp.ts`) is the only entrance motion — no staggered list reveals. Every motion is gated behind `prefers-reduced-motion` — the global kill block in `index.css` must stay.
 - Accent color: `indigo-600` for primary actions, links, focus rings, selected pills.
-- Money semantics: green (`text-green-700`) = owed to you / getting money; red (`text-red-700`) = you owe / errors. Never use red/green for non-money decoration.
+- Money semantics: green (`text-green-700`) = owed to you / getting money; red (`text-red-700`) = you owe / errors. Never use red/green for non-money decoration. On the white hero, the big number stays ink (`text-neutral-900`); direction is carried by the ± sign, the semantic label, and the icon chip.
 - Icons: `lucide-react` only. One consistent stroke set; never mix icon libraries.
-- Typography: Inter (loaded in index.html). Money always uses `tabular-nums`.
+- Section headings: sentence case, never ALL-CAPS eyebrows.
 - Elevation: cards use `shadow-card`; clickable cards add `hover:shadow-card-hover`.
-- Avatars: `components/Avatar.tsx` initials circles. Never use green/red avatar palettes (reserved for money).
+- Avatars: `components/Avatar.tsx` initials circles with flat solid color chips (white text). Never use green/red avatar palettes (reserved for money).
 
 ## 8. Development Rules
 
@@ -171,20 +173,20 @@ Card:             rounded-xl border border-neutral-200 bg-white shadow-card
 Clickable card:   + transition-shadow hover:shadow-card-hover
 List:             rounded-xl border border-neutral-200 bg-white shadow-card overflow-hidden
                   rows: divide-y divide-neutral-100, hover:bg-neutral-50 transition-colors
-Primary button:   rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white
+Primary button:   rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white
                   hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition
-Secondary button: rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium
+Secondary button: rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold
                   hover:bg-neutral-50 active:scale-[.98] transition
-Small button:     rounded-lg px-2.5 py-1.5 text-xs font-medium (only in dense rows)
+Small button:     rounded-lg px-2.5 py-1.5 text-xs font-semibold (only in dense rows)
 Input:            rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm
                   placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100
-Label:            block text-xs font-medium text-neutral-600 (every input needs a label or aria-label)
-Section heading:  text-sm font-semibold uppercase tracking-wide text-neutral-500
-Heading:          text-2xl font-semibold tracking-tight
+Label:            block text-xs font-normal text-neutral-600 (every input needs a label or aria-label)
+Section heading:  text-sm font-semibold text-neutral-500 (sentence case — no uppercase)
+Heading:          text-2xl font-bold tracking-tight (h1 = 700)
 Error text:       text-sm text-red-700
 Meta text:        text-xs text-neutral-500
-Money:            tabular-nums (always) + formatPaise()
-Badge/pill:       rounded-full px-2 py-0.5 text-xs font-medium
+Money:            font-bold (700) + tabular-nums (always) + formatPaise()
+Badge/pill:       rounded-full px-2 py-0.5 text-xs font-semibold
 Empty state:      <EmptyState icon={LucideIcon} title hint />
 Loading:          <Spinner />
 ```

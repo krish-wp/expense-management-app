@@ -4,15 +4,17 @@ test.use({ storageState: { cookies: [], origins: [] } })
 
 test.describe('Auth flow', () => {
   test('signup → login → logout', async ({ page }) => {
+    // unique identity per run — signup rejects duplicate phone/email
+    const stamp = Date.now().toString()
     await page.goto('/signup')
     await page.fill('input[name="name"]', 'Test User')
-    await page.fill('input[name="email"]', 'test@example.com')
-    await page.fill('input[name="phone"]', '9876543210')
-    await page.fill('input[name="password"]', 'secret1')
+    await page.fill('input[name="email"]', `test${stamp}@example.com`)
+    await page.fill('input[name="phone"]', `9${stamp.slice(-9)}`)
+    await page.fill('input[name="password"]', 'secret123')
     await page.click('button:has-text("Create account")')
     await expect(page).toHaveURL('/')
 
-    await page.click('button:has-text("Log out")')
+    await page.getByRole('button', { name: 'Log out' }).click()
     await expect(page).toHaveURL('/login')
   })
 })

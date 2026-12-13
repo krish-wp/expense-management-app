@@ -59,14 +59,17 @@ export function ExpenseList({ expenses, me, friend }: Props) {
       {expenses.map((e) => {
         const c = contribution(e, me)
         return (
-          <li key={e.id} className="border-t border-neutral-100 first:border-t-0">
+          <li
+            key={e.id}
+            className="border-t border-neutral-100 first:border-t-0"
+          >
             <Link
               to={`/expenses/${e.id}`}
-              className="flex items-center gap-3 px-4 py-3.5 hover:bg-neutral-50 transition-colors"
-            >
+            className="group flex items-center gap-3 px-4 py-3.5 hover:bg-neutral-50 transition-colors"
+          >
               <Avatar name={e.paidBy.name} size="sm" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{e.title}</p>
+                <p className="truncate text-sm font-semibold">{e.title}</p>
                 <p className="mt-0.5 truncate text-xs text-neutral-500 tabular-nums">
                   {formatPaise(e.amountPaise)} · {splitLabel(e, me, friend)}
                 </p>
@@ -77,14 +80,14 @@ export function ExpenseList({ expenses, me, friend }: Props) {
               </div>
               <div className={`shrink-0 text-right ${c.color}`}>
                 <p className="text-xs">{c.label}</p>
-                <p className="text-sm font-medium tabular-nums">
+                <p className="text-sm font-bold tabular-nums">
                   {formatPaise(c.amountPaise)}
                 </p>
               </div>
               <ArrowRight
                 size={16}
                 aria-hidden="true"
-                className="shrink-0 text-neutral-400"
+                className="shrink-0 text-neutral-400 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-500"
               />
             </Link>
           </li>

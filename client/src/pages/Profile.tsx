@@ -43,7 +43,7 @@ export function Profile() {
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-24">
         <Spinner />
       </main>
     )
@@ -100,11 +100,11 @@ export function Profile() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-24">
       <Link
         to="/"
         aria-label="Back to friends"
-        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
       >
         <ArrowLeft size={16} aria-hidden="true" />
         Friends
@@ -113,7 +113,7 @@ export function Profile() {
       <div className="mt-3 flex items-center gap-3">
         <Avatar name={user.name} size="lg" />
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold tracking-tight">
+          <h1 className="truncate text-2xl font-bold tracking-tight">
             {user.name}
           </h1>
           <p className="truncate text-sm text-neutral-500">{user.email}</p>
@@ -121,7 +121,7 @@ export function Profile() {
       </div>
 
       <section className="mt-8">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
+        <h2 className="text-sm font-semibold text-neutral-500">
           Personal details
         </h2>
         <form
@@ -132,7 +132,7 @@ export function Profile() {
             <div>
               <label
                 htmlFor="profile-name"
-                className="block text-xs font-medium text-neutral-600"
+                className="block text-xs font-normal text-neutral-600"
               >
                 Name
               </label>
@@ -150,7 +150,7 @@ export function Profile() {
             <div>
               <label
                 htmlFor="profile-phone"
-                className="block text-xs font-medium text-neutral-600"
+                className="block text-xs font-normal text-neutral-600"
               >
                 Mobile number
               </label>
@@ -160,7 +160,7 @@ export function Profile() {
                 inputMode="tel"
                 required
                 autoComplete="tel"
-                placeholder="10-digit mobile number"
+                placeholder="10-digit mobile number…"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 tabular-nums"
@@ -172,7 +172,7 @@ export function Profile() {
             <div>
               <label
                 htmlFor="profile-email"
-                className="block text-xs font-medium text-neutral-600"
+                className="block text-xs font-normal text-neutral-600"
               >
                 Email
               </label>
@@ -199,7 +199,7 @@ export function Profile() {
             <button
               type="submit"
               disabled={detailsBusy}
-              className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+              className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
             >
               {detailsBusy ? 'Saving…' : 'Save'}
             </button>
@@ -208,7 +208,7 @@ export function Profile() {
       </section>
 
       <section className="mt-8">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
+        <h2 className="text-sm font-semibold text-neutral-500">
           Change password
         </h2>
         <form
@@ -219,12 +219,13 @@ export function Profile() {
             <div>
               <label
                 htmlFor="profile-current-password"
-                className="block text-xs font-medium text-neutral-600"
+                className="block text-xs font-normal text-neutral-600"
               >
                 Current password
               </label>
               <input
                 id="profile-current-password"
+                name="currentPassword"
                 type="password"
                 required
                 autoComplete="current-password"
@@ -236,16 +237,17 @@ export function Profile() {
             <div>
               <label
                 htmlFor="profile-new-password"
-                className="block text-xs font-medium text-neutral-600"
+                className="block text-xs font-normal text-neutral-600"
               >
                 New password
               </label>
               <div className="relative mt-1">
                 <input
                   id="profile-new-password"
+                  name="newPassword"
                   type={showNew ? 'text' : 'password'}
                   required
-                  minLength={6}
+                  minLength={8}
                   autoComplete="new-password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
@@ -264,20 +266,21 @@ export function Profile() {
                   )}
                 </button>
               </div>
-              <p className="mt-1 text-xs text-neutral-500">At least 6 characters.</p>
+              <p className="mt-1 text-xs text-neutral-500">At least 8 characters.</p>
             </div>
             <div>
               <label
                 htmlFor="profile-confirm-password"
-                className="block text-xs font-medium text-neutral-600"
+                className="block text-xs font-normal text-neutral-600"
               >
                 Confirm new password
               </label>
               <input
                 id="profile-confirm-password"
+                name="confirmPassword"
                 type="password"
                 required
-                minLength={6}
+                minLength={8}
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
@@ -293,7 +296,7 @@ export function Profile() {
             <button
               type="submit"
               disabled={pwBusy}
-              className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+              className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
             >
               {pwBusy ? 'Saving…' : 'Change password'}
             </button>

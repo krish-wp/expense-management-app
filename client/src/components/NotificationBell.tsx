@@ -176,7 +176,7 @@ export function NotificationBell() {
               <button
                 type="button"
                 onClick={onMarkAll}
-                className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-indigo-600 hover:bg-indigo-50 active:scale-[.98] transition"
+                className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 active:scale-[.98] transition"
               >
                 <CheckCheck size={14} aria-hidden="true" />
                 Mark all read
@@ -217,7 +217,7 @@ export function NotificationBell() {
                           className={`block text-sm ${
                             n.read
                               ? 'text-neutral-700'
-                              : 'font-medium text-neutral-900'
+                              : 'font-semibold text-neutral-900'
                           }`}
                         >
                           {messageFor(n)}

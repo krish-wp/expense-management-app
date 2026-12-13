@@ -17,6 +17,7 @@ Quality floor for YUNO expense-sharing app. These are enforced minimums — neve
 | CLS | ≤ 0.1 |
 | Accessibility criticals | 0 |
 | Money as floats | 0 (integer paise only) |
+| Motion without `prefers-reduced-motion` guard | 0 |
 
 ## Verification scripts
 

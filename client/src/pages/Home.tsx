@@ -6,9 +6,17 @@ import {
   type FormEvent,
 } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { ArrowRight, UserPlus, Users } from 'lucide-react'
+import {
+  ArrowDownLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  UserPlus,
+  Users,
+} from 'lucide-react'
 import { api, formatPaise, type Balance, type Friendship } from '../api'
 import { useAuth } from '../auth'
+import { useCountUp } from '../hooks/useCountUp'
 import { Avatar } from '../components/Avatar'
 import { EmptyState } from '../components/EmptyState'
 import { Skeleton } from '../components/Skeleton'
@@ -19,7 +27,6 @@ export function Home() {
   const { showToast } = useToast()
   const [friends, setFriends] = useState<Friendship[]>([])
   const [balances, setBalances] = useState<Map<string, Balance>>(new Map())
-  const [pendingCount, setPendingCount] = useState(0)
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -30,14 +37,8 @@ export function Home() {
   const loadFriends = useCallback(async () => {
     try {
       setFriendsLoading(true)
-      const [accepted, pending] = await Promise.all([
-        api.listFriendships('ACCEPTED'),
-        api.listFriendships('PENDING'),
-      ])
+      const accepted = await api.listFriendships('ACCEPTED')
       setFriends(accepted.friendships)
-      setPendingCount(
-        pending.friendships.filter((f) => f.direction === 'incoming').length,
-      )
     } catch (err) {
       showToast('error', err instanceof Error ? err.message : 'Failed to load friends')
     } finally {
@@ -82,10 +83,11 @@ export function Home() {
   }, [balances])
 
   const netPaise = totals.get - totals.pay
+  const netDisplay = useCountUp(Math.abs(netPaise))
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-20">
         <div className="space-y-6">
           <Skeleton width="30%" height="32px" />
           <div className="p-5">
@@ -125,20 +127,20 @@ export function Home() {
     const b = balances.get(f.id)
     if (!b || b.netPaise === 0) {
       return (
-        <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-500 tabular-nums">
+        <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-bold text-neutral-500 tabular-nums">
           Settled
         </span>
       )
     }
     if (b.netPaise > 0) {
       return (
-        <span className="rounded-full bg-green-50 px-2.5 py-1 text-xs font-semibold text-green-700 tabular-nums">
+        <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-bold text-green-700 tabular-nums">
           +{formatPaise(b.netPaise)}
         </span>
       )
     }
     return (
-      <span className="rounded-full bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 tabular-nums">
+      <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-700 tabular-nums">
         −{formatPaise(-b.netPaise)}
       </span>
     )
@@ -146,12 +148,12 @@ export function Home() {
 
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-20">
-      <h1 className="text-2xl font-semibold tracking-tight text-wrap-pretty">
+      <h1 className="text-3xl font-bold tracking-tight text-wrap-pretty">
         Hi, {user.name}
       </h1>
       <p className="mt-1 text-sm text-neutral-500">{user.email}</p>
 
-      <div className="mt-6 rounded-xl border shadow-card px-4 py-6">
+      <div className="mt-6 rounded-xl border border-neutral-200 bg-white p-5 shadow-card">
         {balancesLoading ? (
           <div className="flex items-baseline gap-2">
             <Skeleton width="40%" height="40px" />
@@ -159,32 +161,50 @@ export function Home() {
           </div>
         ) : (
           <>
-            <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
-              Your balance
-            </p>
-            <p className={`mt-1 text-4xl font-bold tracking-tight tabular-nums sm:text-5xl ${
-              netPaise > 0
-                ? 'text-green-700 border-green-100 bg-green-50'
-                : netPaise < 0
-                  ? 'text-red-700 border-red-100 bg-red-50'
-                  : 'text-neutral-600 border-neutral-100 bg-neutral-50'
-            }`}>
-              {netPaise >= 0 ? '+' : '−'}{formatPaise(Math.abs(netPaise))}
-            </p>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-normal text-neutral-500">
+                  Your balance
+                </p>
+                <p className="mt-1 font-display text-5xl font-bold tracking-tight tabular-nums text-neutral-900 sm:text-6xl">
+                  {netPaise >= 0 ? '+' : '−'}
+                  {formatPaise(netDisplay)}
+                </p>
+              </div>
+              <span
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                  netPaise > 0
+                    ? 'bg-green-50 text-green-700'
+                    : netPaise < 0
+                      ? 'bg-red-50 text-red-700'
+                      : 'bg-neutral-100 text-neutral-500'
+                }`}
+                aria-hidden="true"
+              >
+                {netPaise > 0 ? (
+                  <ArrowDownLeft size={20} />
+                ) : netPaise < 0 ? (
+                  <ArrowUpRight size={20} />
+                ) : (
+                  <Check size={20} />
+                )}
+              </span>
+            </div>
+            <div className="mt-4 h-px bg-neutral-200" />
+            {!friendsLoading && (
+              <p className="mt-3 text-sm text-neutral-500">
+                Across {friends.length}{' '}
+                {friends.length === 1 ? 'friend' : 'friends'}
+              </p>
+            )}
           </>
         )}
       </div>
 
-      <div className="mt-8 flex items-center justify-between">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
+      <div className="mt-8">
+        <h2 className="text-sm font-semibold text-neutral-500">
           Friends
         </h2>
-        <Link
-          to="/friends/requests"
-          className="rounded-lg px-2 py-1.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50"
-        >
-          Requests{pendingCount > 0 ? ` (${pendingCount})` : ''}
-        </Link>
       </div>
 
       <div className="mt-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-card">
@@ -208,7 +228,7 @@ export function Home() {
             type="submit"
             disabled={busy}
             aria-label="Send friend request"
-            className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+            className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
           >
             <UserPlus size={16} aria-hidden="true" />
             Add
@@ -218,12 +238,10 @@ export function Home() {
         {message && <p className="mt-2 text-sm text-green-700">{message}</p>}
       </div>
 
-      <h2 className="mt-8 section-heading">Friends</h2>
-
-      <div className="card-elevated mt-3 overflow-hidden">
-        <div className="p-4 space-y-4">
+      <div className="card-elevated mt-4 overflow-hidden">
+        <div className="p-4">
           {friendsLoading ? (
-            <>
+            <ul className="space-y-4">
               <li className="border-t border-neutral-100 first:border-t-0 py-4">
                 <Skeleton className="shrink-0" width="40px" height="40px" radius="full" />
                 <div className="ml-3 space-y-2">
@@ -257,7 +275,7 @@ export function Home() {
                   <Skeleton width="20%" height="20px" radius="full" />
                 </div>
               </li>
-            </>
+            </ul>
           ) : friends.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-8 text-center">
               <EmptyState
@@ -267,30 +285,35 @@ export function Home() {
               />
             </div>
           ) : (
-            friends.map((f) => (
-              <li key={f.id} className="border-t border-neutral-100 first:border-t-0">
-                <Link
-                  to={`/friends/${f.id}`}
-                  className="flex items-center gap-3 px-4 py-3.5 hover:bg-neutral-50 transition-colors"
+            <ul className="space-y-4">
+              {friends.map((f) => (
+                <li
+                  key={f.id}
+                  className="border-t border-neutral-100 first:border-t-0"
                 >
-                  <Avatar name={f.friend.name} size="md" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{f.friend.name}</p>
-                    <p className="text-xs text-neutral-500" title={f.friend.email}>
-                      {f.friend.email}
-                    </p>
-                  </div>
-                  <div className="shrink-0 flex items-center gap-1">
-                    {balanceBadge(f)}
-                    <ArrowRight
-                      size={14}
-                      aria-hidden="true"
-                      className="ml-1 text-neutral-400"
-                    />
-                  </div>
-                </Link>
-              </li>
-            ))
+                  <Link
+                    to={`/friends/${f.id}`}
+                    className="flex items-center gap-3 px-4 py-3.5 hover:bg-neutral-50 transition-colors"
+                  >
+                    <Avatar name={f.friend.name} size="md" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{f.friend.name}</p>
+                      <p className="text-xs text-neutral-500" title={f.friend.email}>
+                        {f.friend.email}
+                      </p>
+                    </div>
+                    <div className="shrink-0 flex items-center gap-1">
+                      {balanceBadge(f)}
+                      <ArrowRight
+                        size={14}
+                        aria-hidden="true"
+                        className="ml-1 text-neutral-400"
+                      />
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
       </div>

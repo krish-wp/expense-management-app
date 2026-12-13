@@ -32,26 +32,27 @@ export function Signup() {
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-16">
-      <div className="w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-6 shadow-card">
+      <div className="w-full max-w-sm rounded-2xl border border-neutral-200 bg-white p-6 shadow-card">
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-lg font-bold text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-lg font-semibold text-white"
           >
             ₹
           </span>
-          <h1 className="text-2xl font-semibold tracking-tight">Sign up</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Sign up</h1>
         </div>
         <form onSubmit={onSubmit} className="mt-6 space-y-4">
           <div>
             <label
               htmlFor="signup-name"
-              className="block text-xs font-medium text-neutral-600"
+              className="block text-xs font-normal text-neutral-600"
             >
               Name
             </label>
             <input
               id="signup-name"
+              name="name"
               required
               autoComplete="name"
               value={name}
@@ -62,12 +63,13 @@ export function Signup() {
           <div>
             <label
               htmlFor="signup-email"
-              className="block text-xs font-medium text-neutral-600"
+              className="block text-xs font-normal text-neutral-600"
             >
               Email
             </label>
             <input
               id="signup-email"
+              name="email"
               type="email"
               required
               autoComplete="email"
@@ -79,17 +81,18 @@ export function Signup() {
           <div>
             <label
               htmlFor="signup-phone"
-              className="block text-xs font-medium text-neutral-600"
+              className="block text-xs font-normal text-neutral-600"
             >
               Mobile number
             </label>
             <input
               id="signup-phone"
+              name="phone"
               type="tel"
               inputMode="tel"
               required
               autoComplete="tel"
-              placeholder="10-digit mobile number"
+              placeholder="10-digit mobile number…"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 tabular-nums"
@@ -101,16 +104,17 @@ export function Signup() {
           <div>
             <label
               htmlFor="signup-password"
-              className="block text-xs font-medium text-neutral-600"
+              className="block text-xs font-normal text-neutral-600"
             >
               Password
             </label>
             <div className="relative mt-1">
               <input
                 id="signup-password"
+                name="password"
                 type={showPassword ? 'text' : 'password'}
                 required
-                minLength={6}
+                minLength={8}
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -129,12 +133,15 @@ export function Signup() {
                 )}
               </button>
             </div>
+            <p className="mt-1 text-xs text-neutral-500">
+              At least 8 characters.
+            </p>
           </div>
           {error && <p className="text-sm text-red-700">{error}</p>}
           <button
             type="submit"
             disabled={pending}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+            className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
           >
             {pending ? 'Creating…' : 'Create account'}
           </button>
@@ -143,7 +150,7 @@ export function Signup() {
           Already have an account?{' '}
           <Link
             to="/login"
-            className="font-medium text-indigo-600 hover:underline"
+            className="font-semibold text-indigo-600 hover:underline"
           >
             Log in
           </Link>

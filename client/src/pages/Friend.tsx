@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import {
@@ -14,11 +14,13 @@ import { BalanceCard } from '../components/BalanceCard'
 import { ExpenseForm } from '../components/ExpenseForm'
 import { ExpenseList } from '../components/ExpenseList'
 import { SettlementForm } from '../components/SettlementForm'
+import { Skeleton } from '../components/Skeleton'
+import { Spinner } from '../components/Spinner'
 import { useToast } from '../components/Toast'
 
 export function Friend() {
   const { friendshipId = '' } = useParams()
-  const { user } = useAuth()
+  const { user, loading } = useAuth()
   const { showToast } = useToast()
 
   // All hooks must be called unconditionally (React rules-of-hooks)
@@ -31,51 +33,80 @@ export function Friend() {
   const [balanceLoading, setBalanceLoading] = useState(true)
   const [expensesLoading, setExpensesLoading] = useState(true)
 
+  // Drop stale data the moment the route id changes — never render the
+  // previous friendship (or its errors) while the next one loads.
+  const idRef = useRef(friendshipId)
+  useLayoutEffect(() => {
+    idRef.current = friendshipId
+  }, [friendshipId])
+  const [prevFriendshipId, setPrevFriendshipId] = useState(friendshipId)
+  if (prevFriendshipId !== friendshipId) {
+    setPrevFriendshipId(friendshipId)
+    setFriendship(null)
+    setBalance(null)
+    setExpenses([])
+    setError(null)
+    setShowSettlement(false)
+    setFriendshipLoading(true)
+    setBalanceLoading(true)
+    setExpensesLoading(true)
+  }
+
   const me = user!
 
   const loadFriendship = useCallback(async () => {
+    const id = friendshipId
     try {
       setFriendshipLoading(true)
-      const { friendship: f } = await api.getFriendship(friendshipId)
+      const { friendship: f } = await api.getFriendship(id)
+      if (idRef.current !== id) return
       setFriendship(f)
     } catch (err) {
+      if (idRef.current !== id) return
       showToast('error', err instanceof Error ? err.message : 'Failed to load friendship')
     } finally {
-      setFriendshipLoading(false)
+      if (idRef.current === id) setFriendshipLoading(false)
     }
   }, [friendshipId, showToast])
 
   const loadBalance = useCallback(async () => {
+    const id = friendshipId
     try {
       setBalanceLoading(true)
-      const bal = await api.getBalance(friendshipId)
+      const bal = await api.getBalance(id)
+      if (idRef.current !== id) return
       setBalance(bal)
     } catch (err) {
+      if (idRef.current !== id) return
       showToast('error', err instanceof Error ? err.message : 'Failed to load balance')
     } finally {
-      setBalanceLoading(false)
+      if (idRef.current === id) setBalanceLoading(false)
     }
   }, [friendshipId, showToast])
 
   const loadExpenses = useCallback(async () => {
+    const id = friendshipId
     try {
       setExpensesLoading(true)
-      const exp = await api.listExpenses(friendshipId)
+      const exp = await api.listExpenses(id)
+      if (idRef.current !== id) return
       setExpenses(exp.expenses)
     } catch (err) {
+      if (idRef.current !== id) return
       showToast('error', err instanceof Error ? err.message : 'Failed to load expenses')
     } finally {
-      setExpensesLoading(false)
+      if (idRef.current === id) setExpensesLoading(false)
     }
   }, [friendshipId, showToast])
 
   useEffect(() => {
-    if (!friendshipId) return
+    if (!user || !friendshipId) return
     loadFriendship()
     loadBalance()
     loadExpenses()
-  }, [friendshipId, loadFriendship, loadBalance, loadExpenses])
+  }, [user, friendshipId, loadFriendship, loadBalance, loadExpenses])
 
+  if (loading) return <Spinner />
   if (!user) return <Navigate to="/login" replace />
 
   const friend = friendship?.friend
@@ -154,11 +185,11 @@ export function Friend() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-24">
       <Link
         to="/"
         aria-label="Back to friends"
-        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
       >
         <ArrowLeft size={16} aria-hidden="true" />
         Friends
@@ -169,7 +200,7 @@ export function Friend() {
           <div className="mt-3 flex items-center gap-3">
             <Avatar name={friend!.name} size="lg" />
             <div className="min-w-0">
-              <h1 className="truncate text-2xl font-semibold tracking-tight">
+              <h1 className="truncate text-2xl font-bold tracking-tight">
                 {friend!.name}
               </h1>
               <p className="truncate text-sm text-neutral-500">{friend!.email}</p>
@@ -180,11 +211,8 @@ export function Friend() {
 
           <div className="mt-6">
             <BalanceCard
-              balance={
-                friendshipLoading || balanceLoading
-                  ? null
-                  : balance
-              }
+              balance={balance}
+              loading={friendshipLoading || balanceLoading}
               onRecordRepayment={() => setShowSettlement(true)}
             />
           </div>
@@ -202,25 +230,72 @@ export function Friend() {
           )}
 
           <section className="mt-8">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-500">
+            <h2 className="text-sm font-semibold text-neutral-500">
               Expenses
             </h2>
             <div className="mt-3">
               <ExpenseForm me={me} friend={friend!} onSubmit={handleCreate} />
             </div>
             <div className="mt-4">
-              <ExpenseList
-                expenses={expensesLoading ? [] : expenses}
-                me={me}
-                friend={friend!}
-              />
+              {expensesLoading ? (
+                <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white p-4 shadow-card">
+                  <div className="space-y-4">
+                    <Skeleton width="75%" height="18px" />
+                    <Skeleton width="45%" height="14px" />
+                    <Skeleton width="75%" height="18px" />
+                    <Skeleton width="45%" height="14px" />
+                  </div>
+                </div>
+              ) : (
+                <ExpenseList
+                  expenses={expenses}
+                  me={me}
+                  friend={friend!}
+                />
+              )}
             </div>
           </section>
         </>
+      ) : friendshipLoading ? (
+        <div className="mt-3 space-y-6" aria-hidden="true">
+          <div className="flex items-center gap-3">
+            <Skeleton className="shrink-0" width="48px" height="48px" radius="full" />
+            <div className="space-y-2">
+              <Skeleton width="160px" height="28px" />
+              <Skeleton width="220px" height="16px" />
+            </div>
+          </div>
+          <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-card">
+            <div className="space-y-3">
+              <Skeleton width="35%" height="14px" />
+              <Skeleton width="60%" height="44px" />
+            </div>
+            <div className="mt-4 h-px bg-neutral-200" />
+            <div className="mt-4">
+              <Skeleton width="160px" height="40px" radius="sm" />
+            </div>
+          </div>
+          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white p-4 shadow-card">
+            <div className="space-y-4">
+              <Skeleton width="75%" height="18px" />
+              <Skeleton width="45%" height="14px" />
+              <Skeleton width="75%" height="18px" />
+            </div>
+          </div>
+        </div>
       ) : (
-        <p className="mt-3 text-sm text-red-700">
-          Friendship not found or not accessible.
-        </p>
+        <div className="mt-3">
+          <p className="text-sm text-red-700">
+            Friendship not found or not accessible.
+          </p>
+          <Link
+            to="/"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            Friends
+          </Link>
+        </div>
       )}
     </main>
   )

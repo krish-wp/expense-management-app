@@ -30,26 +30,27 @@ export function Login() {
 
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-16">
-      <div className="w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-6 shadow-card">
+      <div className="w-full max-w-sm rounded-2xl border border-neutral-200 bg-white p-6 shadow-card">
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-lg font-bold text-white"
+            className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-lg font-semibold text-white"
           >
             ₹
           </span>
-          <h1 className="text-2xl font-semibold tracking-tight">Log in</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Log in</h1>
         </div>
         <form onSubmit={onSubmit} className="mt-6 space-y-4">
           <div>
             <label
               htmlFor="login-email"
-              className="block text-xs font-medium text-neutral-600"
+              className="block text-xs font-normal text-neutral-600"
             >
               Email
             </label>
             <input
               id="login-email"
+              name="email"
               type="email"
               required
               autoComplete="email"
@@ -61,13 +62,14 @@ export function Login() {
           <div>
             <label
               htmlFor="login-password"
-              className="block text-xs font-medium text-neutral-600"
+              className="block text-xs font-normal text-neutral-600"
             >
               Password
             </label>
             <div className="relative mt-1">
               <input
                 id="login-password"
+                name="password"
                 type={showPassword ? 'text' : 'password'}
                 required
                 minLength={6}
@@ -94,7 +96,7 @@ export function Login() {
           <button
             type="submit"
             disabled={pending}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+            className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
           >
             {pending ? 'Logging in…' : 'Log in'}
           </button>
@@ -103,7 +105,7 @@ export function Login() {
           No account?{' '}
           <Link
             to="/signup"
-            className="font-medium text-indigo-600 hover:underline"
+            className="font-semibold text-indigo-600 hover:underline"
           >
             Sign up
           </Link>

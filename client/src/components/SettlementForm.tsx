@@ -49,10 +49,10 @@ export function SettlementForm({ me, friend, netPaise, onSubmit, onCancel }: Pro
       onSubmit={handleSubmit}
       className="rounded-xl border border-neutral-200 bg-white p-4 shadow-card"
     >
-      <p className="text-sm font-medium">Record repayment</p>
+      <p className="text-sm font-semibold">Record repayment</p>
       <div className="mt-3 grid gap-3">
         <fieldset>
-          <legend className="text-xs font-medium text-neutral-600">
+          <legend className="text-xs font-normal text-neutral-600">
             Paid by
           </legend>
           <div className="mt-1.5 flex flex-wrap gap-2">
@@ -62,7 +62,7 @@ export function SettlementForm({ me, friend, netPaise, onSubmit, onCancel }: Pro
             ].map((opt) => (
               <label
                 key={opt.value}
-                className={`cursor-pointer rounded-full px-3 py-1.5 text-sm font-medium transition ${
+                className={`cursor-pointer rounded-full px-3 py-1.5 text-sm font-semibold transition ${
                   fromUserId === opt.value
                     ? 'bg-indigo-600 text-white'
                     : 'border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-600'
@@ -84,7 +84,7 @@ export function SettlementForm({ me, friend, netPaise, onSubmit, onCancel }: Pro
 
         <p className="text-xs text-neutral-500">
           Paid to{' '}
-          <span className="font-medium text-neutral-700">
+          <span className="font-semibold text-neutral-700">
             {toUserId === me.id ? 'You' : friend.name}
           </span>
         </p>
@@ -92,7 +92,7 @@ export function SettlementForm({ me, friend, netPaise, onSubmit, onCancel }: Pro
         <div>
           <label
             htmlFor="settlement-amount"
-            className="block text-xs font-medium text-neutral-600"
+            className="block text-xs font-normal text-neutral-600"
           >
             Amount
           </label>
@@ -105,9 +105,11 @@ export function SettlementForm({ me, friend, netPaise, onSubmit, onCancel }: Pro
             </span>
             <input
               id="settlement-amount"
+              name="amount"
               type="text"
               inputMode="decimal"
               required
+              autoComplete="off"
               placeholder="0"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
@@ -129,7 +131,7 @@ export function SettlementForm({ me, friend, netPaise, onSubmit, onCancel }: Pro
         <button
           type="submit"
           disabled={busy}
-          className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+          className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
         >
           {busy ? 'Saving…' : 'Save'}
         </button>
@@ -137,7 +139,7 @@ export function SettlementForm({ me, friend, netPaise, onSubmit, onCancel }: Pro
           type="button"
           onClick={onCancel}
           disabled={busy}
-          className="rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
+          className="rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
         >
           Cancel
         </button>

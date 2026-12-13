@@ -36,7 +36,7 @@ export function ActivityList({ activity, me, friend }: Props) {
           return (
             <li key={`e-${e.id}`} className="px-4 py-3 text-sm">
               <p>
-                <span className="font-medium">
+                <span className="font-semibold">
                   {e.addedBy.id === me.id ? 'You' : e.addedBy.name}
                 </span>{' '}
                 added “{e.title}” — {formatPaise(e.amountPaise)}, paid by{' '}
@@ -51,7 +51,7 @@ export function ActivityList({ activity, me, friend }: Props) {
         return (
           <li key={`s-${s.id}`} className="px-4 py-3 text-sm">
             <p>
-              <span className="font-medium">
+              <span className="font-semibold">
                 {s.addedBy.id === me.id ? 'You' : s.addedBy.name}
               </span>{' '}
               recorded repayment — {s.fromUser.id === me.id ? 'you' : s.fromUser.name} paid{' '}
