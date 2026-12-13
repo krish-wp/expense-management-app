@@ -82,6 +82,7 @@ Rahul must never be able to see Krish and Aman's expenses.
 - Backend: Node.js + Express
 - Database: PostgreSQL
 - ORM: Prisma
+- Mobile: Capacitor 8 → Android (debug APK built by GitHub Actions)
 
 ## 6. Important Rules
 
@@ -224,3 +225,13 @@ For API changes, verify with curl walkthroughs against local data. For UI change
 - Dev servers: API on `:3001`, Vite client on `:5173`, Postgres via `docker compose up -d` on `:5432`.
 - Test accounts: `krish@test.com`, `rahul@test.com`, `aman@test.com` / password `secret1`.
 - Balance semantics: `netPaise > 0` → friend owes you; `netPaise < 0` → you owe friend.
+
+## 11. Mobile (Android)
+
+- Capacitor wraps the Vite build into an Android app: `client/capacitor.config.ts` (appId `com.krish.yuno`, webDir `dist`), native project committed at `client/android/`.
+- All `@capacitor/*` packages (core, cli, android) must share one major version — currently 8. Never mix majors; verify with `cd client && npx cap doctor`.
+- Release builds bake the API URL from `client/.env.production` (Render, HTTPS). Never point release builds at `http://` LAN URLs; no cleartext HTTP in production.
+- Build path: `.github/workflows/android.yml` builds a debug APK on push to `main` (paths: `client/**`). Download the `yuno-debug-apk` artifact from the GitHub Actions tab.
+- Local loop: `cd client && npm run build && npx cap sync android` (sync copies `dist/` into the Android project). Compiling the APK itself needs JDK + Android SDK — use CI instead of installing toolchains in WSL.
+- After any `capacitor.config.ts` change or Capacitor package bump, run `npx cap sync android`.
+- The phone talks to the Render API directly (`https://expense-management-app-jiiv.onrender.com`); expect a ~20s cold start on the first request after idle.
