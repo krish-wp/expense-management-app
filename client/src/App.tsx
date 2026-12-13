@@ -9,6 +9,7 @@ import { AuthProvider } from './auth'
 import { AppHeader } from './components/AppHeader'
 import { BottomNav } from './components/BottomNav'
 import { ToastProvider } from './components/Toast'
+import { useBackButton } from './hooks/useBackButton'
 import { Activity } from './pages/Activity'
 import { ExpenseDetail } from './pages/ExpenseDetail'
 import { Friend } from './pages/Friend'
@@ -19,6 +20,7 @@ import { Requests } from './pages/Requests'
 import { Signup } from './pages/Signup'
 
 function AppLayout() {
+  useBackButton()
   return (
     <ToastProvider>
       <a
