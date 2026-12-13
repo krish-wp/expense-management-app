@@ -12,3 +12,23 @@ dist
 *.keystore
 *.jks
 *.apk
+
+# TypeScript incremental build cache
+*.tsbuildinfo
+
+# AI agent setup (local)
+.agents/
+skills-lock.json
+
+# Test artifacts
+test-results/
+playwright-report/
+blob-report/
+
+# Python
+__pycache__/
+*.pyc
+
+# OS / misc
+Thumbs.db
+nohup.out
