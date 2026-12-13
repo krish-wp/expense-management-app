@@ -12,6 +12,15 @@ export const credentialsSchema = z.object({
 
 export type Credentials = z.infer<typeof credentialsSchema>;
 
+export const signupSchema = z.object({
+  email: z.string().email().transform((e) => e.trim().toLowerCase()),
+  password: z.string().min(8),
+  name: z.string().trim().min(1).max(80),
+  phone: z.string().trim().min(1).max(20),
+});
+
+export type SignupInput = z.infer<typeof signupSchema>;
+
 type AuthFailure = { status: 400 | 401 | 409; error: string };
 type AuthSuccess = {
   status: 200 | 201;
@@ -60,7 +69,7 @@ export async function signup(
     };
   }
 
-  const passwordHash = await bcrypt.hash(password, 10);
+  const passwordHash = await bcrypt.hash(password, 12);
   const user = await prisma.user.create({
     data: { email, phone, passwordHash, name },
     select: { id: true, email: true, name: true, phone: true },
@@ -106,7 +115,7 @@ export async function changePassword(
   if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
     return { status: 401, error: "Current password is incorrect" };
   }
-  const passwordHash = await bcrypt.hash(newPassword, 10);
+  const passwordHash = await bcrypt.hash(newPassword, 12);
   await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
   return { status: 200, ok: true };
 }
