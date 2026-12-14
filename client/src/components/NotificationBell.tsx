@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell, CheckCheck } from 'lucide-react'
-import { api, formatPaise, type AppNotification, type ApiError } from '../api'
+import { api, formatPaise, type AppNotification, ApiError } from '../api'
 import { useAuth } from '../auth'
 import { EmptyState } from './EmptyState'
 import { Spinner } from './Spinner'
@@ -189,7 +189,7 @@ export function NotificationBell() {
         setReadErrors((prev) => ({ ...prev, [n.id]: errorMessage(err) }))
       }
     },
-    [],
+    [navigate],
   )
 
   const onMarkAll = useCallback(async () => {
