@@ -3,6 +3,15 @@ const TOKEN_KEY = 'expense_token'
 /** API base: '/api' in dev (Vite proxy strips it); absolute URL in APK/production builds via VITE_API_URL. */
 const API_BASE = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/+$/, '')
 
+/**
+ * Public origin for shareable links (invite URLs).
+ * In the Capacitor APK the WebView origin is localhost, which produces links
+ * nobody can open — so production builds set VITE_PUBLIC_URL to the hosted web app.
+ */
+export const PUBLIC_ORIGIN = (
+  import.meta.env.VITE_PUBLIC_URL ?? window.location.origin
+).replace(/\/+$/, '')
+
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY)
 }
@@ -275,6 +284,10 @@ export const api = {
       { method: 'DELETE' },
     ),
 
+  listInvitation: () =>
+    request<{ invitation: { token: string; expiresAt: string } | null }>(
+      '/invitations',
+    ),
   createInvitation: () =>
     request<{ invitation: { token: string; expiresAt: string } }>(
       '/invitations',

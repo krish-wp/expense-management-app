@@ -76,6 +76,34 @@ export async function generateInvitation(
   };
 }
 
+/** Fetch the inviter's currently active invitation, or null if none. Does not rotate. */
+export async function getActiveInvitation(
+  inviterId: string,
+): Promise<InvitationResult | null> {
+  const invitation = await prisma.invitation.findFirst({
+    where: {
+      inviterId,
+      revokedAt: null,
+      expiresAt: { gt: new Date() },
+    },
+    orderBy: { createdAt: "desc" },
+    include: {
+      inviter: { select: { id: true, name: true } },
+    },
+  });
+
+  if (!invitation) return null;
+
+  return {
+    id: invitation.id,
+    token: invitation.token,
+    expiresAt: invitation.expiresAt.toISOString(),
+    revokedAt: invitation.revokedAt?.toISOString() ?? null,
+    createdAt: invitation.createdAt.toISOString(),
+    inviter: invitation.inviter,
+  };
+}
+
 /** Revoke the inviter's active invitation. */
 export async function revokeInvitation(inviterId: string): Promise<{ ok: boolean }> {
   await prisma.invitation.updateMany({

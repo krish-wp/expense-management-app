@@ -3,10 +3,16 @@ import { badRequest, notFound, conflict } from "../../shared/errors.js";
 import { userId } from "../../shared/http.js";
 import {
   generateInvitation,
+  getActiveInvitation,
   revokeInvitation,
   resolveInvitation,
   acceptInvitation,
 } from "./service.js";
+
+export async function listHandler(req: Request, res: Response) {
+  const invitation = await getActiveInvitation(userId(req));
+  res.json({ invitation });
+}
 
 export async function generateHandler(req: Request, res: Response) {
   const result = await generateInvitation(userId(req));

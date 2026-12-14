@@ -9,6 +9,13 @@ function safeNext(raw: string | null): string {
   return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/'
 }
 
+/** Build the invite page path, carrying this page's own `next` along as a nested param. */
+function invitePath(token: string, next: string): string {
+  return next === '/'
+    ? `/invite/${token}`
+    : `/invite/${token}?next=${encodeURIComponent(next)}`
+}
+
 export function Invite() {
   const { token = '' } = useParams()
   const [searchParams] = useSearchParams()
@@ -126,8 +133,7 @@ export function Invite() {
             <button
               type="button"
               onClick={() => {
-                const signupNext = next === '/' ? '' : `&next=${encodeURIComponent(next)}`
-                navigate(`/signup?next=/invite/${token}${signupNext}`)
+                navigate(`/signup?next=${encodeURIComponent(invitePath(token, next))}`)
               }}
               className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] transition"
             >
@@ -136,8 +142,7 @@ export function Invite() {
             <button
               type="button"
               onClick={() => {
-                const loginNext = next === '/' ? '' : `&next=${encodeURIComponent(next)}`
-                navigate(`/login?next=/invite/${token}${loginNext}`)
+                navigate(`/login?next=${encodeURIComponent(invitePath(token, next))}`)
               }}
               className="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] transition"
             >

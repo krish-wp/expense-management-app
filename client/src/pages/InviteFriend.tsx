@@ -1,12 +1,12 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Copy, Share2, Trash2, ArrowLeft } from 'lucide-react'
-import { api } from '../api'
+import { api, PUBLIC_ORIGIN } from '../api'
 import { useAuth } from '../auth'
 import { useToast } from '../components/Toast'
 
 function formatInviteUrl(token: string): string {
-  return `${window.location.origin}/invite/${token}`
+  return `${PUBLIC_ORIGIN}/invite/${token}`
 }
 
 export function InviteFriend() {
@@ -16,6 +16,24 @@ export function InviteFriend() {
   const [busy, setBusy] = useState(false)
   const [revoking, setRevoking] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Show an already-active link instead of forcing a new one (creating
+  // revokes the previous token, which would break a shared link).
+  useEffect(() => {
+    if (!user) return
+    let cancelled = false
+    ;(async () => {
+      try {
+        const result = await api.listInvitation()
+        if (!cancelled && result.invitation) setToken(result.invitation.token)
+      } catch {
+        // Non-fatal: the create button remains available.
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [user])
 
   const generateInvitation = useCallback(async () => {
     setBusy(true)

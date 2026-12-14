@@ -15,7 +15,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react'
-import { api, formatPaise, type Balance, type Friendship } from '../api'
+import { api, formatPaise, PUBLIC_ORIGIN, type Balance, type Friendship } from '../api'
 import { useAuth } from '../auth'
 import { useCountUp } from '../hooks/useCountUp'
 import { Avatar } from '../components/Avatar'
@@ -32,6 +32,7 @@ export function Home() {
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [inviteBusy, setInviteBusy] = useState(false)
   const [friendsLoading, setFriendsLoading] = useState(true)
   const [balancesLoading, setBalancesLoading] = useState(true)
 
@@ -127,10 +128,13 @@ export function Home() {
   async function onCopyInvite() {
     setError(null)
     setMessage(null)
-    setBusy(true)
+    setInviteBusy(true)
     try {
-      const result = await api.createInvitation()
-      const url = `${window.location.origin}/invite/${result.invitation.token}`
+      // Reuse the existing active link so copying never revokes a link
+      // that has already been shared. Only create one if none exists.
+      const active = await api.listInvitation()
+      const invitation = active.invitation ?? (await api.createInvitation()).invitation
+      const url = `${PUBLIC_ORIGIN}/invite/${invitation.token}`
       try {
         await navigator.clipboard.writeText(url)
         setMessage('Invite link copied')
@@ -150,7 +154,7 @@ export function Home() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create invite link')
     } finally {
-      setBusy(false)
+      setInviteBusy(false)
     }
   }
 
@@ -271,12 +275,11 @@ export function Home() {
         <button
           type="button"
           onClick={onCopyInvite}
-          disabled={busy}
-          aria-label="Copy your invite link"
+          disabled={inviteBusy}
           className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
         >
           <Link2 size={15} aria-hidden="true" />
-          {busy ? 'Creating…' : 'Copy invite link'}
+          {inviteBusy ? 'Creating…' : 'Copy invite link'}
         </button>
       </div>
 

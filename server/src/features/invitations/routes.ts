@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireAuth } from "../../shared/http.js";
 import {
+  listHandler,
   generateHandler,
   revokeHandler,
   resolveHandler,
@@ -15,6 +16,7 @@ invitationsRouter.get("/:token/resolve", resolveHandler);
 // All other routes require authentication
 invitationsRouter.use(requireAuth);
 
+invitationsRouter.get("/", listHandler);
 invitationsRouter.post("/", generateHandler);
 invitationsRouter.delete("/", revokeHandler);
 invitationsRouter.post("/:token/accept", acceptHandler);
