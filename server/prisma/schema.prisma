@@ -44,6 +44,7 @@ model User {
   settlementsAdded Settlement[] @relation("SettlementAddedBy")
   notificationsReceived Notification[] @relation("NotificationUser")
   notificationsActed    Notification[] @relation("NotificationActor")
+  invitations           Invitation[]   @relation("InvitationInviter")
 }
 
 model Notification {
@@ -117,4 +118,21 @@ model Settlement {
   addedBy    User       @relation("SettlementAddedBy", fields: [addedById], references: [id])
 
   @@index([friendshipId])
+}
+
+model Invitation {
+  id          String   @id @default(cuid())
+  token       String   @unique
+  tokenHash   String
+  inviterId   String
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime @default(now())
+
+  inviter User @relation("InvitationInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([tokenHash])
+  @@index([inviterId])
+  @@index([expiresAt])
 }
