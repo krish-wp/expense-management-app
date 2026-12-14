@@ -99,6 +99,16 @@ export type AppNotification = {
   createdAt: string
 }
 
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+    this.name = 'ApiError'
+  }
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const isGet = !init.method || init.method === 'GET'
   const skipCache = init.cache === 'no-store'
@@ -121,7 +131,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, { ...init, headers })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
-    throw new Error((data as { error?: string }).error || res.statusText)
+    throw new ApiError((data as { error?: string }).error || res.statusText, res.status)
   }
 
   if (cacheKey) cacheSet(cacheKey, data)
