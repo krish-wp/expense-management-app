@@ -2,13 +2,14 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import { badRequest } from "../../shared/errors.js";
 import { userId } from "../../shared/http.js";
+import { MAX_AMOUNT_PAISE } from "../../shared/money.js";
 import { createSettlement, isServiceError, listSettlements } from "./service.js";
 
 const createSchema = z.object({
   friendshipId: z.string().min(1),
   fromUserId: z.string().min(1),
   toUserId: z.string().min(1),
-  amountPaise: z.number().int().positive(),
+  amountPaise: z.number().int().positive().max(MAX_AMOUNT_PAISE),
 });
 
 export async function listHandler(req: Request, res: Response) {
