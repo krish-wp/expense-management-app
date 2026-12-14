@@ -41,7 +41,12 @@ export function Invite() {
         const result = await api.resolveInvitation(token)
         if (cancelled) return
         if (!result.valid) {
-          setStatus('invalid')
+          const msg = (result as { error?: string }).error || ''
+          if (msg.includes('expired') || msg.includes('revoked')) {
+            setStatus('expired')
+          } else {
+            setStatus('invalid')
+          }
           return
         }
         setInviter(result.inviter)
@@ -54,8 +59,15 @@ export function Invite() {
           return
         }
         setStatus('ready')
-      } catch {
-        if (!cancelled) setStatus('invalid')
+      } catch (err) {
+        if (!cancelled) {
+          const msg = err instanceof Error ? err.message : ''
+          if (msg.includes('expired') || msg.includes('revoked')) {
+            setStatus('expired')
+          } else {
+            setStatus('invalid')
+          }
+        }
       }
     })()
     return () => {
@@ -114,7 +126,7 @@ export function Invite() {
             <button
               type="button"
               onClick={() => {
-                const signupNext = next === '/' ? '' : `?next=${encodeURIComponent(next)}`
+                const signupNext = next === '/' ? '' : `&next=${encodeURIComponent(next)}`
                 navigate(`/signup?next=/invite/${token}${signupNext}`)
               }}
               className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] transition"
@@ -124,7 +136,7 @@ export function Invite() {
             <button
               type="button"
               onClick={() => {
-                const loginNext = next === '/' ? '' : `?next=${encodeURIComponent(next)}`
+                const loginNext = next === '/' ? '' : `&next=${encodeURIComponent(next)}`
                 navigate(`/login?next=/invite/${token}${loginNext}`)
               }}
               className="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] transition"
