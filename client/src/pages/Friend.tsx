@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, UserMinus } from 'lucide-react'
 import {
   api,
+  formatPaise,
   type Balance,
   type Expense,
   type Friendship,
@@ -22,6 +23,7 @@ export function Friend() {
   const { friendshipId = '' } = useParams()
   const { user, loading } = useAuth()
   const { showToast } = useToast()
+  const navigate = useNavigate()
 
   // All hooks must be called unconditionally (React rules-of-hooks)
   const [friendship, setFriendship] = useState<Friendship | null>(null)
@@ -32,6 +34,8 @@ export function Friend() {
   const [friendshipLoading, setFriendshipLoading] = useState(true)
   const [balanceLoading, setBalanceLoading] = useState(true)
   const [expensesLoading, setExpensesLoading] = useState(true)
+  const [confirmingRemove, setConfirmingRemove] = useState(false)
+  const [removeBusy, setRemoveBusy] = useState(false)
 
   // Drop stale data the moment the route id changes — never render the
   // previous friendship (or its errors) while the next one loads.
@@ -50,6 +54,8 @@ export function Friend() {
     setFriendshipLoading(true)
     setBalanceLoading(true)
     setExpensesLoading(true)
+    setConfirmingRemove(false)
+    setRemoveBusy(false)
   }
 
   const me = user!
@@ -122,7 +128,7 @@ export function Friend() {
       friendshipId,
       title: input.title,
       amountPaise: input.amountPaise,
-      paidBy: me,
+      paidBy: input.paidById === me.id ? me : friendship?.friend ?? me,
       addedBy: me,
       splitMode: input.splitMode,
       createdAt: new Date().toISOString(),
@@ -145,6 +151,7 @@ export function Friend() {
       setExpenses((prev) => prev.filter((e) => e.id !== optimisticExpense.id))
       setError(err instanceof Error ? err.message : 'Failed to add expense')
       showToast('error', err instanceof Error ? err.message : 'Failed to add expense')
+      throw err
     }
   }
 
@@ -161,11 +168,14 @@ export function Friend() {
     setBalance((b) => {
       const currentNet = b?.netPaise ?? 0
       const currentFriendshipId = b?.friendshipId ?? friendshipId
+      const netPaise = fromMe
+        ? currentNet + adjustment
+        : currentNet - adjustment
       return {
         friendshipId: currentFriendshipId,
-        netPaise: fromMe ? currentNet - adjustment : currentNet + adjustment,
-        youOwePaise: b?.youOwePaise ?? 0,
-        friendOwesPaise: b?.friendOwesPaise ?? 0,
+        netPaise,
+        youOwePaise: netPaise < 0 ? -netPaise : 0,
+        friendOwesPaise: netPaise > 0 ? netPaise : 0,
       }
     })
 
@@ -181,6 +191,23 @@ export function Friend() {
       }
       setError(err instanceof Error ? err.message : 'Failed to record repayment')
       showToast('error', err instanceof Error ? err.message : 'Failed to record repayment')
+      throw err
+    }
+  }
+
+  async function handleRemove() {
+    setRemoveBusy(true)
+    try {
+      await api.removeFriend(friendshipId)
+      showToast('success', `${friend!.name} removed`)
+      navigate('/')
+    } catch (err) {
+      showToast(
+        'error',
+        err instanceof Error ? err.message : 'Failed to remove friend',
+      )
+      setRemoveBusy(false)
+      setConfirmingRemove(false)
     }
   }
 
@@ -252,6 +279,56 @@ export function Friend() {
                   me={me}
                   friend={friend!}
                 />
+              )}
+            </div>
+          </section>
+
+          <section className="mt-8">
+            <h2 className="text-sm font-semibold text-neutral-500">
+              Connection
+            </h2>
+            <div className="mt-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-card">
+              <p className="text-sm text-neutral-500">
+                Removing {friend!.name} permanently deletes your shared expense
+                history and balances with them.
+              </p>
+              {balance && balance.netPaise !== 0 && (
+                <p className="mt-1.5 text-sm text-red-700">
+                  You still have an unsettled balance of{' '}
+                  <span className="font-bold tabular-nums">
+                    {formatPaise(Math.abs(balance.netPaise))}
+                  </span>
+                  .
+                </p>
+              )}
+              {confirmingRemove ? (
+                <div className="mt-3 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleRemove}
+                    disabled={removeBusy}
+                    className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 active:scale-[.98] disabled:opacity-50 transition"
+                  >
+                    {removeBusy ? 'Removing…' : 'Yes, remove'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingRemove(false)}
+                    disabled={removeBusy}
+                    className="rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingRemove(true)}
+                  className="mt-3 flex items-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 active:scale-[.98] transition"
+                >
+                  <UserMinus size={15} aria-hidden="true" />
+                  Remove friend
+                </button>
               )}
             </div>
           </section>

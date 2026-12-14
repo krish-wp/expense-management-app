@@ -11,6 +11,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  Link2,
   UserPlus,
   Users,
 } from 'lucide-react'
@@ -120,6 +121,28 @@ export function Home() {
       setError(err instanceof Error ? err.message : 'Request failed')
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function onCopyInvite() {
+    setError(null)
+    setMessage(null)
+    const url = `${window.location.origin}/invite/${user!.id}`
+    try {
+      await navigator.clipboard.writeText(url)
+      setMessage('Invite link copied')
+    } catch {
+      // Fallback for browsers without clipboard permission.
+      const ta = document.createElement('textarea')
+      ta.value = url
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      const copied = document.execCommand('copy')
+      ta.remove()
+      if (copied) setMessage('Invite link copied')
+      else window.prompt('Copy your invite link', url)
     }
   }
 
@@ -236,6 +259,16 @@ export function Home() {
         </form>
         {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
         {message && <p className="mt-2 text-sm text-green-700">{message}</p>}
+        <div className="mt-4 h-px bg-neutral-100" />
+        <button
+          type="button"
+          onClick={onCopyInvite}
+          aria-label="Copy your invite link"
+          className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] transition"
+        >
+          <Link2 size={15} aria-hidden="true" />
+          Copy invite link
+        </button>
       </div>
 
       <div className="card-elevated mt-4 overflow-hidden">
@@ -298,9 +331,6 @@ export function Home() {
                     <Avatar name={f.friend.name} size="md" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{f.friend.name}</p>
-                      <p className="text-xs text-neutral-500" title={f.friend.email}>
-                        {f.friend.email}
-                      </p>
                     </div>
                     <div className="shrink-0 flex items-center gap-1">
                       {balanceBadge(f)}

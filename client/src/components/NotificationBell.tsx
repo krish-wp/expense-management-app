@@ -92,12 +92,7 @@ export function NotificationBell() {
     }
   }, [open])
 
-  const toggle = useCallback(async () => {
-    if (open) {
-      setOpen(false)
-      return
-    }
-    setOpen(true)
+  const loadItems = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
@@ -112,7 +107,16 @@ export function NotificationBell() {
     } finally {
       setLoading(false)
     }
-  }, [open])
+  }, [])
+
+  const toggle = useCallback(async () => {
+    if (open) {
+      setOpen(false)
+      return
+    }
+    setOpen(true)
+    await loadItems()
+  }, [open, loadItems])
 
   const onItemClick = useCallback(
     async (n: AppNotification) => {
@@ -188,7 +192,16 @@ export function NotificationBell() {
             {loading ? (
               <Spinner label="Loading notifications…" />
             ) : error ? (
-              <p className="px-4 py-6 text-sm text-red-700">{error}</p>
+              <div className="px-4 py-6 text-center">
+                <p className="text-sm text-red-700">{error}</p>
+                <button
+                  type="button"
+                  onClick={loadItems}
+                  className="mt-3 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 active:scale-[.98] transition"
+                >
+                  Try again
+                </button>
+              </div>
             ) : items.length === 0 ? (
               <EmptyState
                 icon={Bell}

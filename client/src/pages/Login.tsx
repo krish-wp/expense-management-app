@@ -1,18 +1,25 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../auth'
+
+/** Only allow same-site absolute paths as a post-login destination. */
+function safeNext(raw: string | null): string {
+  return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/'
+}
 
 export function Login() {
   const { user, login } = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const next = safeNext(searchParams.get('next'))
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
-  if (user) return <Navigate to="/" replace />
+  if (user) return <Navigate to={next} replace />
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -20,7 +27,7 @@ export function Login() {
     setPending(true)
     try {
       await login(email, password)
-      navigate('/')
+      navigate(next)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed')
     } finally {
@@ -104,7 +111,7 @@ export function Login() {
         <p className="mt-4 text-sm text-neutral-600">
           No account?{' '}
           <Link
-            to="/signup"
+            to={next === '/' ? '/signup' : `/signup?next=${encodeURIComponent(next)}`}
             className="font-semibold text-indigo-600 hover:underline"
           >
             Sign up
