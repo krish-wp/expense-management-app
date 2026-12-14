@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell, CheckCheck } from 'lucide-react'
-import { api, formatPaise, type AppNotification } from '../api'
+import { api, formatPaise, type AppNotification, type ApiError } from '../api'
 import { useAuth } from '../auth'
 import { EmptyState } from './EmptyState'
 import { Spinner } from './Spinner'
@@ -43,6 +43,23 @@ function shortDateTime(iso: string): string {
     hour: '2-digit',
     minute: '2-digit',
   })
+}
+
+function errorMessage(err: unknown): string {
+  if (err instanceof ApiError) {
+    switch (err.status) {
+      case 404:
+        return 'Notification not found.'
+      case 503:
+        return 'Server temporarily unavailable. Try again later.'
+      default:
+        return 'Something went wrong. We\'ve been notified.'
+    }
+  }
+  if (err instanceof TypeError) {
+    return "Can't reach server. Check your connection."
+  }
+  return 'Something went wrong. We\'ve been notified.'
 }
 
 export function NotificationBell() {
@@ -103,7 +120,7 @@ export function NotificationBell() {
       setItems(list.notifications)
       setCount(unread.count)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load notifications')
+      setError(errorMessage(err))
     } finally {
       setLoading(false)
     }
@@ -143,7 +160,7 @@ export function NotificationBell() {
       setItems((prev) => prev.map((x) => ({ ...x, read: true })))
       setCount(0)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to mark all read')
+      setError(errorMessage(err))
     }
   }, [])
 
