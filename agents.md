@@ -237,3 +237,48 @@ For API changes, verify with curl walkthroughs against local data. For UI change
 - Local loop: `cd client && npm run build && npx cap sync android` (sync copies `dist/` into the Android project). Compiling the APK itself needs JDK + Android SDK — use CI instead of installing toolchains in WSL.
 - After any `capacitor.config.ts` change or Capacitor package bump, run `npx cap sync android`.
 - The phone talks to the Render API directly (`https://expense-management-app-jiiv.onrender.com`); expect a ~20s cold start on the first request after idle.
+
+## 12. Multi-Agent Development Team
+
+This project uses a native OpenCode multi-agent team configured in `.opencode/agents/`. Each agent is a markdown file invoked via the Task tool. The Team Lead is the primary orchestrator; specialists are subagents.
+
+### Team Structure
+
+| Agent | File | Role |
+|-------|------|------|
+| Team Lead | `.opencode/agents/team-lead.md` | Engineering manager, orchestrator, primary entry point |
+| Product Manager | `.opencode/agents/product-manager.md` | Requirements, features, acceptance criteria, roadmap |
+| UI/UX Designer | `.opencode/agents/ui-ux-designer.md` | Fintech-quality interfaces, mobile-first, design system |
+| Frontend Developer | `.opencode/agents/frontend-developer.md` | React/TypeScript implementation, Capacitor/Android |
+| Backend Developer | `.opencode/agents/backend-developer.md` | Node.js/Express APIs, auth, business logic, security |
+| Database Architect | `.opencode/agents/database-architect.md` | PostgreSQL/Prisma schema, queries, migrations, integrity |
+| QA Engineer and Code Reviewer | `.opencode/agents/qa-reviewer.md` | Testing, edge cases, bug/security/regression review |
+
+### Workflow
+
+`Understand → Plan → Delegate → Develop → Test → Review → Report`
+
+1. You tell the Team Lead what to build.
+2. Team Lead coordinates with Product Manager (acceptance criteria), then delegates to specialists.
+3. Specialists work in parallel on independent, non-overlapping files.
+4. QA Engineer reviews and verifies (`check:fast` + `check:build`).
+5. Team Lead reports completion, verification results, and blockers to you.
+
+### File Ownership (prevents conflicting edits)
+
+Each agent owns specific files. Agents only edit their owned files:
+
+- **Database Architect:** `server/src/shared/*`, `server/prisma/schema.prisma`, `server/prisma/migrations/*`
+- **Backend Developer:** `server/src/features/*/routes.ts`, `controller.ts`, `service.ts`, `serializer.ts`, `server/src/index.ts`, `server/scripts/*`
+- **Frontend Developer:** `client/src/api.ts`, `auth.tsx`, `App.tsx`, `hooks/*`, `components/*` (impl), `pages/*` (impl), `capacitor.config.ts`, `android/*`
+- **UI/UX Designer:** `client/src/index.css`, `components/*` (design), `pages/*` (design)
+- **Team Lead:** `AGENTS.md`, `CONSTRAINTS.md`, `.github/workflows/*`
+- **QA Reviewer / Product Manager:** No file edits (review and requirements only)
+
+### Interaction
+
+- **Start a feature:** Tell Team Lead: "Build <feature>"
+- **Check progress:** Ask Team Lead: "What's the status of <feature>?"
+- **Report a bug:** Tell QA Reviewer or Team Lead
+- **Approve changes:** Team Lead presents summaries; you confirm before merging
+- **No feature is complete** without QA approval and passing verification (`check:fast` + `check:build`)

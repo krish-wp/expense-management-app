@@ -32,3 +32,6 @@ __pycache__/
 # OS / misc
 Thumbs.db
 nohup.out
+
+
+.opencode
