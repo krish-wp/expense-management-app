@@ -71,6 +71,7 @@ export function NotificationBell() {
   const [items, setItems] = useState<AppNotification[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [readErrors, setReadErrors] = useState<Record<string, string>>({})
 
   useEffect(() => {
     if (!user) return
@@ -137,21 +138,49 @@ export function NotificationBell() {
 
   const onItemClick = useCallback(
     async (n: AppNotification) => {
-      if (!n.read) {
-        try {
-          await api.markNotificationRead(n.id)
-          setItems((prev) =>
-            prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)),
-          )
-          setCount((c) => Math.max(0, c - 1))
-        } catch {
-          // marking read failed — still navigate
-        }
-      }
       setOpen(false)
-      navigate(targetFor(n))
+      if (n.read) {
+        navigate(targetFor(n))
+        return
+      }
+      try {
+        await api.markNotificationRead(n.id)
+        setItems((prev) =>
+          prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)),
+        )
+        setCount((c) => Math.max(0, c - 1))
+        setReadErrors((prev) => {
+          const next = { ...prev }
+          delete next[n.id]
+          return next
+        })
+        navigate(targetFor(n))
+      } catch (err) {
+        setReadErrors((prev) => ({ ...prev, [n.id]: errorMessage(err) }))
+      }
     },
     [navigate],
+  )
+
+  const onRetryRead = useCallback(
+    async (n: AppNotification) => {
+      try {
+        await api.markNotificationRead(n.id)
+        setItems((prev) =>
+          prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)),
+        )
+        setCount((c) => Math.max(0, c - 1))
+        setReadErrors((prev) => {
+          const next = { ...prev }
+          delete next[n.id]
+          return next
+        })
+        navigate(targetFor(n))
+      } catch (err) {
+        setReadErrors((prev) => ({ ...prev, [n.id]: errorMessage(err) }))
+      }
+    },
+    [],
   )
 
   const onMarkAll = useCallback(async () => {
@@ -227,38 +256,63 @@ export function NotificationBell() {
               />
             ) : (
               <ul className="divide-y divide-neutral-100">
-                {items.map((n) => (
-                  <li key={n.id}>
-                    <button
-                      type="button"
-                      onClick={() => onItemClick(n)}
-                      className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-neutral-50 ${
-                        n.read ? '' : 'bg-indigo-50'
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                          n.read ? 'bg-transparent' : 'bg-indigo-600'
-                        }`}
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span
-                          className={`block text-sm ${
-                            n.read
-                              ? 'text-neutral-700'
-                              : 'font-semibold text-neutral-900'
-                          }`}
+                {items.map((n) => {
+                  const readErr = readErrors[n.id]
+                  if (readErr) {
+                    return (
+                      <li key={n.id}>
+                        <div
+                          className="flex w-full items-start gap-3 px-4 py-3 text-left"
                         >
-                          {messageFor(n)}
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm text-red-700">
+                              {readErr}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onRetryRead(n)}
+                              className="mt-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 active:scale-[.98] transition"
+                            >
+                              Retry
+                            </button>
+                          </span>
+                        </div>
+                      </li>
+                    )
+                  }
+                  return (
+                    <li key={n.id}>
+                      <button
+                        type="button"
+                        onClick={() => onItemClick(n)}
+                        className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-neutral-50 ${
+                          n.read ? '' : 'bg-indigo-50'
+                        }`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                            n.read ? 'bg-transparent' : 'bg-indigo-600'
+                          }`}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span
+                            className={`block text-sm ${
+                              n.read
+                                ? 'text-neutral-700'
+                                : 'font-semibold text-neutral-900'
+                            }`}
+                          >
+                            {messageFor(n)}
+                          </span>
+                          <span className="mt-0.5 block text-xs text-neutral-500 tabular-nums">
+                            {shortDateTime(n.createdAt)}
+                          </span>
                         </span>
-                        <span className="mt-0.5 block text-xs text-neutral-500 tabular-nums">
-                          {shortDateTime(n.createdAt)}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
+                      </button>
+                    </li>
+                  )
+                })}
               </ul>
             )}
           </div>
