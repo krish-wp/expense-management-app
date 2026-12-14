@@ -36,7 +36,15 @@ export async function createNotification(input: {
       },
     });
   } catch (err) {
-    console.error("Failed to create notification:", err);
+    const message = err instanceof Error ? err.message : String(err)
+    console.error(
+      'Failed to create notification:',
+      message,
+      'userId=' + input.userId,
+      'actorId=' + input.actorId,
+      'type=' + input.type,
+      'friendshipId=' + (input.friendshipId ?? 'null'),
+    )
   }
 }
 
