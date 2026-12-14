@@ -46,8 +46,14 @@ type SendResult =
   | { status: 400 | 404 | 409; error: string }
   | { status: 201; friendship: SerializedFriendship };
 
-export async function sendRequest(me: string, email: string): Promise<SendResult> {
-  const other = await prisma.user.findUnique({ where: { email } });
+export async function sendRequest(
+  me: string,
+  target: { email: string } | { userId: string },
+): Promise<SendResult> {
+  const other =
+    "email" in target
+      ? await prisma.user.findUnique({ where: { email: target.email } })
+      : await prisma.user.findUnique({ where: { id: target.userId } });
   if (!other) return { status: 404, error: "User not found" };
   if (other.id === me) return { status: 400, error: "Cannot connect with yourself" };
 
@@ -124,4 +130,23 @@ export async function respond(
   }
 
   return { status: 200, friendship: serializeFriendship(updated, me) };
+}
+
+type RemoveResult =
+  | { status: 400 | 404; error: string }
+  | { status: 200; ok: true };
+
+/** Remove an accepted connection. Expenses and settlements cascade-delete with it. */
+export async function removeFriendship(me: string, id: string): Promise<RemoveResult> {
+  const friendship = await prisma.friendship.findUnique({ where: { id } });
+
+  if (!friendship || (friendship.user1Id !== me && friendship.user2Id !== me)) {
+    return { status: 404, error: "Friendship not found" };
+  }
+  if (friendship.status !== "ACCEPTED") {
+    return { status: 400, error: "Only connected friends can be removed" };
+  }
+
+  await prisma.friendship.delete({ where: { id } });
+  return { status: 200, ok: true };
 }

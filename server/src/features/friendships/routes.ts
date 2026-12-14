@@ -1,6 +1,12 @@
 import { Router } from "express";
 import { requireAuth } from "../../shared/http.js";
-import { listHandler, getOneHandler, respondHandler, sendHandler } from "./controller.js";
+import {
+  listHandler,
+  getOneHandler,
+  respondHandler,
+  removeHandler,
+  sendHandler,
+} from "./controller.js";
 
 export const friendshipsRouter = Router();
 
@@ -10,3 +16,4 @@ friendshipsRouter.get("/", listHandler);
 friendshipsRouter.get("/:id", getOneHandler);
 friendshipsRouter.post("/", sendHandler);
 friendshipsRouter.patch("/:id", respondHandler);
+friendshipsRouter.delete("/:id", removeHandler);

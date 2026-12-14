@@ -2,10 +2,14 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import { badRequest, notFound } from "../../shared/errors.js";
 import { userId } from "../../shared/http.js";
-import { list, respond, sendRequest, getOne } from "./service.js";
+import { list, removeFriendship, respond, sendRequest, getOne } from "./service.js";
 import type { SerializedFriendship } from "./serializer.js";
 
 const emailSchema = z.string().email().transform((e) => e.trim().toLowerCase());
+const targetSchema = z.union([
+  z.object({ email: emailSchema }),
+  z.object({ userId: z.string().trim().min(1).max(64) }),
+]);
 
 export async function listHandler(req: Request, res: Response) {
   const status = typeof req.query.status === "string" ? req.query.status : undefined;
@@ -23,9 +27,9 @@ export async function getOneHandler(req: Request, res: Response) {
 }
 
 export async function sendHandler(req: Request, res: Response) {
-  const parsed = emailSchema.safeParse(req.body?.email);
+  const parsed = targetSchema.safeParse(req.body);
   if (!parsed.success) {
-    badRequest(res, "Valid email required");
+    badRequest(res, "Valid email or userId required");
     return;
   }
 
@@ -51,4 +55,14 @@ export async function respondHandler(req: Request, res: Response) {
     return;
   }
   res.json({ friendship: result.friendship });
+}
+
+export async function removeHandler(req: Request, res: Response) {
+  const result = await removeFriendship(userId(req), String(req.params.id));
+  if ("error" in result) {
+    if (result.status === 404) notFound(res, result.error);
+    else res.status(result.status).json({ error: result.error });
+    return;
+  }
+  res.json({ ok: true });
 }
