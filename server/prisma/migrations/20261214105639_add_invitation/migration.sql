@@ -1,6 +1,7 @@
 -- CreateTable
 CREATE TABLE "Invitation" (
     "id" TEXT NOT NULL,
+    "token" TEXT NOT NULL,
     "tokenHash" TEXT NOT NULL,
     "inviterId" TEXT NOT NULL,
     "expiresAt" TIMESTAMP(3) NOT NULL,
@@ -9,6 +10,12 @@ CREATE TABLE "Invitation" (
 
     CONSTRAINT "Invitation_pkey" PRIMARY KEY ("id")
 );
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Invitation_token_key" ON "Invitation"("token");
+
+-- CreateIndex
+CREATE INDEX "Invitation_token_idx" ON "Invitation"("token");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Invitation_tokenHash_key" ON "Invitation"("tokenHash");
