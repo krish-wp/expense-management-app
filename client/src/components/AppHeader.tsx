@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
 import { useAuth } from '../auth'
 import { Avatar } from './Avatar'
-import { NotificationBell } from './NotificationBell'
 
 export function AppHeader() {
   const { user, logout } = useAuth()
@@ -39,7 +38,6 @@ export function AppHeader() {
 
         {user && (
           <nav className="flex items-center gap-1.5 text-sm" aria-label="Main">
-            <NotificationBell />
             <Link
               to="/profile"
               aria-label="Profile"
