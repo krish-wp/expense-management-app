@@ -11,6 +11,7 @@ import { settlementsRouter } from "./features/settlements/routes.js";
 import { balancesRouter } from "./features/balances/routes.js";
 import { activityRouter } from "./features/activity/routes.js";
 import { notificationsRouter } from "./features/notifications/routes.js";
+import { errorHandler } from "./shared/errors.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
@@ -55,6 +56,7 @@ app.use("/settlements", settlementsRouter);
 app.use("/balances", balancesRouter);
 app.use("/activity", activityRouter);
 app.use("/notifications", notificationsRouter);
+app.use(errorHandler);
 
 app.listen(port, () => {
   console.log(`API listening on http://localhost:${port}`);
