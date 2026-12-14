@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { notFound } from "../../shared/errors.js";
 import { userId } from "../../shared/http.js";
-import { list, markAllRead, markRead, unreadCount } from "./service.js";
+import { list, markAllRead, markRead, remove, unreadCount } from "./service.js";
 import type { SerializedNotification } from "./serializer.js";
 
 export async function listHandler(req: Request, res: Response) {
@@ -25,4 +25,13 @@ export async function markReadHandler(req: Request, res: Response) {
 
 export async function markAllReadHandler(req: Request, res: Response) {
   res.json(await markAllRead(userId(req)));
+}
+
+export async function removeHandler(req: Request, res: Response) {
+  const result = await remove(userId(req), String(req.params.id));
+  if ("error" in result) {
+    notFound(res, result.error);
+    return;
+  }
+  res.status(204).end();
 }

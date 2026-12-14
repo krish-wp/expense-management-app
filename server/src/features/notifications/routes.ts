@@ -4,6 +4,7 @@ import {
   listHandler,
   markAllReadHandler,
   markReadHandler,
+  removeHandler,
   unreadCountHandler,
 } from "./controller.js";
 
@@ -15,3 +16,4 @@ notificationsRouter.get("/", listHandler);
 notificationsRouter.get("/unread-count", unreadCountHandler);
 notificationsRouter.post("/read-all", markAllReadHandler);
 notificationsRouter.post("/:id/read", markReadHandler);
+notificationsRouter.delete("/:id", removeHandler);

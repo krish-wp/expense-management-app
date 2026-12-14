@@ -16,6 +16,7 @@ export type CountResult = { count: number };
 export type ServiceError = { status: 404; error: string };
 export type ReadResult = { status: 200; notification: SerializedNotification };
 export type ReadAllResult = { status: 200; updated: number };
+export type RemoveResult = { status: 200 } | { status: 404; error: string };
 
 /** Create a notification. Never throws — a notification failure must not break the triggering action. */
 export async function createNotification(input: {
@@ -99,4 +100,14 @@ export async function markAllRead(me: string): Promise<ReadAllResult> {
     data: { readAt: new Date() },
   });
   return { status: 200, updated: result.count };
+}
+
+export async function remove(me: string, id: string): Promise<RemoveResult> {
+  const existing = await prisma.notification.findFirst({
+    where: { id, userId: me },
+  });
+  if (!existing) return { status: 404, error: "Notification not found" };
+
+  await prisma.notification.delete({ where: { id } });
+  return { status: 200 };
 }
