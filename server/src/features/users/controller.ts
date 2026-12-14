@@ -1,9 +1,9 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { badRequest, conflict } from "../../shared/errors.js";
+import { badRequest, conflict, notFound } from "../../shared/errors.js";
 import { userId } from "../../shared/http.js";
 import { normalizePhone } from "../auth/service.js";
-import { searchByEmail, updateMe } from "./service.js";
+import { getUserById, searchByEmail, updateMe } from "./service.js";
 
 const emailSchema = z.string().email().transform((e) => e.trim().toLowerCase());
 
@@ -20,6 +20,15 @@ export async function searchHandler(req: Request, res: Response) {
   }
 
   res.json(await searchByEmail(userId(req), parsed.data));
+}
+
+export async function getUserHandler(req: Request, res: Response) {
+  const result = await getUserById(String(req.params.id));
+  if (result.status === 404) {
+    notFound(res, result.error);
+    return;
+  }
+  res.json({ user: result.user });
 }
 
 export async function updateMeHandler(req: Request, res: Response) {

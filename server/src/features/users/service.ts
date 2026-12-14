@@ -15,6 +15,20 @@ export async function searchByEmail(me: string, email: string): Promise<SearchRe
   return { user };
 }
 
+export type GetUserResult =
+  | { status: 404; error: string }
+  | { status: 200; user: { id: string; email: string; name: string } };
+
+/** Public profile for invite links — id, name, email only. */
+export async function getUserById(id: string): Promise<GetUserResult> {
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: { id: true, email: true, name: true },
+  });
+  if (!user) return { status: 404, error: "User not found" };
+  return { status: 200, user };
+}
+
 type ProfileUser = { id: string; email: string; name: string; phone: string };
 
 type UpdateResult = { user: ProfileUser } | { error: string };
