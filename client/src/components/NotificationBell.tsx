@@ -72,6 +72,7 @@ export function NotificationBell() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [readErrors, setReadErrors] = useState<Record<string, string>>({})
+  const [pollStale, setPollStale] = useState(false)
 
   useEffect(() => {
     if (!user) return
@@ -80,9 +81,17 @@ export function NotificationBell() {
       api
         .unreadNotificationCount()
         .then(({ count }) => {
-          if (!cancelled) setCount(count)
+          if (!cancelled) {
+            setCount(count)
+            setPollStale(false)
+          }
         })
-        .catch(() => {})
+        .catch(() => {
+          if (!cancelled) {
+            console.warn('Notification unread-count poll failed')
+            setPollStale(true)
+          }
+        })
     }
     load()
     const timer = window.setInterval(load, 30_000)
@@ -201,14 +210,21 @@ export function NotificationBell() {
         type="button"
         onClick={toggle}
         aria-label={
-          count > 0 ? `Notifications, ${count} unread` : 'Notifications'
+          count > 0
+            ? `Notifications, ${count} unread${pollStale ? ' (count may be stale)' : ''}`
+            : 'Notifications'
         }
         aria-expanded={open}
         className="relative rounded-lg p-2 text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 transition-colors"
       >
         <Bell size={18} aria-hidden="true" />
         {count > 0 && (
-          <span className="absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1 text-[11px] font-semibold text-white">
+          <span
+            className={`absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-semibold text-white ${
+              pollStale ? 'bg-neutral-400' : 'bg-indigo-600'
+            }`}
+            title={pollStale ? 'Unread count may be stale' : undefined}
+          >
             {count > 99 ? '99+' : count}
           </span>
         )}
