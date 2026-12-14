@@ -274,6 +274,23 @@ export const api = {
       `/notifications/${encodeURIComponent(id)}`,
       { method: 'DELETE' },
     ),
+
+  createInvitation: () =>
+    request<{ invitation: { token: string; expiresAt: string } }>(
+      '/invitations',
+      { method: 'POST' },
+    ),
+  revokeInvitation: () =>
+    request<{ ok: boolean }>('/invitations', { method: 'DELETE' }),
+  resolveInvitation: (token: string) =>
+    request<{ valid: true; inviter: { id: string; name: string } }>(
+      `/invitations/${encodeURIComponent(token)}/resolve`,
+    ),
+  acceptInvitation: (token: string) =>
+    request<{ friendshipId: string; inviterId: string; recipientId: string }>(
+      `/invitations/${encodeURIComponent(token)}/accept`,
+      { method: 'POST' },
+    ),
 }
 
 /** Parse a rupee string like "123.45" into integer paise without float math. Returns null on invalid input. */

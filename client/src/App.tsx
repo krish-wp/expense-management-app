@@ -15,6 +15,7 @@ import { ExpenseDetail } from './pages/ExpenseDetail'
 import { Friend } from './pages/Friend'
 import { Home } from './pages/Home'
 import { Invite } from './pages/Invite'
+import { InviteFriend } from './pages/InviteFriend'
 import { Login } from './pages/Login'
 import { Notifications } from './pages/Notifications'
 import { Profile } from './pages/Profile'
@@ -50,7 +51,8 @@ export default function App() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/friends/requests" element={<Requests />} />
             <Route path="/notifications" element={<Notifications />} />
-            <Route path="/invite/:userId" element={<Invite />} />
+            <Route path="/invite/:token" element={<Invite />} />
+            <Route path="/invite-friend" element={<InviteFriend />} />
             <Route path="/friends/:friendshipId" element={<Friend />} />
             <Route
               path="/friends/:friendshipId/activity"

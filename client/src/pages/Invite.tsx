@@ -1,222 +1,274 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, UserPlus } from 'lucide-react'
-import { api, type User } from '../api'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, Link2 } from 'lucide-react'
+import { api } from '../api'
 import { useAuth } from '../auth'
-import { Avatar } from '../components/Avatar'
-import { Spinner } from '../components/Spinner'
 import { useToast } from '../components/Toast'
 
-type Relation =
-  | 'loading'
-  | 'invalid'
-  | 'self'
-  | 'connected'
-  | 'pending-out'
-  | 'pending-in'
-  | 'none'
+function safeNext(raw: string | null): string {
+  return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/'
+}
 
 export function Invite() {
-  const { userId = '' } = useParams()
-  const { user, loading } = useAuth()
-  const { showToast } = useToast()
+  const { token = '' } = useParams()
+  const [searchParams] = useSearchParams()
+  const next = safeNext(searchParams.get('next'))
+  const { user } = useAuth()
   const navigate = useNavigate()
-  const [inviter, setInviter] = useState<User | null>(null)
-  const [relation, setRelation] = useState<Relation>('loading')
+  const { showToast } = useToast()
+  const [inviter, setInviter] = useState<{ id: string; name: string } | null>(
+    null,
+  )
+  const [status, setStatus] = useState<
+    | 'loading'
+    | 'invalid'
+    | 'expired'
+    | 'self'
+    | 'connected'
+    | 'pending'
+    | 'ready'
+  >('loading')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    if (!user || !userId) return
+    if (!token) {
+      setStatus('invalid')
+      return
+    }
     let cancelled = false
     ;(async () => {
       try {
-        const { user: inv } = await api.getUser(userId)
+        const result = await api.resolveInvitation(token)
         if (cancelled) return
-        setInviter(inv)
-        if (inv.id === user.id) {
-          setRelation('self')
+        if (!result.valid) {
+          setStatus('invalid')
           return
         }
-        const [accepted, pending] = await Promise.all([
-          api.listFriendships('ACCEPTED'),
-          api.listFriendships('PENDING'),
-        ])
-        if (cancelled) return
-        if (accepted.friendships.some((f) => f.friend.id === inv.id)) {
-          setRelation('connected')
+        setInviter(result.inviter)
+        if (!user) {
+          setStatus('ready')
           return
         }
-        const p = pending.friendships.find((f) => f.friend.id === inv.id)
-        if (p) {
-          setRelation(p.direction === 'outgoing' ? 'pending-out' : 'pending-in')
+        if (result.inviter.id === user.id) {
+          setStatus('self')
           return
         }
-        setRelation('none')
+        setStatus('ready')
       } catch {
-        if (!cancelled) setRelation('invalid')
+        if (!cancelled) setStatus('invalid')
       }
     })()
     return () => {
       cancelled = true
     }
-  }, [user, userId])
+  }, [token, user])
 
-  if (loading) {
-    return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-24">
-        <Spinner />
-      </main>
-    )
-  }
-
-  if (!user) {
-    const next = encodeURIComponent(`/invite/${userId}`)
-    return (
-      <main className="flex min-h-screen items-center justify-center px-4 py-16">
-        <div className="w-full max-w-sm rounded-2xl border border-neutral-200 bg-white p-6 text-center shadow-card">
-          <span
-            aria-hidden="true"
-            className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-lg font-semibold text-white"
-          >
-            ₹
-          </span>
-          <h1 className="mt-3 text-2xl font-bold tracking-tight">
-            You&apos;re invited to YUNO
-          </h1>
-          <p className="mt-2 text-sm text-neutral-500">
-            Create an account or log in to connect with your friend.
-          </p>
-          <Link
-            to={`/signup?next=${next}`}
-            className="mt-6 block rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] transition"
-          >
-            Sign up
-          </Link>
-          <Link
-            to={`/login?next=${next}`}
-            className="mt-3 block rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] transition"
-          >
-            Log in
-          </Link>
-        </div>
-      </main>
-    )
-  }
-
-  async function connect() {
+  const acceptInvitation = useCallback(async () => {
+    if (!token) return
     setBusy(true)
     try {
-      await api.sendFriendRequestById(userId)
-      showToast('success', 'Request sent — waiting for them to accept')
+      await api.acceptInvitation(token)
+      setBusy(false)
+      setStatus('pending')
+      showToast('success', 'Connected with your friend')
       navigate('/')
     } catch (err) {
-      showToast(
-        'error',
-        err instanceof Error ? err.message : 'Failed to send request',
-      )
       setBusy(false)
+      const msg = err instanceof Error ? err.message : 'Failed to connect'
+      if (msg.includes('expired')) setStatus('expired')
+      else if (msg.includes('Already connected')) setStatus('connected')
+      else showToast('error', msg)
     }
-  }
+  }, [token, showToast, navigate])
 
-  function backLink(label: string) {
-    return (
-      <Link
-        to="/"
-        className="mt-6 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
-      >
-        <ArrowLeft size={16} aria-hidden="true" />
-        {label}
-      </Link>
-    )
-  }
-
-  if (relation === 'loading') {
+  if (status === 'loading') {
     return (
       <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-24">
-        <Spinner />
+        <div className="flex items-center justify-center min-h-[200px]">
+          <div className="w-8 h-8 border-4 border-neutral-200 border-t-indigo-600 rounded-full animate-spin" />
+        </div>
       </main>
     )
   }
 
-  if (relation === 'invalid' || !inviter) {
+  if (!user && status === 'ready') {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-24">
-        <h1 className="text-2xl font-bold tracking-tight">Invalid invite link</h1>
-        <p className="mt-2 text-sm text-neutral-500">
-          This link is no longer valid. Ask your friend for a new one.
-        </p>
-        {backLink('Friends')}
+      <main className="flex min-h-screen items-center justify-center px-4 py-16">
+        <div className="w-full max-w-sm rounded-2xl border border-neutral-200 bg-white p-6 shadow-card">
+          <div className="flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-lg font-semibold text-white"
+            >
+              ₹
+            </span>
+            <h1 className="text-2xl font-bold tracking-tight">
+              Connect with {inviter?.name}
+            </h1>
+          </div>
+          <p className="mt-2 text-sm text-neutral-500">
+            {inviter?.name} invited you to connect on YUNO. Create an account or
+            log in to accept the invitation.
+          </p>
+          <div className="mt-6 space-y-3">
+            <button
+              type="button"
+              onClick={() => {
+                const signupNext = next === '/' ? '' : `?next=${encodeURIComponent(next)}`
+                navigate(`/signup?next=/invite/${token}${signupNext}`)
+              }}
+              className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] transition"
+            >
+              Create account
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const loginNext = next === '/' ? '' : `?next=${encodeURIComponent(next)}`
+                navigate(`/login?next=/invite/${token}${loginNext}`)
+              }}
+              className="w-full rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] transition"
+            >
+              Log in
+            </button>
+          </div>
+          <Link
+            to="/"
+            className="mt-6 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+          >
+            <ArrowLeft size={14} aria-hidden="true" />
+            Back
+          </Link>
+        </div>
       </main>
     )
   }
 
+  if (status === 'self') {
+    return (
+      <main className="mx-auto w-full max-w-xl px-4 sm:px-6 py-8">
+        <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-card text-center">
+          <h1 className="text-2xl font-bold tracking-tight">This is your invite link</h1>
+          <p className="mt-2 text-sm text-neutral-500">
+            Share this link with friends so they can connect with you.
+          </p>
+          <Link
+            to="/invite-friend"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] transition"
+          >
+            <Link2 size={16} aria-hidden="true" />
+            Create Invite Link
+          </Link>
+          <Link
+            to="/"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+          >
+            <ArrowLeft size={14} aria-hidden="true" />
+            Back
+          </Link>
+        </div>
+      </main>
+    )
+  }
+
+  if (status === 'connected') {
+    return (
+      <main className="mx-auto w-full max-w-xl px-4 sm:px-6 py-8">
+        <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-card text-center">
+          <h1 className="text-2xl font-bold tracking-tight">Already connected</h1>
+          <p className="mt-2 text-sm text-neutral-500">
+            You&rsquo;re already connected with {inviter?.name}.
+          </p>
+          <Link
+            to="/"
+            className="mt-4 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] transition"
+          >
+            Go to friends
+          </Link>
+        </div>
+      </main>
+    )
+  }
+
+  if (status === 'expired') {
+    return (
+      <main className="mx-auto w-full max-w-xl px-4 sm:px-6 py-8">
+        <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-card text-center">
+          <h1 className="text-2xl font-bold tracking-tight">Invite link expired</h1>
+          <p className="mt-2 text-sm text-neutral-500">
+            This invite link has expired. Ask your friend for a new one.
+          </p>
+          <Link
+            to="/"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+          >
+            <ArrowLeft size={14} aria-hidden="true" />
+            Back
+          </Link>
+        </div>
+      </main>
+    )
+  }
+
+  if (status === 'invalid') {
+    return (
+      <main className="mx-auto w-full max-w-xl px-4 sm:px-6 py-8">
+        <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-card text-center">
+          <h1 className="text-2xl font-bold tracking-tight">Invalid invite link</h1>
+          <p className="mt-2 text-sm text-neutral-500">
+            This link is no longer valid. Ask your friend for a new one.
+          </p>
+          <Link
+            to="/"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+          >
+            <ArrowLeft size={14} aria-hidden="true" />
+            Back
+          </Link>
+        </div>
+      </main>
+    )
+  }
+
+  // status === 'ready' && user is logged in
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-24">
+    <main className="mx-auto w-full max-w-xl px-4 sm:px-6 py-8">
       <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-card">
         <div className="flex flex-col items-center text-center">
-          <Avatar name={inviter.name} size="lg" />
-          <h1 className="mt-4 text-2xl font-bold tracking-tight">
-            {relation === 'self'
-              ? 'This is your invite link'
-              : `${inviter.name} wants to connect`}
+          {inviter && (
+            <div className="mb-4">
+              <span
+                className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-200 text-neutral-600 font-semibold"
+                aria-hidden="true"
+              >
+                {inviter.name.charAt(0).toUpperCase()}
+              </span>
+            </div>
+          )}
+          <h1 className="text-2xl font-bold tracking-tight">
+            Connect with {inviter?.name}
           </h1>
-          <p className="mt-1 text-sm text-neutral-500">{inviter.email}</p>
-
-          {relation === 'self' && (
-            <p className="mt-4 text-sm text-neutral-500">
-              Share it with friends so they can find you instantly — no need to
-              type your email.
-            </p>
-          )}
-          {relation === 'connected' && (
-            <p className="mt-4 text-sm text-neutral-500">
-              You&apos;re already connected with {inviter.name}.
-            </p>
-          )}
-          {relation === 'pending-out' && (
-            <p className="mt-4 text-sm text-neutral-500">
-              You&apos;ve already sent {inviter.name} a request — waiting for
-              them to accept.
-            </p>
-          )}
-          {relation === 'pending-in' && (
-            <p className="mt-4 text-sm text-neutral-500">
-              {inviter.name} already sent you a request.
-            </p>
-          )}
-
-          <div className="mt-6 w-full">
-            {relation === 'none' && (
-              <button
-                type="button"
-                onClick={connect}
-                disabled={busy}
-                className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
-              >
-                <UserPlus size={16} aria-hidden="true" />
-                {busy ? 'Sending…' : 'Connect'}
-              </button>
-            )}
-            {relation === 'pending-in' && (
-              <Link
-                to="/friends/requests"
-                className="block rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white text-center hover:bg-indigo-700 active:scale-[.98] transition"
-              >
-                View request
-              </Link>
-            )}
-            {(relation === 'connected' || relation === 'pending-out') && (
-              <Link
-                to="/"
-                className="block rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-center hover:bg-neutral-50 active:scale-[.98] transition"
-              >
-                Go to friends
-              </Link>
-            )}
-          </div>
+          <p className="mt-2 text-sm text-neutral-500">
+            {inviter?.name} invited you to connect on YUNO. Tap Connect to
+            become friends and start sharing expenses.
+          </p>
+          <button
+            type="button"
+            onClick={acceptInvitation}
+            disabled={busy}
+            className="mt-6 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+          >
+            {busy ? 'Connecting…' : 'Connect'}
+          </button>
+          <Link
+            to="/"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+          >
+            <ArrowLeft size={14} aria-hidden="true" />
+            Back
+          </Link>
         </div>
       </div>
-      {relation !== 'self' && backLink('Friends')}
     </main>
   )
 }
