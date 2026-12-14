@@ -269,6 +269,11 @@ export const api = {
     request<{ updated: number }>('/notifications/read-all', {
       method: 'POST',
     }),
+  deleteNotification: (id: string) =>
+    request<{ ok: boolean }>(
+      `/notifications/${encodeURIComponent(id)}`,
+      { method: 'DELETE' },
+    ),
 }
 
 /** Parse a rupee string like "123.45" into integer paise without float math. Returns null on invalid input. */
