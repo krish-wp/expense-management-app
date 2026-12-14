@@ -16,6 +16,8 @@ export function setToken(token: string | null) {
 /** GET cache: key = path, value = { data, expiry }. TTL 30s. */
 const cache = new Map<string, { data: unknown; expiry: number }>()
 const CACHE_TTL = 30_000
+/** Maximum positive value storable by the PostgreSQL `Int` money columns. */
+export const MAX_AMOUNT_PAISE = 2_147_483_647
 
 function cacheGet<T>(key: string): T | null {
   const entry = cache.get(key)
@@ -152,6 +154,8 @@ export const api = {
     request<{ user: User | null }>(
       `/users/search?email=${encodeURIComponent(email)}`,
     ),
+  getUser: (id: string) =>
+    request<{ user: User }>(`/users/${encodeURIComponent(id)}`),
   listFriendships: (status?: 'PENDING' | 'ACCEPTED') =>
     request<{ friendships: Friendship[] }>(
       `/friendships${status ? `?status=${status}` : ''}`,
@@ -161,10 +165,19 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ email }),
     }),
+  sendFriendRequestById: (userId: string) =>
+    request<{ friendship: Friendship }>('/friendships', {
+      method: 'POST',
+      body: JSON.stringify({ userId }),
+    }),
   respondFriendRequest: (id: string, action: 'accept' | 'reject') =>
     request<{ friendship: Friendship }>(`/friendships/${id}`, {
       method: 'PATCH',
       body: JSON.stringify({ action }),
+    }),
+  removeFriend: (id: string) =>
+    request<{ ok: boolean }>(`/friendships/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
     }),
   getFriendship: (friendshipId: string) =>
     request<{ friendship: Friendship }>(
@@ -261,7 +274,7 @@ export function parseRupeesToPaise(value: string): number | null {
   const rupeesNum = parseInt(rupees, 10)
   const paiseNum = paise ? parseInt(paise.padEnd(2, '0'), 10) : 0
   const total = rupeesNum * 100 + paiseNum
-  if (total <= 0) return null
+  if (!Number.isSafeInteger(total) || total <= 0 || total > MAX_AMOUNT_PAISE) return null
   return total
 }
 
