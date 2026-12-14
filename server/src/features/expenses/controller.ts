@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import { badRequest } from "../../shared/errors.js";
 import { userId } from "../../shared/http.js";
+import { MAX_AMOUNT_PAISE } from "../../shared/money.js";
 import {
   createExpense,
   deleteExpense,
@@ -11,7 +12,7 @@ import {
   updateExpense,
 } from "./service.js";
 
-const amountSchema = z.number().int().positive();
+const amountSchema = z.number().int().positive().max(MAX_AMOUNT_PAISE);
 const splitModeSchema = z.enum(["NONE", "EQUAL"]);
 const createSchema = z.object({
   friendshipId: z.string().min(1),
