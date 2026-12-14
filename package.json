@@ -8,6 +8,7 @@
     "db:migrate": "npm run db:migrate --prefix server",
     "check:fast": "cd client && npx tsc -b && npm run lint",
     "check:build": "cd client && npm run build && cd ../server && npx tsc --noEmit",
-    "check:task": "npm run check:fast && npm run check:build"
+    "check:task": "npm run check:fast && npm run check:build",
+    "test:api": "npm run db:up && npm run build --prefix server && node server/scripts/api-smoke.mjs"
   }
 }

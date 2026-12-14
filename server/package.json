@@ -9,6 +9,7 @@
     "start": "node dist/index.js",
     "render:build": "npm install && prisma generate && tsc",
     "render:start": "sh -c 'for i in 1 2 3 4 5; do prisma migrate deploy && break || sleep 10; done && node dist/index.js'",
+    "db:deploy": "prisma migrate deploy",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push"
