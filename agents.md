@@ -29,11 +29,13 @@ There are no groups in the initial version. Every connection is a separate two-p
 
 ### Friends
 - Search for friends by email.
+- Share an invite link (`/invite/:userId`) so friends can connect without typing an email.
 - Send connection requests.
 - Accept or reject requests.
 - Connect with multiple friends.
 - View all connected friends.
 - Open a separate expense dashboard for each friend.
+- Remove a connected friend with inline confirmation; this permanently deletes that connection's shared expenses, settlements, and balance history.
 
 ### Expenses
 - Add expense title and amount.
@@ -223,7 +225,7 @@ For API changes, verify with curl walkthroughs against local data. For UI change
 - `node_modules` is installed on Windows. Linux native binaries are installed manually. Never `rm -rf node_modules` — reinstalling will break native packages (prisma, oxlint).
 - `tsx watch` sometimes fails to reload after schema or dependency changes. Kill all `tsx` processes and restart the server if changes do not appear.
 - Dev servers: API on `:3001`, Vite client on `:5173`, Postgres via `docker compose up -d` on `:5432`.
-- Test accounts: `krish@test.com`, `rahul@test.com`, `aman@test.com` / password `secret1`.
+- Test accounts: `krish@test.com` / password `secret1`; `rahul@test.com` / password `secret12` (new accounts require 8+ characters).
 - Balance semantics: `netPaise > 0` → friend owes you; `netPaise < 0` → you owe friend.
 
 ## 11. Mobile (Android)
