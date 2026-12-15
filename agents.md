@@ -233,10 +233,22 @@ For API changes, verify with curl walkthroughs against local data. For UI change
 - Capacitor wraps the Vite build into an Android app: `client/capacitor.config.ts` (appId `com.krish.yuno`, webDir `dist`), native project committed at `client/android/`.
 - All `@capacitor/*` packages (core, cli, android) must share one major version — currently 8. Never mix majors; verify with `cd client && npx cap doctor`.
 - Release builds bake the API URL from `client/.env.production` (Render, HTTPS). Never point release builds at `http://` LAN URLs; no cleartext HTTP in production.
-- Build path: `.github/workflows/android.yml` builds a debug APK on push to `main` (paths: `client/**`). Download the `yuno-debug-apk` artifact from the GitHub Actions tab.
+- Build path: `.github/workflows/android.yml` builds a debug APK on push to `main` (paths: `client/**`). The APK is uploaded as the `yuno-debug-apk` artifact (GitHub Actions tab, 30-day retention) **and** published to the permanent GitHub Release tag `latest` (`https://github.com/krish-wp/expense-management-app/releases/latest`) — share the release link, not the artifact.
 - Local loop: `cd client && npm run build && npx cap sync android` (sync copies `dist/` into the Android project). Compiling the APK itself needs JDK + Android SDK — use CI instead of installing toolchains in WSL.
 - After any `capacitor.config.ts` change or Capacitor package bump, run `npx cap sync android`.
 - The phone talks to the Render API directly (`https://expense-management-app-jiiv.onrender.com`); expect a ~20s cold start on the first request after idle.
+
+## 11a. Hosting (production URLs)
+
+| Piece | URL | Deploy trigger |
+|-------|-----|----------------|
+| Web frontend (React SPA) | `https://expense-management-app-topaz.vercel.app` (Vercel, root dir `client`) | Push to `main` touching `client/**` |
+| API + database | `https://expense-management-app-jiiv.onrender.com` (Render) | Push to `main` (`render:build` / `render:start`) |
+| APK download | `https://github.com/krish-wp/expense-management-app/releases/latest` | Same workflow as the APK build |
+
+- `client/.env.production` bakes `VITE_API_URL` (Render) and `VITE_PUBLIC_URL` (Vercel) into every production build — the APK and the web app share both values. Invite/copy links always point at the Vercel origin, never `localhost`.
+- `client/vercel.json` rewrites all paths to `index.html` (SPA fallback) so `/invite/:token` deep links survive a refresh.
+- Render `CLIENT_ORIGIN` (dashboard env) must list the Vercel origin, comma-separated with `http://localhost:5173`, or CORS blocks the web app.
 
 ## 12. Multi-Agent Development Team
 
