@@ -25,24 +25,6 @@ export function BalanceCard({
   const amount = useCountUp(settled ? 0 : Math.abs(net))
   const [confirming, setConfirming] = useState(false)
 
-  if (loading) {
-    return (
-      <div
-        className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card"
-        aria-hidden="true"
-      >
-        <div className="space-y-3">
-          <Skeleton width="35%" height="14px" />
-          <Skeleton width="60%" height="44px" />
-        </div>
-        <div className="mt-4 h-px bg-neutral-200" />
-        <div className="mt-4">
-          <Skeleton width="160px" height="40px" radius="sm" />
-        </div>
-      </div>
-    )
-  }
-
   let label: string
   let labelClass: string
   let chipClass: string
@@ -62,22 +44,54 @@ export function BalanceCard({
 
   const Icon = getting ? ArrowDownLeft : ArrowUpRight
 
-    if (confirming) {
+  const renderAmount = () => {
+    if (settled) {
+      return <span className="whitespace-nowrap">₹0</span>
+    }
+    const sign = getting ? '+' : '−'
+    return (
+      <span className="whitespace-nowrap">
+        <Icon size={18} className="mr-1" /> {sign}{formatPaise(amount)}
+      </span>
+    )
+  }
+
+  if (loading) {
+    return (
+      <div
+        className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card"
+        aria-hidden="true"
+      >
+        <div className="space-y-3">
+          <Skeleton width="35%" height="14px" />
+          <Skeleton width="60%" height="44px" />
+        </div>
+        <div className="mt-4 h-px bg-neutral-200" />
+        <div className="mt-4">
+          <Skeleton width="160px" height="40px" radius="sm" />
+        </div>
+      </div>
+    )
+  }
+
+  if (confirming) {
     return (
       <div className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className={`text-xs font-normal whitespace-nowrap ${labelClass}`}>{label}</p>
             <p className="mt-1 font-display whitespace-nowrap text-3xl font-bold tracking-tight tabular-nums text-neutral-900 sm:text-4xl">
-              {settled ? '₹0' : formatPaise(amount)}
+              {renderAmount()}
             </p>
           </div>
-          <span
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${chipClass}`}
-            aria-hidden="true"
-          >
-            {settled ? <Check size={20} /> : <Icon size={20} />}
-          </span>
+          {settled && (
+            <span
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${chipClass}`}
+              aria-hidden="true"
+            >
+              <Check size={20} />
+            </span>
+          )}
         </div>
         <div className="mt-4 h-px bg-neutral-200" />
         <p className="mt-3 text-sm text-neutral-500">
@@ -114,15 +128,17 @@ export function BalanceCard({
         <div className="min-w-0">
           <p className={`text-xs font-normal whitespace-nowrap ${labelClass}`}>{label}</p>
           <p className="mt-1 font-display whitespace-nowrap text-3xl font-bold tracking-tight tabular-nums text-neutral-900 sm:text-4xl">
-            {settled ? '₹0' : formatPaise(amount)}
+            {renderAmount()}
           </p>
         </div>
-        <span
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${chipClass}`}
-          aria-hidden="true"
-        >
-          {settled ? <Check size={20} /> : <Icon size={20} />}
-        </span>
+        {settled && (
+          <span
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${chipClass}`}
+            aria-hidden="true"
+          >
+            <Check size={20} />
+          </span>
+        )}
       </div>
       <div className="mt-4 h-px bg-neutral-200" />
       {!settled && (
