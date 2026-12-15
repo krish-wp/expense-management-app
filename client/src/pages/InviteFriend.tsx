@@ -126,9 +126,9 @@ export function InviteFriend() {
   const inviteUrl = token ? formatInviteUrl(token) : null
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 sm:px-6 py-8">
-      <div className="flex items-center justify-between gap-2 border-b border-neutral-100 pb-4">
-        <h1 className="text-2xl font-bold tracking-tight">Invite Friend</h1>
+    <main className="mx-auto w-full max-w-xl px-4 sm:px-6 py-6 sm:py-8">
+      <div className="flex items-center justify-between gap-2 border-b border-neutral-100 pb-3">
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Invite Friend</h1>
         <Link
           to="/"
           className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
@@ -141,7 +141,7 @@ export function InviteFriend() {
       {error && <p className="mt-4 text-sm text-red-700">{error}</p>}
 
       {!token ? (
-        <div className="mt-8 rounded-xl border border-neutral-200 bg-white p-6 shadow-card">
+        <div className="mt-8 rounded-xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-card">
           <h2 className="text-sm font-semibold text-neutral-500">
             Create an invite link
           </h2>
@@ -159,7 +159,7 @@ export function InviteFriend() {
           </button>
         </div>
       ) : (
-        <div className="mt-8 rounded-xl border border-neutral-200 bg-white p-6 shadow-card">
+        <div className="mt-8 rounded-xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-card">
           <h2 className="text-sm font-semibold text-neutral-500">
             Your invite link
           </h2>

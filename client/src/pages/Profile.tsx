@@ -43,7 +43,7 @@ export function Profile() {
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-24">
+      <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
         <Spinner />
       </main>
     )
@@ -100,7 +100,7 @@ export function Profile() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-24">
+    <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
       <Link
         to="/"
         aria-label="Back to friends"
@@ -113,14 +113,14 @@ export function Profile() {
       <div className="mt-3 flex items-center gap-3">
         <Avatar name={user.name} size="lg" />
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold tracking-tight">
+          <h1 className="truncate text-xl sm:text-2xl font-bold tracking-tight">
             {user.name}
           </h1>
           <p className="truncate text-sm text-neutral-500">{user.email}</p>
         </div>
       </div>
 
-      <section className="mt-8">
+      <section className="mt-6">
         <h2 className="text-sm font-semibold text-neutral-500">
           Personal details
         </h2>
@@ -199,7 +199,7 @@ export function Profile() {
             <button
               type="submit"
               disabled={detailsBusy}
-              className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+              className="rounded-lg bg-indigo-600 w-full sm:w-auto px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
             >
               {detailsBusy ? 'Saving…' : 'Save'}
             </button>
@@ -207,7 +207,7 @@ export function Profile() {
         </form>
       </section>
 
-      <section className="mt-8">
+      <section className="mt-6">
         <h2 className="text-sm font-semibold text-neutral-500">
           Change password
         </h2>
@@ -296,7 +296,7 @@ export function Profile() {
             <button
               type="submit"
               disabled={pwBusy}
-              className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+              className="rounded-lg bg-indigo-600 w-full sm:w-auto px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
             >
               {pwBusy ? 'Saving…' : 'Change password'}
             </button>
