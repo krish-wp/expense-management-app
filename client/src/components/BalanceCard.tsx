@@ -132,7 +132,7 @@ export function BalanceCard({
           disabled={settling}
           className="mt-4 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
         >
-          {settling ? 'Settling…' : `Settle ₹${formatPaise(Math.abs(net))}`}
+          {settling ? 'Settling…' : `Settle ${formatPaise(Math.abs(net))}`}
         </button>
       )}
     </div>

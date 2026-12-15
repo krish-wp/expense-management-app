@@ -17,7 +17,6 @@ import {
 } from 'lucide-react'
 import { api, formatPaise, PUBLIC_ORIGIN, type Balance, type Friendship } from '../api'
 import { useAuth } from '../auth'
-import { useAutoRefresh } from '../hooks/useAutoRefresh'
 import { useCountUp } from '../hooks/useCountUp'
 import { Avatar } from '../components/Avatar'
 import { EmptyState } from '../components/EmptyState'
@@ -36,8 +35,6 @@ export function Home() {
   const [inviteBusy, setInviteBusy] = useState(false)
   const [friendsLoading, setFriendsLoading] = useState(true)
   const [balancesLoading, setBalancesLoading] = useState(true)
-  const [settleBusy, setSettleBusy] = useState<Set<string>>(new Set())
-  const [confirmingSettleId, setConfirmingSettleId] = useState<string | null>(null)
 
   const loadFriends = useCallback(async () => {
     try {
@@ -70,26 +67,6 @@ export function Home() {
     loadFriends()
     loadBalances()
   }, [user, loadFriends, loadBalances])
-
-  // Background freshness: friend list + balances update when the other
-  // person adds an expense or settles. Silent — never toggles spinners.
-  const refresh = useCallback(() => {
-    if (!user) return
-    void Promise.allSettled([
-      api.listFriendships('ACCEPTED'),
-      api.getAllBalances(),
-    ]).then(([friendsRes, balancesRes]) => {
-      if (friendsRes.status === 'fulfilled') {
-        setFriends(friendsRes.value.friendships)
-      }
-      if (balancesRes.status === 'fulfilled') {
-        setBalances(
-          new Map(balancesRes.value.balances.map((b) => [b.friendshipId, b])),
-        )
-      }
-    })
-  }, [user])
-  useAutoRefresh(refresh)
 
   useEffect(() => {
     if (!message) return
@@ -181,28 +158,27 @@ export function Home() {
     }
   }
 
-  /** Directly settle the full balance with a friend — one tap, balance to zero. Clears all past transactions. */
-  async function handleSettleHome(friendshipId: string, friendName: string) {
-    setSettleBusy((prev) => new Set([...prev, friendshipId]))
-    setError(null)
-    try {
-      await api.settleFull(friendshipId)
-      setSettleBusy((prev) => {
-        const next = new Set(prev)
-        next.delete(friendshipId)
-        return next
-      })
-      await loadBalances()
-      await loadFriends()
-      setMessage(`Settled up with ${friendName}`)
-    } catch (err) {
-      setSettleBusy((prev) => {
-        const next = new Set(prev)
-        next.delete(friendshipId)
-        return next
-      })
-      setError(err instanceof Error ? err.message : 'Failed to settle up')
+  function balanceBadge(f: Friendship) {
+    const b = balances.get(f.id)
+    if (!b || b.netPaise === 0) {
+      return (
+        <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-bold text-neutral-500 tabular-nums">
+          Settled
+        </span>
+      )
     }
+    if (b.netPaise > 0) {
+      return (
+        <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-bold text-green-700 tabular-nums">
+          +{formatPaise(b.netPaise)}
+        </span>
+      )
+    }
+    return (
+      <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-700 tabular-nums">
+        −{formatPaise(-b.netPaise)}
+      </span>
+    )
   }
 
   return (
@@ -355,73 +331,30 @@ export function Home() {
             </div>
           ) : (
             <ul className="space-y-4">
-              {friends.map((f) => {
-                const b = balances.get(f.id)
-                const net = b?.netPaise ?? 0
-                const isConfirming = confirmingSettleId === f.id
-                return (
-                  <li key={f.id} className="border-t border-neutral-100 first:border-t-0">
-                    <Link
-                      to={`/friends/${f.id}`}
-                      className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-neutral-50 transition-colors"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <Avatar name={f.friend.name} size="md" />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold">
-                            {f.friend.name}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="shrink-0 flex items-center gap-2">
-                        {net !== 0 && !isConfirming && (
-                          <button
-                            type="button"
-                            disabled={settleBusy.has(f.id)}
-                            onClick={() => setConfirmingSettleId(f.id)}
-                            className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
-                          >
-                            {settleBusy.has(f.id) ? 'Settling…' : `Settle ₹${formatPaise(Math.abs(net))}`}
-                          </button>
-                        )}
-                        {net !== 0 && isConfirming && (
-                          <div className="flex flex-col items-end gap-1">
-                            <p className="text-xs text-neutral-500">
-                              Settle ₹{formatPaise(Math.abs(net))} with{' '}
-                              <span className="font-bold">{f.friend.name}</span>? All past transactions cleared.
-                            </p>
-                            <div className="flex gap-1">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setConfirmingSettleId(null)
-                                  handleSettleHome(f.id, f.friend.name)
-                                }}
-                                disabled={settleBusy.has(f.id)}
-                                className="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
-                              >
-                                {settleBusy.has(f.id) ? 'Settling…' : 'Yes'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setConfirmingSettleId(null)}
-                                className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1 text-xs font-semibold hover:bg-neutral-50 active:scale-[.98] transition"
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                        <ArrowRight
-                          size={14}
-                          aria-hidden="true"
-                          className="ml-1 text-neutral-400"
-                        />
-                      </div>
-                    </Link>
-                  </li>
-                )
-              })}
+              {friends.map((f) => (
+                <li
+                  key={f.id}
+                  className="border-t border-neutral-100 first:border-t-0"
+                >
+                  <Link
+                    to={`/friends/${f.id}`}
+                    className="flex items-center gap-3 px-4 py-3.5 hover:bg-neutral-50 transition-colors"
+                  >
+                    <Avatar name={f.friend.name} size="md" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{f.friend.name}</p>
+                    </div>
+                    <div className="shrink-0 flex items-center gap-1">
+                      {balanceBadge(f)}
+                      <ArrowRight
+                        size={14}
+                        aria-hidden="true"
+                        className="ml-1 text-neutral-400"
+                      />
+                    </div>
+                  </Link>
+                </li>
+              ))}
             </ul>
           )}
         </div>
