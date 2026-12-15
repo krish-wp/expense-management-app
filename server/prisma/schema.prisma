@@ -100,7 +100,7 @@ model Expense {
   paidBy     User       @relation("PaidBy", fields: [paidById], references: [id])
   addedBy    User       @relation("AddedBy", fields: [addedById], references: [id])
 
-  @@index([friendshipId])
+  @@index([friendshipId, createdAt(sort: Desc)])
 }
 
 model Settlement {
@@ -123,7 +123,7 @@ model Settlement {
 model Invitation {
   id          String   @id @default(cuid())
   token       String   @unique
-  tokenHash   String
+  tokenHash   String   @unique
   inviterId   String
   expiresAt   DateTime
   revokedAt   DateTime?
