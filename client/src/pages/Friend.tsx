@@ -14,7 +14,6 @@ import { Avatar } from '../components/Avatar'
 import { BalanceCard } from '../components/BalanceCard'
 import { ExpenseForm } from '../components/ExpenseForm'
 import { ExpenseList } from '../components/ExpenseList'
-import { SettlementForm } from '../components/SettlementForm'
 import { Skeleton } from '../components/Skeleton'
 import { Spinner } from '../components/Spinner'
 import { useToast } from '../components/Toast'
@@ -30,7 +29,6 @@ export function Friend() {
   const [friendship, setFriendship] = useState<Friendship | null>(null)
   const [balance, setBalance] = useState<Balance | null>(null)
   const [expenses, setExpenses] = useState<Expense[]>([])
-  const [showSettlement, setShowSettlement] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [friendshipLoading, setFriendshipLoading] = useState(true)
   const [balanceLoading, setBalanceLoading] = useState(true)
@@ -54,7 +52,6 @@ export function Friend() {
     setBalance(null)
     setExpenses([])
     setError(null)
-    setShowSettlement(false)
     setFriendshipLoading(true)
     setBalanceLoading(true)
     setExpensesLoading(true)
@@ -210,7 +207,6 @@ export function Friend() {
       await api.createSettlement({ friendshipId, ...input })
       mutationStampRef.current = Date.now()
       await loadBalance()
-      setShowSettlement(false)
     } catch (err) {
       if (prevBalance) {
         setBalance({ ...prevBalance, netPaise: prevNet })
@@ -219,6 +215,18 @@ export function Friend() {
       showToast('error', err instanceof Error ? err.message : 'Failed to record repayment')
       throw err
     }
+  }
+
+  /** Directly settle the full outstanding balance in one tap — no form. */
+  async function handleSettleFull() {
+    if (!balance || !friend) return
+    const amountPaise = Math.abs(balance.netPaise)
+    const fromMe = balance.netPaise < 0
+    await handleSettlement({
+      fromUserId: fromMe ? me.id : friend.id,
+      toUserId: fromMe ? friend.id : me.id,
+      amountPaise,
+    })
   }
 
   async function handleRemove() {
@@ -267,21 +275,9 @@ export function Friend() {
             <BalanceCard
               balance={balance}
               loading={friendshipLoading || balanceLoading}
-              onRecordRepayment={() => setShowSettlement(true)}
+              onSettleFull={handleSettleFull}
             />
           </div>
-
-          {showSettlement && balance && !balanceLoading && (
-            <div className="mt-4">
-              <SettlementForm
-                me={me}
-                friend={friend!}
-                netPaise={balance.netPaise}
-                onSubmit={handleSettlement}
-                onCancel={() => setShowSettlement(false)}
-              />
-            </div>
-          )}
 
           <section className="mt-8">
             <div className="flex items-center justify-between gap-2">

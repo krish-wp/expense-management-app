@@ -6,10 +6,10 @@ import { ArrowDownLeft, ArrowUpRight, Check } from 'lucide-react'
 type Props = {
   balance: Balance | null
   loading?: boolean
-  onRecordRepayment: () => void
+  onSettleFull: () => void
 }
 
-export function BalanceCard({ balance, loading, onRecordRepayment }: Props) {
+export function BalanceCard({ balance, loading, onSettleFull }: Props) {
   const net = balance?.netPaise ?? 0
   const getting = net > 0
   const settled = net === 0
@@ -69,14 +69,16 @@ export function BalanceCard({ balance, loading, onRecordRepayment }: Props) {
         </span>
       </div>
       <div className="mt-4 h-px bg-neutral-200" />
-      <button
-        type="button"
-        onClick={onRecordRepayment}
-        disabled={settled}
-        className="mt-4 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
-      >
-        Settle up in full
-      </button>
+      {net < 0 && (
+        <button
+          type="button"
+          onClick={onSettleFull}
+          disabled={settled}
+          className="mt-4 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+        >
+          Settle up in full
+        </button>
+      )}
     </div>
   )
 }
