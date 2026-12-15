@@ -200,6 +200,11 @@ export const api = {
     request<{ ok: boolean }>(`/friendships/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     }),
+  cancelFriendRequest: (id: string) =>
+    request<{ ok: boolean }>(
+      `/friendships/${encodeURIComponent(id)}/cancel`,
+      { method: 'DELETE' },
+    ),
   getFriendship: (friendshipId: string) =>
     request<{ friendship: Friendship }>(
       `/friendships/${encodeURIComponent(friendshipId)}`,

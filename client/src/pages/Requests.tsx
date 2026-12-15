@@ -8,6 +8,7 @@ import { Avatar } from '../components/Avatar'
 import { EmptyState } from '../components/EmptyState'
 import { Skeleton } from '../components/Skeleton'
 import { Spinner } from '../components/Spinner'
+import { useToast } from '../components/Toast'
 
 function RequestRowSkeleton() {
   return (
@@ -29,10 +30,13 @@ function RequestRowSkeleton() {
 
 export function Requests() {
   const { user, loading } = useAuth()
+  const { showToast } = useToast()
   const [items, setItems] = useState<Friendship[]>([])
   const [itemsLoading, setItemsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [confirmingCancelId, setConfirmingCancelId] = useState<string | null>(null)
+  const [cancellingId, setCancellingId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     const { friendships } = await api.listFriendships('PENDING')
@@ -98,6 +102,29 @@ export function Requests() {
       setError(err instanceof Error ? err.message : 'Action failed')
     } finally {
       setBusyId(null)
+    }
+  }
+
+  async function handleCancel(id: string) {
+    setError(null)
+    setCancellingId(id)
+    const previous = items
+    // Optimistically remove the row so the UI feels instant; restored if the
+    // request fails so nothing is lost on a network error.
+    setItems((prev) => prev.filter((f) => f.id !== id))
+    try {
+      await api.cancelFriendRequest(id)
+      mutationStampRef.current = Date.now()
+      showToast('success', 'Request cancelled')
+    } catch (err) {
+      mutationStampRef.current = Date.now()
+      setItems(previous)
+      await load().catch(() => {})
+      setError(err instanceof Error ? err.message : 'Failed to cancel')
+      showToast('error', err instanceof Error ? err.message : 'Failed to cancel')
+    } finally {
+      setCancellingId(null)
+      setConfirmingCancelId(null)
     }
   }
 
@@ -180,26 +207,68 @@ export function Requests() {
             <li>
               <EmptyState
                 icon={Send}
-                title="No outgoing requests"
+                title="No sent requests"
                 hint="Requests you send will show up here until answered."
               />
             </li>
           ) : (
-            outgoing.map((f) => (
-            <li
-              key={f.id}
-              className="flex items-center gap-3 border-t border-neutral-100 px-4 py-3.5 first:border-t-0 hover:bg-neutral-50 transition-colors"
-            >
-              <Avatar name={f.friend.name} size="md" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{f.friend.name}</p>
-                <p className="truncate text-xs text-neutral-500">{f.friend.email}</p>
-              </div>
-              <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-500">
-                Pending
-              </span>
-            </li>
-            ))
+            outgoing.map((f) => {
+              const isConfirming = confirmingCancelId === f.id
+              const isBusy = cancellingId === f.id
+              return (
+              <li
+                key={f.id}
+                className="flex items-center gap-3 border-t border-neutral-100 px-4 py-3.5 first:border-t-0 hover:bg-neutral-50 transition-colors"
+              >
+                <Avatar name={f.friend.name} size="md" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">{f.friend.name}</p>
+                  <p className="truncate text-xs text-neutral-500">{f.friend.email}</p>
+                </div>
+                <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-500">
+                  Pending
+                </span>
+                <div className="shrink-0 flex flex-col items-start gap-1.5">
+                  {isConfirming ? (
+                    <>
+                      <p className="text-sm text-neutral-900">
+                        Cancel request to {f.friend.name}? They won't be notified.
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => handleCancel(f.id)}
+                          className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 active:scale-[.98] disabled:opacity-50 transition"
+                          aria-label={`Cancel request to ${f.friend.name}`}
+                        >
+                          {isBusy ? 'Cancelling…' : 'Yes, cancel'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => setConfirmingCancelId(null)}
+                          className="rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
+                        >
+                          Keep request
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => setConfirmingCancelId(f.id)}
+                      className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 active:scale-[.98] disabled:opacity-50 transition"
+                      aria-label={`Cancel request to ${f.friend.name}`}
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </li>
+              )
+            })
           )}
         </ul>
       </section>

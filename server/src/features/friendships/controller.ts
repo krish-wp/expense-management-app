@@ -1,8 +1,15 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { badRequest, notFound } from "../../shared/errors.js";
+import { badRequest, forbidden, notFound } from "../../shared/errors.js";
 import { userId } from "../../shared/http.js";
-import { list, removeFriendship, respond, sendRequest, getOne } from "./service.js";
+import {
+  cancelRequest,
+  list,
+  removeFriendship,
+  respond,
+  sendRequest,
+  getOne,
+} from "./service.js";
 import type { SerializedFriendship } from "./serializer.js";
 
 const emailSchema = z.string().email().transform((e) => e.trim().toLowerCase());
@@ -61,6 +68,17 @@ export async function removeHandler(req: Request, res: Response) {
   const result = await removeFriendship(userId(req), String(req.params.id));
   if ("error" in result) {
     if (result.status === 404) notFound(res, result.error);
+    else res.status(result.status).json({ error: result.error });
+    return;
+  }
+  res.json({ ok: true });
+}
+
+export async function cancelRequestHandler(req: Request, res: Response) {
+  const result = await cancelRequest(userId(req), String(req.params.id));
+  if ("error" in result) {
+    if (result.status === 404) notFound(res, result.error);
+    else if (result.status === 403) forbidden(res, result.error);
     else res.status(result.status).json({ error: result.error });
     return;
   }

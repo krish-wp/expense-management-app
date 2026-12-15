@@ -1,4 +1,5 @@
 import { prisma } from "../../shared/prisma.js";
+import { loadFriendshipAccess } from "../../shared/friendshipAccess.js";
 import { createNotification } from "../notifications/service.js";
 import { orderedPair } from "./pair.js";
 import { serializeFriendship, type SerializedFriendship } from "./serializer.js";
@@ -145,6 +146,43 @@ export async function removeFriendship(me: string, id: string): Promise<RemoveRe
   }
   if (friendship.status !== "ACCEPTED") {
     return { status: 400, error: "Only connected friends can be removed" };
+  }
+
+  await prisma.friendship.delete({ where: { id } });
+  return { status: 200, ok: true };
+}
+
+type CancelResult =
+  | { status: 403 | 404; error: string }
+  | { status: 200; ok: true };
+
+/**
+ * Withdraw an outgoing pending friend request.
+ * Only the request sender may cancel, and only while the request is still
+ * PENDING. Non-participants get 403; senders of non-pending or missing
+ * requests get 404 so request state is not leaked to callers.
+ */
+export async function cancelRequest(me: string, id: string): Promise<CancelResult> {
+  const access = await loadFriendshipAccess(id, me);
+  if (!access.ok) {
+    if (access.reason === 'not-participant') {
+      return { status: 403, error: "Forbidden" };
+    }
+    return { status: 404, error: "Friendship request not found" };
+  }
+
+  const friendship = access.friendship
+  // Defensive: `ok: true` guarantees a row was found, but the type still
+  // permits null. Treat an unexpected null as not found.
+  if (!friendship) {
+    return { status: 404, error: "Friendship request not found" }
+  }
+
+  if (friendship.requestedById !== me) {
+    return { status: 403, error: "Only the sender can cancel this request" };
+  }
+  if (friendship.status !== "PENDING") {
+    return { status: 404, error: "Friendship request not found" };
   }
 
   await prisma.friendship.delete({ where: { id } });

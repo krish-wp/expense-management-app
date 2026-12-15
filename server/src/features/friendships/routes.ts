@@ -6,6 +6,7 @@ import {
   respondHandler,
   removeHandler,
   sendHandler,
+  cancelRequestHandler,
 } from "./controller.js";
 
 export const friendshipsRouter = Router();
@@ -17,3 +18,4 @@ friendshipsRouter.get("/:id", getOneHandler);
 friendshipsRouter.post("/", sendHandler);
 friendshipsRouter.patch("/:id", respondHandler);
 friendshipsRouter.delete("/:id", removeHandler);
+friendshipsRouter.delete("/:id/cancel", cancelRequestHandler);
