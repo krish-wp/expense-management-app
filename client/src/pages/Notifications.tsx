@@ -165,7 +165,12 @@ export function Notifications() {
           {items.map((n) => {
             const confirming = deletingId === n.id
             return (
-              <li key={n.id} className="px-4 py-3 flex items-start gap-3">
+              <li
+                key={n.id}
+                className={`px-4 py-3 flex items-start gap-3 transition-colors hover:bg-neutral-50 ${
+                  confirming || n.read ? '' : 'bg-indigo-50'
+                }`}
+              >
                 {confirming ? (
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-red-700">
@@ -192,45 +197,42 @@ export function Notifications() {
                     )}
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => onMarkRead(n)}
-                    className={`w-full flex items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-neutral-50 ${
-                      n.read ? '' : 'bg-indigo-50'
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                        n.read ? 'bg-transparent' : 'bg-indigo-600'
-                      }`}
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span
-                        className={`block text-sm ${
-                          n.read
-                            ? 'text-neutral-700'
-                            : 'font-semibold text-neutral-900'
-                        }`}
-                      >
-                        {messageFor(n)}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-neutral-500 tabular-nums">
-                        {shortDateTime(n.createdAt)}
-                      </span>
-                    </span>
+                  <>
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onDelete(n)
-                      }}
-                      className="rounded-lg p-1.5 text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100 active:scale-[.98] transition"
+                      onClick={() => onMarkRead(n)}
+                      className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                          n.read ? 'bg-transparent' : 'bg-indigo-600'
+                        }`}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span
+                          className={`block text-sm ${
+                            n.read
+                              ? 'text-neutral-700'
+                              : 'font-semibold text-neutral-900'
+                          }`}
+                        >
+                          {messageFor(n)}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-neutral-500 tabular-nums">
+                          {shortDateTime(n.createdAt)}
+                        </span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDelete(n)}
+                      className="shrink-0 rounded-lg p-1.5 text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100 active:scale-[.98] transition"
                       aria-label="Delete notification"
                     >
                       <Trash2 size={16} aria-hidden="true" />
                     </button>
-                  </button>
+                  </>
                 )}
               </li>
             )
