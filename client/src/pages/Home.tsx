@@ -195,12 +195,12 @@ export function Home() {
 
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-20">
-      <h1 className="text-3xl font-bold tracking-tight text-wrap-pretty">
+      <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-wrap-pretty">
         Hi, {user.name}
       </h1>
       <p className="mt-1 text-sm text-neutral-500">{user.email}</p>
 
-      <div className="mt-6 rounded-xl border border-neutral-200 bg-white p-5 shadow-card">
+      <div className="mt-6 rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card">
         {balancesLoading ? (
           <div className="flex items-baseline gap-2">
             <Skeleton width="40%" height="40px" />
@@ -208,12 +208,12 @@ export function Home() {
           </div>
         ) : (
           <>
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-col sm:flex-row items-start sm:items-baseline justify-between gap-2 sm:gap-3">
               <div className="min-w-0">
                 <p className="text-xs font-normal text-neutral-500">
                   Your balance
                 </p>
-                <p className="mt-1 font-display text-5xl font-bold tracking-tight tabular-nums text-neutral-900 sm:text-6xl">
+                <p className="mt-1 font-display text-4xl sm:text-5xl font-bold tracking-tight tabular-nums text-neutral-900 whitespace-nowrap">
                   {netPaise >= 0 ? '+' : '−'}
                   {formatPaise(netDisplay)}
                 </p>
