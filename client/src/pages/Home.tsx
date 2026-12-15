@@ -36,6 +36,7 @@ export function Home() {
   const [inviteBusy, setInviteBusy] = useState(false)
   const [friendsLoading, setFriendsLoading] = useState(true)
   const [balancesLoading, setBalancesLoading] = useState(true)
+  const [settleBusy, setSettleBusy] = useState<Set<string>>(new Set())
 
   const loadFriends = useCallback(async () => {
     try {
@@ -179,6 +180,41 @@ export function Home() {
     }
   }
 
+  /** Directly settle the full balance you owe a friend — one tap, balance to zero. */
+  async function handleSettleHome(
+    friendshipId: string,
+    friendName: string,
+    friendUserId: string,
+    amountPaise: number,
+  ) {
+    setSettleBusy((prev) => new Set([...prev, friendshipId]))
+    setError(null)
+    try {
+      const b = balances.get(friendshipId)
+      if (!b || b.netPaise >= 0) return
+      await api.createSettlement({
+        friendshipId,
+        fromUserId: user!.id,
+        toUserId: friendUserId,
+        amountPaise,
+      })
+      setSettleBusy((prev) => {
+        const next = new Set(prev)
+        next.delete(friendshipId)
+        return next
+      })
+      await loadBalances()
+      setMessage(`Settled up with ${friendName}`)
+    } catch (err) {
+      setSettleBusy((prev) => {
+        const next = new Set(prev)
+        next.delete(friendshipId)
+        return next
+      })
+      setError(err instanceof Error ? err.message : 'Failed to settle up')
+    }
+  }
+
   function balanceBadge(f: Friendship) {
     const b = balances.get(f.id)
     if (!b || b.netPaise === 0) {
@@ -256,6 +292,68 @@ export function Home() {
           </>
         )}
       </div>
+
+      {balancesLoading ? null : (
+        <>
+          <div className="mt-8">
+            <h2 className="text-sm font-semibold text-neutral-500">
+              You owe
+            </h2>
+          </div>
+          <div className="mt-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-card">
+            {totals.pay === 0 ? (
+              <div className="flex flex-col items-center justify-center py-8 text-center">
+                <EmptyState
+                  icon={Check}
+                  title="Nothing to settle"
+                  hint="You&rsquo;re all squared up with your friends."
+                />
+              </div>
+            ) : (
+              <ul className="space-y-3">
+                {friends
+                  .map((f) => {
+                    const b = balances.get(f.id)
+                    if (!b || b.netPaise >= 0) return null
+                    return (
+                      <li key={f.id} className="border-t border-neutral-100 pt-3.5 first:pt-0 pb-3.5">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <Avatar name={f.friend.name} size="md" />
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-semibold">
+                                {f.friend.name}
+                              </p>
+                              <p className="truncate text-xs text-neutral-500">
+                                {formatPaise(-b.netPaise)} owed
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={settleBusy.has(f.id)}
+                            onClick={() =>
+                              handleSettleHome(
+                                f.id,
+                                f.friend.name,
+                                f.friend.id,
+                                -b.netPaise,
+                              )
+                            }
+                            className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+                          >
+                            {settleBusy.has(f.id) ? 'Settling…' : 'Settle up'}
+                          </button>
+                        </div>
+                      </li>
+                    )
+                  })
+                  .filter(Boolean)}
+              </ul>
+            )}
+          </div>
+        </>
+      )}
 
       <div className="mt-8">
         <h2 className="text-sm font-semibold text-neutral-500">
