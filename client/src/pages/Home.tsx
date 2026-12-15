@@ -161,24 +161,36 @@ export function Home() {
   function balanceBadge(f: Friendship) {
     const b = balances.get(f.id)
     if (!b || b.netPaise === 0) {
-      return (
-        <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-bold text-neutral-500 tabular-nums">
-          Settled
-        </span>
-      )
+      return {
+        badge: (
+          <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-bold text-neutral-500 tabular-nums whitespace-nowrap">
+            {formatPaise(0)}
+          </span>
+        ),
+        label: 'Settled',
+        labelClass: 'text-xs text-neutral-500',
+      }
     }
     if (b.netPaise > 0) {
-      return (
-        <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-bold text-green-700 tabular-nums">
-          +{formatPaise(b.netPaise)}
-        </span>
-      )
+      return {
+        badge: (
+          <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-bold text-green-700 tabular-nums whitespace-nowrap">
+            +{formatPaise(b.netPaise)}
+          </span>
+        ),
+        label: 'Friend owes you',
+        labelClass: 'text-xs text-green-700',
+      }
     }
-    return (
-      <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-700 tabular-nums">
-        −{formatPaise(-b.netPaise)}
-      </span>
-    )
+    return {
+      badge: (
+        <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-700 tabular-nums whitespace-nowrap">
+          −{formatPaise(-b.netPaise)}
+        </span>
+      ),
+      label: 'You owe friend',
+      labelClass: 'text-xs text-red-700',
+    }
   }
 
   return (
@@ -331,30 +343,38 @@ export function Home() {
             </div>
           ) : (
             <ul className="space-y-4">
-              {friends.map((f) => (
-                <li
-                  key={f.id}
-                  className="border-t border-neutral-100 first:border-t-0"
-                >
-                  <Link
-                    to={`/friends/${f.id}`}
-                    className="flex items-center gap-3 px-4 py-3.5 hover:bg-neutral-50 transition-colors"
+              {friends.map((f) => {
+                const info = balanceBadge(f)
+                return (
+                  <li
+                    key={f.id}
+                    className="border-t border-neutral-100 first:border-t-0"
                   >
-                    <Avatar name={f.friend.name} size="md" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{f.friend.name}</p>
-                    </div>
-                    <div className="shrink-0 flex items-center gap-1">
-                      {balanceBadge(f)}
-                      <ArrowRight
-                        size={14}
-                        aria-hidden="true"
-                        className="ml-1 text-neutral-400"
-                      />
-                    </div>
-                  </Link>
-                </li>
-              ))}
+                    <Link
+                      to={`/friends/${f.id}`}
+                      className="flex items-center gap-3 px-4 py-3.5 hover:bg-neutral-50 transition-colors"
+                    >
+                      <Avatar name={f.friend.name} size="md" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">
+                          {f.friend.name}
+                        </p>
+                        <p className="truncate {info.labelClass}">
+                          {info.label}
+                        </p>
+                      </div>
+                      <div className="shrink-0 flex items-center gap-1">
+                        {info.badge}
+                        <ArrowRight
+                          size={14}
+                          aria-hidden="true"
+                          className="ml-1 text-neutral-400"
+                        />
+                      </div>
+                    </Link>
+                  </li>
+                )
+              })}
             </ul>
           )}
         </div>
