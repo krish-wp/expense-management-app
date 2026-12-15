@@ -83,7 +83,7 @@ export function Requests() {
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-24">
+      <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
         <Spinner />
       </main>
     )
@@ -132,11 +132,11 @@ export function Requests() {
   const outgoing = items.filter((f) => f.direction === 'outgoing')
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-24">
-      <h1 className="text-2xl font-bold tracking-tight">Requests</h1>
+    <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
+      <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Requests</h1>
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
 
-      <section className="mt-8">
+      <section className="mt-6">
         <h2 className="text-sm font-semibold text-neutral-500">
           Incoming
         </h2>
@@ -158,7 +158,7 @@ export function Requests() {
             incoming.map((f) => (
             <li
               key={f.id}
-              className="flex items-center justify-between gap-3 border-t border-neutral-100 px-4 py-3.5 first:border-t-0 hover:bg-neutral-50 transition-colors"
+              className="flex items-center justify-between gap-3 border-t border-neutral-100 px-4 py-3 sm:py-3.5 first:border-t-0 hover:bg-neutral-50 transition-colors"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <Avatar name={f.friend.name} size="md" />
@@ -193,7 +193,7 @@ export function Requests() {
         </ul>
       </section>
 
-      <section className="mt-8">
+      <section className="mt-6">
         <h2 className="text-sm font-semibold text-neutral-500">
           Outgoing
         </h2>
@@ -218,7 +218,7 @@ export function Requests() {
               return (
               <li
                 key={f.id}
-                className="flex items-center gap-3 border-t border-neutral-100 px-4 py-3.5 first:border-t-0 hover:bg-neutral-50 transition-colors"
+                className="flex items-center gap-3 border-t border-neutral-100 px-4 py-3 sm:py-3.5 first:border-t-0 hover:bg-neutral-50 transition-colors"
               >
                 <Avatar name={f.friend.name} size="md" />
                 <div className="min-w-0 flex-1">

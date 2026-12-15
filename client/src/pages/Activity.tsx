@@ -94,7 +94,7 @@ export function Activity() {
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-20">
+      <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-20">
         <div className="space-y-6">
           <Skeleton width="30%" height="32px" />
           <div className="flex items-center gap-3">
@@ -119,7 +119,7 @@ export function Activity() {
   if (!friendship) {
     if (friendshipLoading) {
       return (
-        <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-20" aria-hidden="true">
+        <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-20" aria-hidden="true">
           <div className="space-y-6">
             <Skeleton width="120px" height="32px" />
             <div className="flex items-center gap-3">
@@ -139,7 +139,7 @@ export function Activity() {
       )
     }
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-20">
+      <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-20">
         <p className="text-sm text-red-700" role="alert">
           Friendship not found or not accessible.
         </p>
@@ -157,7 +157,7 @@ export function Activity() {
   const friend = friendship.friend
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-20">
+    <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-20">
       <Link
         to={`/friends/${friendshipId}`}
         aria-label="Back to friend"
@@ -170,14 +170,14 @@ export function Activity() {
       <div className="mt-6 flex items-center gap-3">
         <Avatar name={friend.name} size="lg" />
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold tracking-tight text-wrap-pretty">
+          <h1 className="truncate text-xl sm:text-2xl font-bold tracking-tight text-wrap-pretty">
             Activity with {friend.name}
           </h1>
           <p className="truncate text-sm text-neutral-500">{friend.email}</p>
         </div>
       </div>
 
-      <section className="mt-8">
+      <section className="mt-6">
         <h2 className="text-sm font-semibold text-neutral-500 text-wrap-pretty">
           Activity
         </h2>
@@ -192,7 +192,7 @@ export function Activity() {
               </div>
             </div>
           ) : activity.length === 0 ? (
-            <div className="rounded-xl border border-neutral-200 bg-white p-6 shadow-card">
+            <div className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-card">
               <EmptyState
                 icon={Clock}
                 title="No activity yet"

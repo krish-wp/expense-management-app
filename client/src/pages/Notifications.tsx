@@ -148,8 +148,8 @@ export function Notifications() {
   if (!user) return null
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 sm:px-6 py-8">
-      <div className="flex items-center justify-between gap-2 border-b border-neutral-100 pb-4">
+    <div className="mx-auto w-full max-w-xl px-4 sm:px-6 py-6 sm:py-8">
+      <div className="flex items-center justify-between gap-2 border-b border-neutral-100 pb-3">
         <h2 className="section-heading">Notifications</h2>
         {count > 0 && (
           <button
@@ -191,7 +191,7 @@ export function Notifications() {
             return (
               <li
                 key={n.id}
-                className={`px-4 py-3 flex items-start gap-3 transition-colors hover:bg-neutral-50 ${
+                className={`px-4 py-2.5 sm:py-3 flex items-start gap-3 transition-colors hover:bg-neutral-50 ${
                   confirming || n.read ? '' : 'bg-indigo-50'
                 }`}
               >
