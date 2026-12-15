@@ -85,7 +85,7 @@ export function ExpenseDetail() {
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-24">
+      <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
         <Spinner />
       </main>
     )
@@ -95,7 +95,7 @@ export function ExpenseDetail() {
 
   if (error && !expense) {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-24">
+      <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
         <p className="text-sm text-red-700">{error}</p>
         <Link
           to="/"
@@ -110,7 +110,7 @@ export function ExpenseDetail() {
 
   if (!expense) {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-24">
+      <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
         <Spinner />
       </main>
     )
@@ -118,7 +118,7 @@ export function ExpenseDetail() {
 
   if (!friendship) {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-24">
+      <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
         <p className="text-sm text-red-700" role="alert">
           Expense not found or not accessible.
         </p>
@@ -169,7 +169,7 @@ export function ExpenseDetail() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-24">
+    <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
       <Link
         to={`/friends/${friendship.id}`}
         aria-label="Back to friend"
@@ -193,11 +193,11 @@ export function ExpenseDetail() {
         </div>
       ) : (
         <>
-          <section className="mt-4 rounded-xl border border-neutral-200 bg-white p-5 shadow-card">
+          <section className="mt-4 rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card">
             <p className="text-xs font-semibold text-neutral-500">
               Expense
             </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight">
+            <h1 className="mt-1 text-xl sm:text-2xl font-bold tracking-tight">
               {expense.title}
             </h1>
             <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">
@@ -222,7 +222,7 @@ export function ExpenseDetail() {
               </div>
             </div>
 
-            <dl className="mt-4 grid grid-cols-2 gap-y-3 text-sm">
+            <dl className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-y-3 text-sm">
               <dt className="text-neutral-500">Added by</dt>
               <dd className="text-right font-semibold">
                 {expense.addedBy.id === user.id ? 'You' : expense.addedBy.name}
@@ -243,7 +243,7 @@ export function ExpenseDetail() {
           </section>
 
           {mine && (
-            <div className="mt-4 flex items-center gap-2">
+            <div className="mt-4 flex flex-col sm:flex-row gap-2">
               <button
                 type="button"
                 onClick={() => setEditing(true)}
@@ -253,7 +253,7 @@ export function ExpenseDetail() {
                 Edit
               </button>
               {confirmingDelete ? (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <button
                     type="button"
                     onClick={handleDelete}

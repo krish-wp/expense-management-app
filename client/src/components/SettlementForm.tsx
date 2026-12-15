@@ -127,7 +127,7 @@ export function SettlementForm({ me, friend, netPaise, onSubmit, onCancel }: Pro
             : 'All settled'}
       </p>
       {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex flex-col sm:flex-row gap-2">
         <button
           type="submit"
           disabled={busy}
