@@ -36,6 +36,7 @@ export function Home() {
   const [inviteBusy, setInviteBusy] = useState(false)
   const [friendsLoading, setFriendsLoading] = useState(true)
   const [balancesLoading, setBalancesLoading] = useState(true)
+  const [settleBusy, setSettleBusy] = useState<Set<string>>(new Set())
 
   const loadFriends = useCallback(async () => {
     try {
@@ -176,6 +177,41 @@ export function Home() {
       setError(err instanceof Error ? err.message : 'Failed to create invite link')
     } finally {
       setInviteBusy(false)
+    }
+  }
+
+  /** Directly settle the full balance you owe a friend — one tap, balance to zero. */
+  async function handleSettleHome(
+    friendshipId: string,
+    friendName: string,
+    friendUserId: string,
+    amountPaise: number,
+  ) {
+    setSettleBusy((prev) => new Set([...prev, friendshipId]))
+    setError(null)
+    try {
+      const b = balances.get(friendshipId)
+      if (!b || b.netPaise >= 0) return
+      await api.createSettlement({
+        friendshipId,
+        fromUserId: user!.id,
+        toUserId: friendUserId,
+        amountPaise,
+      })
+      setSettleBusy((prev) => {
+        const next = new Set(prev)
+        next.delete(friendshipId)
+        return next
+      })
+      await loadBalances()
+      setMessage(`Settled up with ${friendName}`)
+    } catch (err) {
+      setSettleBusy((prev) => {
+        const next = new Set(prev)
+        next.delete(friendshipId)
+        return next
+      })
+      setError(err instanceof Error ? err.message : 'Failed to settle up')
     }
   }
 
@@ -352,30 +388,52 @@ export function Home() {
             </div>
           ) : (
             <ul className="space-y-4">
-              {friends.map((f) => (
-                <li
-                  key={f.id}
-                  className="border-t border-neutral-100 first:border-t-0"
-                >
-                  <Link
-                    to={`/friends/${f.id}`}
-                    className="flex items-center gap-3 px-4 py-3.5 hover:bg-neutral-50 transition-colors"
-                  >
-                    <Avatar name={f.friend.name} size="md" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{f.friend.name}</p>
-                    </div>
-                    <div className="shrink-0 flex items-center gap-1">
-                      {balanceBadge(f)}
-                      <ArrowRight
-                        size={14}
-                        aria-hidden="true"
-                        className="ml-1 text-neutral-400"
-                      />
-                    </div>
-                  </Link>
-                </li>
-              ))}
+              {friends.map((f) => {
+                const b = balances.get(f.id)
+                const owes = b && b.netPaise < 0
+                return (
+                  <li key={f.id} className="border-t border-neutral-100 first:border-t-0">
+                    <Link
+                      to={`/friends/${f.id}`}
+                      className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-neutral-50 transition-colors"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <Avatar name={f.friend.name} size="md" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold">
+                            {f.friend.name}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="shrink-0 flex items-center gap-2">
+                        {balanceBadge(f)}
+                        {owes && (
+                          <button
+                            type="button"
+                            disabled={settleBusy.has(f.id)}
+                            onClick={() =>
+                              handleSettleHome(
+                                f.id,
+                                f.friend.name,
+                                f.friend.id,
+                                -b!.netPaise,
+                              )
+                            }
+                            className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+                          >
+                            {settleBusy.has(f.id) ? 'Settling…' : 'Settle ₹' + formatPaise(-b!.netPaise)}
+                          </button>
+                        )}
+                        <ArrowRight
+                          size={14}
+                          aria-hidden="true"
+                          className="ml-1 text-neutral-400"
+                        />
+                      </div>
+                    </Link>
+                  </li>
+                )
+              })}
             </ul>
           )}
         </div>
