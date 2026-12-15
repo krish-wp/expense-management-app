@@ -15,6 +15,7 @@ export function InviteFriend() {
   const [token, setToken] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [revoking, setRevoking] = useState(false)
+  const [confirming, setConfirming] = useState<'revoke' | 'replace' | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   // Show an already-active link instead of forcing a new one (creating
@@ -41,6 +42,7 @@ export function InviteFriend() {
     try {
       const result = await api.createInvitation()
       setToken(result.invitation.token)
+      setConfirming(null)
       showToast('success', 'Invite link created')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create invite link')
@@ -55,6 +57,7 @@ export function InviteFriend() {
     try {
       await api.revokeInvitation()
       setToken(null)
+      setConfirming(null)
       showToast('success', 'Invite link revoked')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to revoke invite link')
@@ -193,25 +196,79 @@ export function InviteFriend() {
           </div>
 
           <div className="mt-6">
-            <button
-              type="button"
-              onClick={revokeInvitation}
-              disabled={revoking}
-              className="flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 active:scale-[.98] disabled:opacity-50 transition"
-            >
-              <Trash2 size={14} aria-hidden="true" />
-              {revoking ? 'Revoking…' : 'Revoke Link'}
-            </button>
+            {confirming === 'revoke' ? (
+              <div className="rounded-lg border border-red-200 bg-red-50 p-3">
+                <p className="text-sm text-red-700">
+                  Revoking disables the link you already shared. Anyone holding
+                  it can no longer connect with you.
+                </p>
+                <div className="mt-2.5 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={revokeInvitation}
+                    disabled={revoking}
+                    className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 active:scale-[.98] disabled:opacity-50 transition"
+                  >
+                    {revoking ? 'Revoking…' : 'Yes, revoke'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirming(null)}
+                    disabled={revoking}
+                    className="rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirming('revoke')}
+                disabled={revoking}
+                className="flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 active:scale-[.98] disabled:opacity-50 transition"
+              >
+                <Trash2 size={14} aria-hidden="true" />
+                Revoke Link
+              </button>
+            )}
           </div>
 
-          <button
-            type="button"
-            onClick={generateInvitation}
-            disabled={busy}
-            className="mt-4 w-full rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-600 hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
-          >
-            {busy ? 'Creating…' : 'Create New Link'}
-          </button>
+          {confirming === 'replace' ? (
+            <div className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3">
+              <p className="text-sm text-red-700">
+                Creating a new link immediately disables your current one.
+                Friends who have the old link can no longer use it.
+              </p>
+              <div className="mt-2.5 flex gap-2">
+                <button
+                  type="button"
+                  onClick={generateInvitation}
+                  disabled={busy}
+                  className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 active:scale-[.98] disabled:opacity-50 transition"
+                >
+                  {busy ? 'Creating…' : 'Yes, create new link'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirming(null)}
+                  disabled={busy}
+                  className="rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirming('replace')}
+              disabled={busy}
+              className="mt-4 w-full rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-600 hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
+            >
+              Create New Link
+            </button>
+          )}
         </div>
       )}
     </main>

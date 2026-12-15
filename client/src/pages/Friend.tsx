@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, UserMinus } from 'lucide-react'
+import { ArrowLeft, History, UserMinus } from 'lucide-react'
 import {
   api,
   formatPaise,
@@ -257,9 +257,18 @@ export function Friend() {
           )}
 
           <section className="mt-8">
-            <h2 className="text-sm font-semibold text-neutral-500">
-              Expenses
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-neutral-500">
+                Expenses
+              </h2>
+              <Link
+                to={`/friends/${friendshipId}/activity`}
+                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 active:scale-[.98] transition"
+              >
+                <History size={14} aria-hidden="true" />
+                Activity
+              </Link>
+            </div>
             <div className="mt-3">
               <ExpenseForm me={me} friend={friend!} onSubmit={handleCreate} />
             </div>

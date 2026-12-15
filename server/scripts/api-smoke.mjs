@@ -134,6 +134,66 @@ try {
   });
   assert.equal(tooLarge.status, 400);
 
+  // --- Invite accept: canonical pair (no duplicate friendship) ---
+  // Signups are cuid-ordered, so dave.id > carol.id. Dave invites, Carol
+  // accepts: the row must be stored sorted, otherwise Carol's reverse
+  // request below would miss it and create a second ACCEPTED friendship.
+  const carol = await signup("Carol");
+  const dave = await signup("Dave");
+
+  const { invitation: daveInvite } = await api("/invitations", {
+    method: "POST",
+    token: dave.token,
+  });
+  const inviteAccept = await api(
+    `/invitations/${daveInvite.token}/accept`,
+    { method: "POST", token: carol.token },
+  );
+  assert.equal(inviteAccept.inviterId, dave.user.id);
+  assert.equal(inviteAccept.recipientId, carol.user.id);
+
+  const dupRequest = await fetch(`${baseUrl}/friendships`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${carol.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ email: dave.user.email }),
+  });
+  const dupData = await dupRequest.json();
+  assert.equal(dupRequest.status, 409);
+  assert.equal(dupData.error, "Already connected");
+
+  // --- Invite accept re-opens a REJECTED friendship (no raw P2002 409) ---
+  const eve = await signup("Eve");
+  const frank = await signup("Frank");
+  const eveRequest = await api("/friendships", {
+    method: "POST",
+    token: eve.token,
+    body: { email: frank.user.email },
+  });
+  await api(`/friendships/${eveRequest.friendship.id}`, {
+    method: "PATCH",
+    token: frank.token,
+    body: { action: "reject" },
+  });
+
+  const { invitation: eveInvite } = await api("/invitations", {
+    method: "POST",
+    token: eve.token,
+  });
+  const reopenAccept = await fetch(
+    `${baseUrl}/invitations/${eveInvite.token}/accept`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${frank.token}` },
+    },
+  );
+  assert.equal(reopenAccept.status, 200);
+  const reopenData = await reopenAccept.json();
+  assert.equal(reopenData.inviterId, eve.user.id);
+  assert.equal(reopenData.recipientId, frank.user.id);
+
   console.log("API smoke test passed");
 } finally {
   server.kill();

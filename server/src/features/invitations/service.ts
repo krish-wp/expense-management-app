@@ -1,5 +1,5 @@
 import { prisma } from "../../shared/prisma.js";
-import { createNotification } from "../notifications/service.js";
+import { orderedPair } from "../friendships/pair.js";
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
 
@@ -182,8 +182,9 @@ export async function acceptInvitation(
       return { status: 400, error: "Cannot connect with yourself" };
     }
 
-    // Check for existing friendship
-    const [user1Id, user2Id] = [inviterId, recipientId].sort();
+    // Check for existing friendship — canonical order so (A,B) and (B,A)
+    // always resolve to the same unique row.
+    const [user1Id, user2Id] = orderedPair(inviterId, recipientId);
     const existing = await tx.friendship.findUnique({
       where: { user1Id_user2Id: { user1Id, user2Id } },
     });
@@ -196,15 +197,21 @@ export async function acceptInvitation(
       return { status: 409, error: "Request already pending" };
     }
 
-    // Create ACCEPTED friendship (inviter pre-authorized via invite link)
-    const friendship = await tx.friendship.create({
-      data: {
-        user1Id: inviterId,
-        user2Id: recipientId,
-        status: "ACCEPTED",
-        requestedById: inviterId,
-      },
-    });
+    // Create ACCEPTED friendship (inviter pre-authorized via invite link),
+    // or re-open a previously REJECTED row — same pattern as sendRequest.
+    const friendship = existing
+      ? await tx.friendship.update({
+          where: { id: existing.id },
+          data: { status: "ACCEPTED", requestedById: inviterId },
+        })
+      : await tx.friendship.create({
+          data: {
+            user1Id,
+            user2Id,
+            status: "ACCEPTED",
+            requestedById: inviterId,
+          },
+        });
 
     // Send FRIEND_ACCEPTED notification to inviter
     await tx.notification.create({
