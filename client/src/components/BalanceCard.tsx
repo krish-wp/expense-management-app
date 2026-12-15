@@ -73,9 +73,9 @@ export function BalanceCard({ balance, loading, onRecordRepayment }: Props) {
         type="button"
         onClick={onRecordRepayment}
         disabled={settled}
-        className="mt-4 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+        className="mt-4 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
       >
-        Record repayment
+        Settle up in full
       </button>
     </div>
   )
