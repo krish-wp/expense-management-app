@@ -43,7 +43,7 @@ export async function createHandler(req: Request, res: Response) {
 }
 
 export async function settleFullHandler(req: Request, res: Response) {
-  const friendshipId = typeof req.params.friendshipId === "string" ? req.params.friendshipId : "";
+  const friendshipId = typeof req.params.id === "string" ? req.params.id : "";
   if (!friendshipId) {
     badRequest(res, "friendshipId required");
     return;
