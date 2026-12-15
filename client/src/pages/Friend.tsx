@@ -214,7 +214,7 @@ export function Friend() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-24">
+    <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
       <Link
         to="/"
         aria-label="Back to friends"
@@ -229,7 +229,7 @@ export function Friend() {
           <div className="mt-3 flex items-center gap-3">
             <Avatar name={friend!.name} size="lg" />
             <div className="min-w-0">
-              <h1 className="truncate text-2xl font-bold tracking-tight">
+              <h1 className="truncate text-xl sm:text-2xl font-bold tracking-tight">
                 {friend!.name}
               </h1>
               <p className="truncate text-sm text-neutral-500">{friend!.email}</p>
@@ -238,7 +238,7 @@ export function Friend() {
 
           {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
 
-          <div className="mt-6">
+          <div className="mt-5">
             <BalanceCard
               balance={balance}
               loading={friendshipLoading || balanceLoading}
@@ -248,7 +248,7 @@ export function Friend() {
             />
           </div>
 
-          <section className="mt-8">
+          <section className="mt-6">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-neutral-500">
                 Expenses
@@ -284,7 +284,7 @@ export function Friend() {
             </div>
           </section>
 
-          <section className="mt-8">
+          <section className="mt-6">
             <h2 className="text-sm font-semibold text-neutral-500">
               Connection
             </h2>
@@ -296,7 +296,7 @@ export function Friend() {
               {balance && balance.netPaise !== 0 && (
                 <p className="mt-1.5 text-sm text-red-700">
                   You still have an unsettled balance of{' '}
-                  <span className="font-bold tabular-nums">
+                  <span className="font-bold whitespace-nowrap tabular-nums">
                     {formatPaise(Math.abs(balance.netPaise))}
                   </span>
                   .
@@ -343,7 +343,7 @@ export function Friend() {
               <Skeleton width="220px" height="16px" />
             </div>
           </div>
-          <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-card">
+          <div className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card">
             <div className="space-y-3">
               <Skeleton width="35%" height="14px" />
               <Skeleton width="60%" height="44px" />

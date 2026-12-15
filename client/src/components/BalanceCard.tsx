@@ -28,7 +28,7 @@ export function BalanceCard({
   if (loading) {
     return (
       <div
-        className="rounded-xl border border-neutral-200 bg-white p-5 shadow-card"
+        className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card"
         aria-hidden="true"
       >
         <div className="space-y-3">
@@ -62,13 +62,13 @@ export function BalanceCard({
 
   const Icon = getting ? ArrowDownLeft : ArrowUpRight
 
-  if (confirming) {
+    if (confirming) {
     return (
-      <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-card">
+      <div className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className={`text-xs font-normal ${labelClass}`}>{label}</p>
-            <p className="mt-1 font-display text-4xl font-bold tracking-tight tabular-nums text-neutral-900 sm:text-5xl">
+            <p className={`text-xs font-normal whitespace-nowrap ${labelClass}`}>{label}</p>
+            <p className="mt-1 font-display whitespace-nowrap text-3xl font-bold tracking-tight tabular-nums text-neutral-900 sm:text-4xl">
               {settled ? '₹0' : formatPaise(amount)}
             </p>
           </div>
@@ -109,11 +109,11 @@ export function BalanceCard({
   }
 
   return (
-    <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-card">
+    <div className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className={`text-xs font-normal ${labelClass}`}>{label}</p>
-          <p className="mt-1 font-display text-4xl font-bold tracking-tight tabular-nums text-neutral-900 sm:text-5xl">
+          <p className={`text-xs font-normal whitespace-nowrap ${labelClass}`}>{label}</p>
+          <p className="mt-1 font-display whitespace-nowrap text-3xl font-bold tracking-tight tabular-nums text-neutral-900 sm:text-4xl">
             {settled ? '₹0' : formatPaise(amount)}
           </p>
         </div>
