@@ -50,9 +50,9 @@ export function BalanceCard({
     }
     const sign = getting ? '+' : '−'
     return (
-      <span className="whitespace-nowrap">
-        <Icon size={16} className={`${labelClass} inline-block mr-1`} />
-        {sign}{formatPaise(amount)}
+      <span className="flex items-baseline gap-1 whitespace-nowrap">
+        <Icon size={20} className={labelClass} />
+        <span>{sign}{formatPaise(amount)}</span>
       </span>
     )
   }
