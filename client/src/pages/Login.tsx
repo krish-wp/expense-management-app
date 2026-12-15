@@ -36,8 +36,8 @@ export function Login() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-16">
-      <div className="w-full max-w-sm rounded-2xl border border-neutral-200 bg-white p-6 shadow-card">
+    <main className="flex min-h-screen items-center justify-center px-4 py-6 sm:py-16">
+      <div className="w-full max-w-sm rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-card">
         <div className="flex items-center gap-2.5">
           <span
             aria-hidden="true"
@@ -45,7 +45,7 @@ export function Login() {
           >
             ₹
           </span>
-          <h1 className="text-2xl font-bold tracking-tight">Log in</h1>
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Log in</h1>
         </div>
         <form onSubmit={onSubmit} className="mt-6 space-y-4">
           <div>
