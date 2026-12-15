@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bell, CheckCheck, Trash2 } from 'lucide-react'
 import { api, formatPaise, type AppNotification } from '../api'
 import { useAuth } from '../auth'
+import { useAutoRefresh } from '../hooks/useAutoRefresh'
 import { EmptyState } from '../components/EmptyState'
 import { Spinner } from '../components/Spinner'
 
@@ -69,9 +70,30 @@ export function Notifications() {
     loadItems()
   }, [loadItems])
 
+  // Timestamp of our last read/delete; a background refresh that started
+  // before it holds a pre-mutation snapshot and must be discarded.
+  const mutationStampRef = useRef(0)
+
+  // Background freshness: notifications from the other device appear
+  // without a manual refresh. Silent — never toggles spinners or toasts.
+  const refresh = useCallback(() => {
+    if (!user) return
+    const startedAt = Date.now()
+    void Promise.allSettled([
+      api.listNotifications(),
+      api.unreadNotificationCount(),
+    ]).then(([list, unread]) => {
+      if (startedAt < mutationStampRef.current) return
+      if (list.status === 'fulfilled') setItems(list.value.notifications)
+      if (unread.status === 'fulfilled') setCount(unread.value.count)
+    })
+  }, [user])
+  useAutoRefresh(refresh)
+
   const onMarkAll = useCallback(async () => {
     try {
       await api.markAllNotificationsRead()
+      mutationStampRef.current = Date.now()
       setItems((prev) => prev.map((x) => ({ ...x, read: true })))
       setCount(0)
     } catch (err) {
@@ -84,6 +106,7 @@ export function Notifications() {
       if (deletingId === n.id) {
         try {
           await api.deleteNotification(n.id)
+          mutationStampRef.current = Date.now()
           setItems((prev) => prev.filter((x) => x.id !== n.id))
           setCount((c) => Math.max(0, c - 1))
           setDeletingId(null)
@@ -110,6 +133,7 @@ export function Notifications() {
       if (n.read) return
       try {
         await api.markNotificationRead(n.id)
+        mutationStampRef.current = Date.now()
         setItems((prev) =>
           prev.map((x) => (x.id === n.id ? { ...x, read: true } : x)),
         )

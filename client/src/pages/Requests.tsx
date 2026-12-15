@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { Inbox, Send } from 'lucide-react'
 import { api, type Friendship } from '../api'
 import { useAuth } from '../auth'
+import { useAutoRefresh } from '../hooks/useAutoRefresh'
 import { Avatar } from '../components/Avatar'
 import { EmptyState } from '../components/EmptyState'
 import { Skeleton } from '../components/Skeleton'
@@ -38,6 +39,27 @@ export function Requests() {
     setItems(friendships)
   }, [])
 
+  // Timestamp of our last accept/reject; a background refresh that started
+  // before it holds a pre-mutation snapshot and must be discarded.
+  const mutationStampRef = useRef(0)
+
+  // Background freshness: new incoming requests appear without a manual
+  // refresh. Silent — never toggles spinners or toasts.
+  const refresh = useCallback(() => {
+    if (!user) return
+    const startedAt = Date.now()
+    void api
+      .listFriendships('PENDING')
+      .then(({ friendships }) => {
+        if (startedAt < mutationStampRef.current) return
+        setItems(friendships)
+      })
+      .catch(() => {
+        // Background refresh — ignore transient failures silently.
+      })
+  }, [user])
+  useAutoRefresh(refresh)
+
   useEffect(() => {
     if (!user) return
     let cancelled = false
@@ -70,6 +92,7 @@ export function Requests() {
     setBusyId(id)
     try {
       await api.respondFriendRequest(id, action)
+      mutationStampRef.current = Date.now()
       await load()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Action failed')

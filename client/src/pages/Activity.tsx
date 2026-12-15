@@ -12,6 +12,7 @@ import { ActivityList } from '../components/ActivityList'
 import { EmptyState } from '../components/EmptyState'
 import { Skeleton } from '../components/Skeleton'
 import { useToast } from '../components/Toast'
+import { useAutoRefresh } from '../hooks/useAutoRefresh'
 
 export function Activity() {
   const { friendshipId = '' } = useParams()
@@ -73,6 +74,23 @@ export function Activity() {
     loadFriendship()
     loadActivity()
   }, [user, friendshipId, loadFriendship, loadActivity])
+
+  // Background freshness: entries added on the other device show up within
+  // ~10s (and instantly on app refocus). Silent — never toggles spinners.
+  const refresh = useCallback(() => {
+    const id = friendshipId
+    if (!user || !id) return
+    void api
+      .getActivity(id)
+      .then((act) => {
+        if (idRef.current !== id) return
+        setActivity(act.activity)
+      })
+      .catch(() => {
+        // Background refresh — ignore transient failures silently.
+      })
+  }, [user, friendshipId])
+  useAutoRefresh(refresh)
 
   if (loading) {
     return (

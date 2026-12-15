@@ -18,6 +18,7 @@ import { SettlementForm } from '../components/SettlementForm'
 import { Skeleton } from '../components/Skeleton'
 import { Spinner } from '../components/Spinner'
 import { useToast } from '../components/Toast'
+import { useAutoRefresh } from '../hooks/useAutoRefresh'
 
 export function Friend() {
   const { friendshipId = '' } = useParams()
@@ -40,6 +41,9 @@ export function Friend() {
   // Drop stale data the moment the route id changes — never render the
   // previous friendship (or its errors) while the next one loads.
   const idRef = useRef(friendshipId)
+  // Timestamp of our last successful mutation; background refreshes that
+  // started before it hold a pre-mutation snapshot and must be discarded.
+  const mutationStampRef = useRef(0)
   useLayoutEffect(() => {
     idRef.current = friendshipId
   }, [friendshipId])
@@ -112,6 +116,24 @@ export function Friend() {
     loadExpenses()
   }, [user, friendshipId, loadFriendship, loadBalance, loadExpenses])
 
+  // Background freshness: when the friend adds an expense or records a
+  // repayment on their device, pick it up here within ~10s (and instantly
+  // on app refocus). Silent — never toggles loading spinners.
+  const refresh = useCallback(() => {
+    const id = friendshipId
+    if (!user || !id) return
+    const startedAt = Date.now()
+    void Promise.allSettled([api.getBalance(id), api.listExpenses(id)]).then(
+      ([bal, exp]) => {
+        if (idRef.current !== id) return
+        if (startedAt < mutationStampRef.current) return
+        if (bal.status === 'fulfilled') setBalance(bal.value)
+        if (exp.status === 'fulfilled') setExpenses(exp.value.expenses)
+      },
+    )
+  }, [user, friendshipId])
+  useAutoRefresh(refresh)
+
   if (loading) return <Spinner />
   if (!user) return <Navigate to="/login" replace />
 
@@ -145,6 +167,7 @@ export function Friend() {
         friendshipId,
         ...input,
       })
+      mutationStampRef.current = Date.now()
       setExpenses((prev) =>
         prev.map((e) => (e.id === optimisticExpense.id ? result.expense : e)),
       )
@@ -185,6 +208,7 @@ export function Friend() {
 
     try {
       await api.createSettlement({ friendshipId, ...input })
+      mutationStampRef.current = Date.now()
       await loadBalance()
       setShowSettlement(false)
     } catch (err) {
@@ -201,6 +225,7 @@ export function Friend() {
     setRemoveBusy(true)
     try {
       await api.removeFriend(friendshipId)
+      mutationStampRef.current = Date.now()
       showToast('success', `${friend!.name} removed`)
       navigate('/')
     } catch (err) {

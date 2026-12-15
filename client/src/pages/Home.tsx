@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { api, formatPaise, PUBLIC_ORIGIN, type Balance, type Friendship } from '../api'
 import { useAuth } from '../auth'
+import { useAutoRefresh } from '../hooks/useAutoRefresh'
 import { useCountUp } from '../hooks/useCountUp'
 import { Avatar } from '../components/Avatar'
 import { EmptyState } from '../components/EmptyState'
@@ -67,6 +68,26 @@ export function Home() {
     loadFriends()
     loadBalances()
   }, [user, loadFriends, loadBalances])
+
+  // Background freshness: friend list + balances update when the other
+  // person adds an expense or settles. Silent — never toggles spinners.
+  const refresh = useCallback(() => {
+    if (!user) return
+    void Promise.allSettled([
+      api.listFriendships('ACCEPTED'),
+      api.getAllBalances(),
+    ]).then(([friendsRes, balancesRes]) => {
+      if (friendsRes.status === 'fulfilled') {
+        setFriends(friendsRes.value.friendships)
+      }
+      if (balancesRes.status === 'fulfilled') {
+        setBalances(
+          new Map(balancesRes.value.balances.map((b) => [b.friendshipId, b])),
+        )
+      }
+    })
+  }, [user])
+  useAutoRefresh(refresh)
 
   useEffect(() => {
     if (!message) return
