@@ -12,20 +12,31 @@ type Props = {
     amountPaise: number
     paidById: string
     splitMode: SplitMode
+    otherSharePaise?: number
   }) => Promise<void>
   onCancel?: () => void
 }
 
-function fromExpense(expense: Expense, me: User): { mode: Mode; split: boolean } {
+function fromExpense(
+  expense: Expense,
+  me: User,
+): { mode: Mode; split: SplitMode; friendShare: string } {
+  const split = expense.splitMode
+  let friendShare = ''
+  if (split === 'CUSTOM' && expense.otherSharePaise !== null) {
+    // Stored value is the non-payer's share; the form asks for the
+    // friend's portion of the total (person-relative).
+    const friendPaise =
+      expense.paidBy.id === me.id
+        ? expense.otherSharePaise
+        : expense.amountPaise - expense.otherSharePaise
+    friendShare = (friendPaise / 100).toString()
+  }
   return {
     mode: expense.paidBy.id === me.id ? 'PAID_BY_YOU' : 'PAID_BY_FRIEND',
-    split: expense.splitMode === 'EQUAL',
+    split,
+    friendShare,
   }
-}
-
-function toApi(mode: Mode, split: boolean, me: User, friend: User) {
-  const paidById = mode === 'PAID_BY_YOU' ? me.id : friend.id
-  return { paidById, splitMode: (split ? 'EQUAL' : 'NONE') as SplitMode }
 }
 
 const modeOptions: { value: Mode; label: string }[] = [
@@ -33,16 +44,23 @@ const modeOptions: { value: Mode; label: string }[] = [
   { value: 'PAID_BY_FRIEND', label: 'Paid by friend' },
 ]
 
+const splitOptions: { value: SplitMode; label: string }[] = [
+  { value: 'NONE', label: 'Not split' },
+  { value: 'EQUAL', label: 'Equal' },
+  { value: 'CUSTOM', label: 'Custom' },
+]
+
 export function ExpenseForm({ me, friend, expense, onSubmit, onCancel }: Props) {
   const initial = expense
     ? fromExpense(expense, me)
-    : { mode: 'PAID_BY_YOU' as Mode, split: false }
+    : { mode: 'PAID_BY_YOU' as Mode, split: 'NONE' as SplitMode, friendShare: '' }
   const [title, setTitle] = useState(expense?.title ?? '')
   const [amount, setAmount] = useState(
     expense ? (expense.amountPaise / 100).toString() : '',
   )
   const [mode, setMode] = useState<Mode>(initial.mode)
-  const [split, setSplit] = useState(initial.split)
+  const [split, setSplit] = useState<SplitMode>(initial.split)
+  const [friendShare, setFriendShare] = useState(initial.friendShare)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -55,18 +73,36 @@ export function ExpenseForm({ me, friend, expense, onSubmit, onCancel }: Props) 
       return
     }
 
+    let otherSharePaise: number | undefined
+    if (split === 'CUSTOM') {
+      const share = parseRupeesToPaise(friendShare, true)
+      if (share === null) {
+        setError("Enter the friend's share as an amount (0 or more)")
+        return
+      }
+      if (share > amountPaise) {
+        setError("Friend's share cannot exceed the total amount")
+        return
+      }
+      otherSharePaise =
+        mode === 'PAID_BY_YOU' ? share : amountPaise - share
+    }
+
     setBusy(true)
     try {
       await onSubmit({
         title: title.trim(),
         amountPaise,
-        ...toApi(mode, split, me, friend),
+        paidById: mode === 'PAID_BY_YOU' ? me.id : friend.id,
+        splitMode: split,
+        ...(otherSharePaise !== undefined ? { otherSharePaise } : {}),
       })
       if (!expense) {
         setTitle('')
         setAmount('')
         setMode('PAID_BY_YOU')
-        setSplit(false)
+        setSplit('NONE')
+        setFriendShare('')
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save expense')
@@ -131,33 +167,65 @@ export function ExpenseForm({ me, friend, expense, onSubmit, onCancel }: Props) 
           </div>
         </div>
 
-        <label
-          htmlFor="expense-split"
-          className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2.5"
-        >
-          <span className="text-sm font-semibold text-neutral-700">
-            Split equally
-          </span>
-          <input
-            id="expense-split"
-            type="checkbox"
-            checked={split}
-            onChange={(e) => setSplit(e.target.checked)}
-            className="peer sr-only"
-          />
-          <span
-            aria-hidden="true"
-            className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-              split ? 'bg-indigo-600' : 'bg-neutral-300'
-            }`}
-          >
-            <span
-              className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${
-                split ? 'translate-x-5' : 'translate-x-0'
-              }`}
-            />
-          </span>
-        </label>
+        <fieldset>
+          <legend className="text-xs font-normal text-neutral-600">Split</legend>
+          <div className="mt-1.5 flex flex-wrap gap-2">
+            {splitOptions.map((opt) => (
+              <label
+                key={opt.value}
+                className={`cursor-pointer rounded-full px-3 py-1.5 text-sm font-semibold transition ${
+                  split === opt.value
+                    ? 'bg-indigo-600 text-white'
+                    : 'border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-600'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="splitMode"
+                  value={opt.value}
+                  checked={split === opt.value}
+                  onChange={() => setSplit(opt.value)}
+                  className="sr-only"
+                />
+                {opt.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        {split === 'CUSTOM' && (
+          <div>
+            <label
+              htmlFor="expense-friend-share"
+              className="block text-xs font-normal text-neutral-600"
+            >
+              Friend&rsquo;s share
+            </label>
+            <div className="relative mt-1">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-neutral-500"
+              >
+                ₹
+              </span>
+              <input
+                id="expense-friend-share"
+                name="friendShare"
+                type="text"
+                inputMode="decimal"
+                required
+                autoComplete="off"
+                placeholder="0"
+                value={friendShare}
+                onChange={(e) => setFriendShare(e.target.value)}
+                className="w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-7 pr-3 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 tabular-nums"
+              />
+            </div>
+            <p className="mt-1 text-xs text-neutral-500">
+              The rest is yours. Friend owes you their share if you paid.
+            </p>
+          </div>
+        )}
 
         <fieldset>
           <legend className="text-xs font-normal text-neutral-600">

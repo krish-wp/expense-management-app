@@ -134,6 +134,76 @@ try {
   });
   assert.equal(tooLarge.status, 400);
 
+  // --- Custom (unequal) split ---
+  // Alice paid ₹100, Bob's share ₹30 → Bob owes 3_000 on top of the
+  // 3_000 already outstanding (EQUAL + settlement above) → net 6_000.
+  const customExpense = await api("/expenses", {
+    method: "POST",
+    token: alice.token,
+    body: {
+      friendshipId: friendship.id,
+      title: "Cab",
+      amountPaise: 10_000,
+      paidById: alice.user.id,
+      splitMode: "CUSTOM",
+      otherSharePaise: 3_000,
+    },
+  });
+  assert.equal(customExpense.expense.otherSharePaise, 3_000);
+
+  const afterCustom = await api(`/balances/${friendship.id}`, { token: alice.token });
+  assert.equal(afterCustom.netPaise, 6_000);
+
+  // CUSTOM without a share is rejected; a share above the total too.
+  const customNoShare = await fetch(`${baseUrl}/expenses`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${alice.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      friendshipId: friendship.id,
+      title: "No share",
+      amountPaise: 1_000,
+      paidById: alice.user.id,
+      splitMode: "CUSTOM",
+    }),
+  });
+  assert.equal(customNoShare.status, 400);
+
+  const customTooLarge = await fetch(`${baseUrl}/expenses`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${alice.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      friendshipId: friendship.id,
+      title: "Share too large",
+      amountPaise: 1_000,
+      paidById: alice.user.id,
+      splitMode: "CUSTOM",
+      otherSharePaise: 2_000,
+    }),
+  });
+  assert.equal(customTooLarge.status, 400);
+
+  // Updating to EQUAL must clear the stored custom share.
+  await api(`/expenses/${customExpense.expense.id}`, {
+    method: "PATCH",
+    token: alice.token,
+    body: { splitMode: "EQUAL" },
+  });
+  const customAfterUpdate = await api(
+    `/expenses/${customExpense.expense.id}`,
+    { token: alice.token },
+  );
+  assert.equal(customAfterUpdate.expense.splitMode, "EQUAL");
+  assert.equal(customAfterUpdate.expense.otherSharePaise, null);
+  // EQUAL on ₹100 gives the friend 5_000 (vs 3_000 custom) → net 8_000.
+  const afterEqualUpdate = await api(`/balances/${friendship.id}`, { token: alice.token });
+  assert.equal(afterEqualUpdate.netPaise, 8_000);
+
   // --- Invite accept: canonical pair (no duplicate friendship) ---
   // Signups are cuid-ordered, so dave.id > carol.id. Dave invites, Carol
   // accepts: the row must be stored sorted, otherwise Carol's reverse

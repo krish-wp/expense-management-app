@@ -13,13 +13,15 @@ import {
 } from "./service.js";
 
 const amountSchema = z.number().int().positive().max(MAX_AMOUNT_PAISE);
-const splitModeSchema = z.enum(["NONE", "EQUAL"]);
+const otherShareSchema = z.number().int().min(0).max(MAX_AMOUNT_PAISE);
+const splitModeSchema = z.enum(["NONE", "EQUAL", "CUSTOM"]);
 const createSchema = z.object({
   friendshipId: z.string().min(1),
   title: z.string().trim().min(1).max(200),
   amountPaise: amountSchema,
   paidById: z.string().min(1),
   splitMode: splitModeSchema,
+  otherSharePaise: otherShareSchema.optional(),
 });
 const updateSchema = z
   .object({
@@ -27,6 +29,7 @@ const updateSchema = z
     amountPaise: amountSchema.optional(),
     paidById: z.string().min(1).optional(),
     splitMode: splitModeSchema.optional(),
+    otherSharePaise: otherShareSchema.optional(),
   })
   .refine((v) => Object.keys(v).length > 0, { message: "No fields to update" });
 
@@ -72,7 +75,7 @@ export async function createHandler(req: Request, res: Response) {
 export async function updateHandler(req: Request, res: Response) {
   const parsed = updateSchema.safeParse(req.body);
   if (!parsed.success) {
-    badRequest(res, "Provide title, amountPaise, paidById, or splitMode to update");
+    badRequest(res, "Provide title, amountPaise, paidById, splitMode, or otherSharePaise to update");
     return;
   }
 

@@ -16,6 +16,7 @@ enum FriendshipStatus {
 enum SplitMode {
   NONE
   EQUAL
+  CUSTOM
 }
 
 enum NotificationType {
@@ -93,6 +94,8 @@ model Expense {
   paidById     String
   addedById    String
   splitMode    SplitMode @default(EQUAL)
+  /// CUSTOM only: the non-payer's share in paise (payer absorbs the rest).
+  otherSharePaise Int?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 

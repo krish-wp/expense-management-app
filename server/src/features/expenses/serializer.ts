@@ -1,6 +1,6 @@
 export type ExpenseUser = { id: string; email: string; name: string };
 
-export type SplitMode = "NONE" | "EQUAL";
+export type SplitMode = "NONE" | "EQUAL" | "CUSTOM";
 
 export type ExpenseRecord = {
   id: string;
@@ -10,6 +10,7 @@ export type ExpenseRecord = {
   paidById: string;
   addedById: string;
   splitMode: SplitMode;
+  otherSharePaise: number | null;
   createdAt: Date;
   updatedAt: Date;
   paidBy: ExpenseUser;
@@ -24,6 +25,8 @@ export type SerializedExpense = {
   paidBy: ExpenseUser;
   addedBy: ExpenseUser;
   splitMode: SplitMode;
+  /** CUSTOM only: the non-payer's share in paise. */
+  otherSharePaise: number | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -37,6 +40,7 @@ export function serializeExpense(e: ExpenseRecord): SerializedExpense {
     paidBy: e.paidBy,
     addedBy: e.addedBy,
     splitMode: e.splitMode,
+    otherSharePaise: e.otherSharePaise,
     createdAt: e.createdAt.toISOString(),
     updatedAt: e.updatedAt.toISOString(),
   };

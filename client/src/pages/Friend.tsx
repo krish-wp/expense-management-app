@@ -122,6 +122,7 @@ export function Friend() {
     amountPaise: number
     paidById: string
     splitMode: SplitMode
+    otherSharePaise?: number
   }) {
     const optimisticExpense: Expense = {
       id: `temp-${Date.now()}`,
@@ -131,6 +132,7 @@ export function Friend() {
       paidBy: input.paidById === me.id ? me : friendship?.friend ?? me,
       addedBy: me,
       splitMode: input.splitMode,
+      otherSharePaise: input.otherSharePaise ?? null,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     }

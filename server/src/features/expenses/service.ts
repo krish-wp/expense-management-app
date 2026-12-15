@@ -1,5 +1,6 @@
 import { prisma } from "../../shared/prisma.js";
 import { loadAcceptedFriendship } from "../../shared/friendshipAccess.js";
+import { isValidCustomSplit } from "../../shared/money.js";
 import { createNotification } from "../notifications/service.js";
 import { serializeExpense, type SerializedExpense } from "./serializer.js";
 
@@ -58,7 +59,8 @@ export async function createExpense(
     title: string;
     amountPaise: number;
     paidById: string;
-    splitMode: "NONE" | "EQUAL";
+    splitMode: "NONE" | "EQUAL" | "CUSTOM";
+    otherSharePaise?: number;
   },
 ): Promise<ExpenseResult | ServiceError> {
   const friendship = await loadAcceptedFriendship(input.friendshipId, me);
@@ -69,6 +71,18 @@ export async function createExpense(
     return { status: 400, error: "paidById must be a friendship participant" };
   }
 
+  if (input.splitMode === "CUSTOM") {
+    if (input.otherSharePaise === undefined) {
+      return { status: 400, error: "otherSharePaise is required for a custom split" };
+    }
+    if (!isValidCustomSplit(input.amountPaise, input.otherSharePaise)) {
+      return {
+        status: 400,
+        error: "otherSharePaise must be a whole paise amount between 0 and the expense total",
+      };
+    }
+  }
+
   const expense = await prisma.expense.create({
     data: {
       friendshipId: friendship.id,
@@ -77,6 +91,7 @@ export async function createExpense(
       paidById: input.paidById,
       addedById: me,
       splitMode: input.splitMode,
+      otherSharePaise: input.splitMode === "CUSTOM" ? input.otherSharePaise : null,
     },
     include: expenseInclude,
   });
@@ -102,7 +117,8 @@ export async function updateExpense(
     title?: string;
     amountPaise?: number;
     paidById?: string;
-    splitMode?: "NONE" | "EQUAL";
+    splitMode?: "NONE" | "EQUAL" | "CUSTOM";
+    otherSharePaise?: number;
   },
 ): Promise<ExpenseResult | ServiceError> {
   const existing = await prisma.expense.findUnique({
@@ -125,6 +141,25 @@ export async function updateExpense(
     }
   }
 
+  // Effective post-update values — a custom split must stay valid after
+  // the amount and/or split mode change.
+  const splitMode = input.splitMode ?? existing.splitMode;
+  const amountPaise = input.amountPaise ?? existing.amountPaise;
+  const otherSharePaise =
+    input.otherSharePaise ?? existing.otherSharePaise;
+
+  if (splitMode === "CUSTOM") {
+    if (otherSharePaise === undefined || otherSharePaise === null) {
+      return { status: 400, error: "otherSharePaise is required for a custom split" };
+    }
+    if (!isValidCustomSplit(amountPaise, otherSharePaise)) {
+      return {
+        status: 400,
+        error: "otherSharePaise must be a whole paise amount between 0 and the expense total",
+      };
+    }
+  }
+
   const expense = await prisma.expense.update({
     where: { id: expenseId },
     data: {
@@ -132,6 +167,7 @@ export async function updateExpense(
       ...(input.amountPaise !== undefined ? { amountPaise: input.amountPaise } : {}),
       ...(input.paidById !== undefined ? { paidById: input.paidById } : {}),
       ...(input.splitMode !== undefined ? { splitMode: input.splitMode } : {}),
+      otherSharePaise: splitMode === "CUSTOM" ? otherSharePaise : null,
     },
     include: expenseInclude,
   });

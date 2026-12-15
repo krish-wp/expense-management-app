@@ -27,7 +27,9 @@ function shareFor(expense: Expense, me: User) {
   const amount =
     expense.splitMode === 'NONE'
       ? expense.amountPaise
-      : Math.floor(expense.amountPaise / 2)
+      : expense.splitMode === 'CUSTOM'
+        ? (expense.otherSharePaise ?? 0)
+        : Math.floor(expense.amountPaise / 2)
   if (iPaid) {
     return { label: 'You get', amountPaise: amount, color: 'text-green-700' }
   }
@@ -140,6 +142,7 @@ export function ExpenseDetail() {
     amountPaise: number
     paidById: string
     splitMode: SplitMode
+    otherSharePaise?: number
   }) {
     setBusy(true)
     try {
@@ -226,7 +229,11 @@ export function ExpenseDetail() {
               </dd>
               <dt className="text-neutral-500">Split</dt>
               <dd className="text-right font-semibold">
-                {expense.splitMode === 'NONE' ? 'No split' : 'Split equally'}
+                {expense.splitMode === 'NONE'
+                  ? 'No split'
+                  : expense.splitMode === 'CUSTOM'
+                    ? 'Custom split'
+                    : 'Split equally'}
               </dd>
               <dt className="text-neutral-500">Date</dt>
               <dd className="text-right font-bold tabular-nums">

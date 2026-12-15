@@ -56,7 +56,7 @@ export type Friendship = {
   updatedAt: string
 }
 
-export type SplitMode = 'NONE' | 'EQUAL'
+export type SplitMode = 'NONE' | 'EQUAL' | 'CUSTOM'
 
 export type Expense = {
   id: string
@@ -66,6 +66,8 @@ export type Expense = {
   paidBy: User
   addedBy: User
   splitMode: SplitMode
+  /** CUSTOM only: the non-payer's share in paise. */
+  otherSharePaise: number | null
   createdAt: string
   updatedAt: string
 }
@@ -215,6 +217,7 @@ export const api = {
     amountPaise: number
     paidById: string
     splitMode: SplitMode
+    otherSharePaise?: number
   }) =>
     request<{ expense: Expense }>('/expenses', {
       method: 'POST',
@@ -227,6 +230,7 @@ export const api = {
       amountPaise?: number
       paidById?: string
       splitMode?: SplitMode
+      otherSharePaise?: number
     },
   ) =>
     request<{ expense: Expense }>(`/expenses/${id}`, {
@@ -306,8 +310,8 @@ export const api = {
     ),
 }
 
-/** Parse a rupee string like "123.45" into integer paise without float math. Returns null on invalid input. */
-export function parseRupeesToPaise(value: string): number | null {
+/** Parse a rupee string like "123.45" into integer paise without float math. Returns null on invalid input. Pass allowZero for split shares, where ₹0 is valid. */
+export function parseRupeesToPaise(value: string, allowZero = false): number | null {
   const trimmed = value.trim()
   if (!trimmed) return null
   const parts = trimmed.split('.')
@@ -319,7 +323,8 @@ export function parseRupeesToPaise(value: string): number | null {
   const rupeesNum = parseInt(rupees, 10)
   const paiseNum = paise ? parseInt(paise.padEnd(2, '0'), 10) : 0
   const total = rupeesNum * 100 + paiseNum
-  if (!Number.isSafeInteger(total) || total <= 0 || total > MAX_AMOUNT_PAISE) return null
+  if (!Number.isSafeInteger(total) || total > MAX_AMOUNT_PAISE) return null
+  if (total === 0 && !allowZero) return null
   return total
 }
 

@@ -15,6 +15,9 @@ function splitLabel(e: Expense, me: User, friend: User): string {
   if (e.splitMode === 'NONE') {
     return `no split · paid by ${payer}`
   }
+  if (e.splitMode === 'CUSTOM') {
+    return `custom split · paid by ${payer}`
+  }
   return `split equally · paid by ${payer}`
 }
 
@@ -24,7 +27,9 @@ function contribution(e: Expense, me: User) {
   const amount =
     e.splitMode === 'NONE'
       ? e.amountPaise
-      : Math.floor(e.amountPaise / 2)
+      : e.splitMode === 'CUSTOM'
+        ? (e.otherSharePaise ?? 0)
+        : Math.floor(e.amountPaise / 2)
 
   return {
     label: iPaid ? 'You get' : 'You pay',

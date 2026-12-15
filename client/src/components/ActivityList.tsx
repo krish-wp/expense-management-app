@@ -32,7 +32,11 @@ export function ActivityList({ activity, me, friend }: Props) {
           const e = item.expense
           const payer = e.paidBy.id === me.id ? 'you' : friend.name
           const splitNote =
-            e.splitMode === 'NONE' ? 'no split' : 'split equally'
+            e.splitMode === 'NONE'
+              ? 'no split'
+              : e.splitMode === 'CUSTOM'
+                ? 'custom split'
+                : 'split equally'
           return (
             <li key={`e-${e.id}`} className="px-4 py-3 text-sm">
               <p>

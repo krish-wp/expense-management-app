@@ -1,6 +1,6 @@
 import { prisma } from "../../shared/prisma.js";
 import { loadAcceptedFriendship } from "../../shared/friendshipAccess.js";
-import { splitEqual } from "../../shared/money.js";
+import { splitCustom, splitEqual } from "../../shared/money.js";
 
 export type ServiceError = { status: 404; error: string };
 
@@ -15,7 +15,8 @@ export type FriendshipBalance = {
 type ExpenseRow = {
   amountPaise: number;
   paidById: string;
-  splitMode: "NONE" | "EQUAL";
+  splitMode: "NONE" | "EQUAL" | "CUSTOM";
+  otherSharePaise: number | null;
 };
 type SettlementRow = { amountPaise: number; fromUserId: string; toUserId: string };
 
@@ -23,6 +24,7 @@ type SettlementRow = { amountPaise: number; fromUserId: string; toUserId: string
  * net > 0 → friend owes you.
  * NONE: non-payer owes the full amount to the payer.
  * EQUAL: each owes their share (remainder to payer).
+ * CUSTOM: non-payer owes exactly otherSharePaise (validated non-null at write).
  * Settlement from→to: from reduces what from owes.
  */
 export function computeNet(
@@ -39,7 +41,11 @@ export function computeNet(
       if (e.paidById === me) net += e.amountPaise;
       else if (e.paidById === otherId) net -= e.amountPaise;
     } else {
-      const { otherShare } = splitEqual(e.amountPaise);
+      const { otherShare } =
+        e.splitMode === "CUSTOM"
+          ? // Writes validate otherSharePaise is non-null for CUSTOM.
+            splitCustom(e.amountPaise, e.otherSharePaise ?? 0)
+          : splitEqual(e.amountPaise);
       // I paid → friend owes me their share; friend paid → I owe my share
       if (e.paidById === me) net += otherShare;
       else if (e.paidById === otherId) net -= otherShare;
@@ -60,7 +66,7 @@ async function loadLedger(friendshipId: string) {
   const [expenses, settlements] = await Promise.all([
     prisma.expense.findMany({
       where: { friendshipId },
-      select: { amountPaise: true, paidById: true, splitMode: true },
+      select: { amountPaise: true, paidById: true, splitMode: true, otherSharePaise: true },
     }),
     prisma.settlement.findMany({
       where: { friendshipId },
@@ -106,7 +112,7 @@ export async function getAllBalances(
   const [expenses, settlements] = await Promise.all([
     prisma.expense.findMany({
       where: { friendshipId: { in: ids } },
-      select: { friendshipId: true, amountPaise: true, paidById: true, splitMode: true },
+      select: { friendshipId: true, amountPaise: true, paidById: true, splitMode: true, otherSharePaise: true },
     }),
     prisma.settlement.findMany({
       where: { friendshipId: { in: ids } },
