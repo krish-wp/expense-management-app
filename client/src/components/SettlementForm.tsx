@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { CircleAlert } from 'lucide-react'
 import { type User, formatPaise, parseRupeesToPaise } from '../api'
 
 type Props = {
@@ -103,18 +104,29 @@ export function SettlementForm({ me, friend, netPaise, onSubmit, onCancel }: Pro
             >
               ₹
             </span>
-            <input
-              id="settlement-amount"
-              name="amount"
-              type="text"
-              inputMode="decimal"
-              required
-              autoComplete="off"
-              placeholder="0"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-7 pr-3 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 tabular-nums"
-            />
+              <input
+                id="settlement-amount"
+                name="amount"
+                type="text"
+                inputMode="decimal"
+                required
+                autoComplete="off"
+                placeholder="0"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className={`w-full rounded-lg border bg-white py-2.5 pl-7 pr-3 text-sm placeholder:text-neutral-400 ${
+                  error
+                    ? 'border-red-500 focus:ring-red-500 focus:ring-1'
+                    : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+                } tabular-nums`}
+              />
+              {error && (
+                <CircleAlert
+                  size={14}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                  aria-hidden="true"
+                />
+              )}
           </div>
         </div>
       </div>

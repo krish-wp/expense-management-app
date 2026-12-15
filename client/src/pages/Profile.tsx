@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { ArrowLeft, Eye, EyeOff } from 'lucide-react'
+import { ArrowLeft, CircleAlert, Eye, EyeOff } from 'lucide-react'
 import { api, type User } from '../api'
 import { useAuth } from '../auth'
 import { Avatar } from '../components/Avatar'
@@ -136,16 +136,29 @@ export function Profile() {
               >
                 Name
               </label>
-              <input
-                id="profile-name"
-                type="text"
-                required
-                maxLength={80}
-                autoComplete="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
-              />
+              <div className="relative mt-1">
+                <input
+                  id="profile-name"
+                  type="text"
+                  required
+                  maxLength={80}
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
+                    detailsError
+                      ? 'border-red-500 focus:ring-red-500 focus:ring-1'
+                      : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+                  }`}
+                />
+                {detailsError && (
+                  <CircleAlert
+                    size={14}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
             </div>
             <div>
               <label
@@ -154,17 +167,30 @@ export function Profile() {
               >
                 Mobile number
               </label>
-              <input
-                id="profile-phone"
-                type="tel"
-                inputMode="tel"
-                required
-                autoComplete="tel"
-                placeholder="10-digit mobile number…"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 tabular-nums"
-              />
+              <div className="relative mt-1">
+                <input
+                  id="profile-phone"
+                  type="tel"
+                  inputMode="tel"
+                  required
+                  autoComplete="tel"
+                  placeholder="10-digit mobile number…"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
+                    detailsError
+                      ? 'border-red-500 focus:ring-red-500 focus:ring-1'
+                      : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+                  } tabular-nums`}
+                />
+                {detailsError && (
+                  <CircleAlert
+                    size={14}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
               <p className="mt-1 text-xs text-neutral-500">
                 One account per mobile number.
               </p>
@@ -223,16 +249,29 @@ export function Profile() {
               >
                 Current password
               </label>
-              <input
-                id="profile-current-password"
-                name="currentPassword"
-                type="password"
-                required
-                autoComplete="current-password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
-              />
+              <div className="relative mt-1">
+                <input
+                  id="profile-current-password"
+                  name="currentPassword"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
+                    pwError
+                      ? 'border-red-500 focus:ring-red-500 focus:ring-1'
+                      : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+                  }`}
+                />
+                {pwError && (
+                  <CircleAlert
+                    size={14}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
             </div>
             <div>
               <label
@@ -251,8 +290,19 @@ export function Profile() {
                   autoComplete="new-password"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 pr-11 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+                  className={`w-full rounded-lg border bg-white px-3 py-2.5 pr-11 text-sm placeholder:text-neutral-400 ${
+                    pwError
+                      ? 'border-red-500 focus:ring-red-500 focus:ring-1'
+                      : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+                  }`}
                 />
+                {pwError && (
+                  <CircleAlert
+                    size={14}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                    aria-hidden="true"
+                  />
+                )}
                 <button
                   type="button"
                   onClick={() => setShowNew((v) => !v)}
@@ -275,17 +325,30 @@ export function Profile() {
               >
                 Confirm new password
               </label>
-              <input
-                id="profile-confirm-password"
-                name="confirmPassword"
-                type="password"
-                required
-                minLength={8}
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
-              />
+              <div className="relative mt-1">
+                <input
+                  id="profile-confirm-password"
+                  name="confirmPassword"
+                  type="password"
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
+                    pwError
+                      ? 'border-red-500 focus:ring-red-500 focus:ring-1'
+                      : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+                  }`}
+                />
+                {pwError && (
+                  <CircleAlert
+                    size={14}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
             </div>
           </div>
           {pwError && <p className="mt-2 text-sm text-red-700">{pwError}</p>}

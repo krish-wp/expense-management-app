@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { CircleAlert } from 'lucide-react'
 import { type Expense, type SplitMode, type User, parseRupeesToPaise } from '../api'
 
 type Mode = 'PAID_BY_YOU' | 'PAID_BY_FRIEND'
@@ -125,18 +126,31 @@ export function ExpenseForm({ me, friend, expense, onSubmit, onCancel }: Props) 
           >
             Title
           </label>
-          <input
-            id="expense-title"
-            name="title"
-            type="text"
-            required
-            maxLength={200}
-            autoComplete="off"
-            placeholder="e.g. Dinner…"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
-          />
+          <div className="relative mt-1">
+            <input
+              id="expense-title"
+              name="title"
+              type="text"
+              required
+              maxLength={200}
+              autoComplete="off"
+              placeholder="e.g. Dinner…"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
+                error
+                  ? 'border-red-500 focus:ring-red-500 focus:ring-1'
+                  : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+              }`}
+            />
+            {error && (
+              <CircleAlert
+                size={14}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                aria-hidden="true"
+              />
+            )}
+          </div>
         </div>
         <div>
           <label
@@ -152,18 +166,29 @@ export function ExpenseForm({ me, friend, expense, onSubmit, onCancel }: Props) 
             >
               ₹
             </span>
-            <input
-              id="expense-amount"
-              name="amount"
-              type="text"
-              inputMode="decimal"
-              required
-              autoComplete="off"
-              placeholder="0"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              className="w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-7 pr-3 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 tabular-nums"
-            />
+              <input
+                id="expense-amount"
+                name="amount"
+                type="text"
+                inputMode="decimal"
+                required
+                autoComplete="off"
+                placeholder="0"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className={`w-full rounded-lg border bg-white py-2.5 pl-7 pr-3 text-sm placeholder:text-neutral-400 ${
+                  error
+                    ? 'border-red-500 focus:ring-red-500 focus:ring-1'
+                    : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+                } tabular-nums`}
+              />
+              {error && (
+                <CircleAlert
+                  size={14}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                  aria-hidden="true"
+                />
+              )}
           </div>
         </div>
 
@@ -218,8 +243,19 @@ export function ExpenseForm({ me, friend, expense, onSubmit, onCancel }: Props) 
                 placeholder="0"
                 value={friendShare}
                 onChange={(e) => setFriendShare(e.target.value)}
-                className="w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-7 pr-3 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 tabular-nums"
+                className={`w-full rounded-lg border bg-white py-2.5 pl-7 pr-3 text-sm placeholder:text-neutral-400 ${
+                  error
+                    ? 'border-red-500 focus:ring-red-500 focus:ring-1'
+                    : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+                } tabular-nums`}
               />
+              {error && (
+                <CircleAlert
+                  size={14}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                  aria-hidden="true"
+                />
+              )}
             </div>
             <p className="mt-1 text-xs text-neutral-500">
               The rest is yours. Friend owes you their share if you paid.

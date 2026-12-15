@@ -11,6 +11,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  CircleAlert,
   Link2,
   UserPlus,
   Users,
@@ -247,18 +248,31 @@ export function Home() {
           <label htmlFor="friend-email" className="sr-only">
             Friend&apos;s email
           </label>
-          <input
-            id="friend-email"
-            name="friend-email"
-            autoComplete="off"
-            spellCheck={false}
-            type="email"
-            required
-            placeholder="Friend's email…"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="min-w-0 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
-          />
+          <div className="relative min-w-0 flex-1">
+            <input
+              id="friend-email"
+              name="friend-email"
+              autoComplete="off"
+              spellCheck={false}
+              type="email"
+              required
+              placeholder="Friend's email…"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={`rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
+                error
+                  ? 'border-red-500 focus:ring-red-500 focus:ring-1'
+                  : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+              }`}
+            />
+            {error && (
+              <CircleAlert
+                size={14}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                aria-hidden="true"
+              />
+            )}
+          </div>
           <button
             type="submit"
             disabled={busy}
