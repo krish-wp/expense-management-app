@@ -3,12 +3,23 @@ import { z } from "zod";
 import { badRequest } from "../../shared/errors.js";
 import { userId } from "../../shared/http.js";
 import { MAX_AMOUNT_PAISE } from "../../shared/money.js";
-import { createSettlement, isServiceError, listSettlements, settleFull } from "./service.js";
+import {
+  createSettlement,
+  deleteSettlement,
+  editSettlement,
+  isServiceError,
+  listSettlements,
+  settleFull,
+} from "./service.js";
 
 const createSchema = z.object({
   friendshipId: z.string().min(1),
   fromUserId: z.string().min(1),
   toUserId: z.string().min(1),
+  amountPaise: z.number().int().positive().max(MAX_AMOUNT_PAISE),
+});
+
+const editSchema = z.object({
   amountPaise: z.number().int().positive().max(MAX_AMOUNT_PAISE),
 });
 
@@ -55,4 +66,44 @@ export async function settleFullHandler(req: Request, res: Response) {
     return;
   }
   res.json({ ok: true, netPaise: result.netPaise });
+}
+
+export async function editHandler(req: Request, res: Response) {
+  const settlementId = typeof req.params.id === "string" ? req.params.id : "";
+  if (!settlementId) {
+    badRequest(res, "Settlement id required");
+    return;
+  }
+
+  const parsed = editSchema.safeParse(req.body);
+  if (!parsed.success) {
+    badRequest(res, "amountPaise (>0) required");
+    return;
+  }
+
+  const result = await editSettlement(
+    userId(req),
+    settlementId,
+    parsed.data.amountPaise,
+  );
+  if (isServiceError(result)) {
+    res.status(result.status).json({ error: result.error });
+    return;
+  }
+  res.json({ settlement: result.settlement });
+}
+
+export async function deleteHandler(req: Request, res: Response) {
+  const settlementId = typeof req.params.id === "string" ? req.params.id : "";
+  if (!settlementId) {
+    badRequest(res, "Settlement id required");
+    return;
+  }
+
+  const result = await deleteSettlement(userId(req), settlementId);
+  if (isServiceError(result)) {
+    res.status(result.status).json({ error: result.error });
+    return;
+  }
+  res.json({ ok: true });
 }

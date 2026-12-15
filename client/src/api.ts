@@ -264,6 +264,15 @@ export const api = {
       `/settlements/${encodeURIComponent(friendshipId)}/settle-full`,
       { method: 'POST' },
     ),
+  editSettlement: (id: string, amountPaise: number) =>
+    request<{ settlement: Settlement }>(`/settlements/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ amountPaise }),
+    }),
+  deleteSettlement: (id: string) =>
+    request<{ ok: boolean }>(`/settlements/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
 
   getBalance: (friendshipId: string) =>
     request<Balance>(`/balances/${encodeURIComponent(friendshipId)}`),

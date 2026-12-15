@@ -10,9 +10,11 @@ const settlementInclude = {
   addedBy: { select: { id: true, email: true, name: true } },
 } as const;
 
-export type ServiceError = { status: 400 | 404; error: string };
+export type ServiceError = { status: 400 | 403 | 404; error: string };
 export type SettlementResult = { status: 201; settlement: SerializedSettlement };
 export type ListResult = { status: 200; settlements: SerializedSettlement[] };
+export type EditResult = { status: 200; settlement: SerializedSettlement };
+export type DeleteResult = { status: 200 };
 
 export function isServiceError(
   r: { status: number } | ServiceError,
@@ -113,4 +115,45 @@ export async function createSettlement(
   }
 
   return { status: 201, settlement: serializeSettlement(settlement) };
+}
+
+export async function editSettlement(
+  me: string,
+  settlementId: string,
+  amountPaise: number,
+): Promise<EditResult | ServiceError> {
+  const settlement = await prisma.settlement.findUnique({
+    where: { id: settlementId },
+    select: { id: true, friendshipId: true },
+  });
+  if (!settlement) return { status: 404, error: "Settlement not found" };
+
+  const friendship = await loadAcceptedFriendship(settlement.friendshipId, me);
+  if (!friendship) return { status: 403, error: "Forbidden" };
+
+  const updated = await prisma.settlement.update({
+    where: { id: settlementId },
+    data: { amountPaise },
+    include: settlementInclude,
+  });
+
+  return { status: 200, settlement: serializeSettlement(updated) };
+}
+
+export async function deleteSettlement(
+  me: string,
+  settlementId: string,
+): Promise<DeleteResult | ServiceError> {
+  const settlement = await prisma.settlement.findUnique({
+    where: { id: settlementId },
+    select: { id: true, friendshipId: true },
+  });
+  if (!settlement) return { status: 404, error: "Settlement not found" };
+
+  const friendship = await loadAcceptedFriendship(settlement.friendshipId, me);
+  if (!friendship) return { status: 403, error: "Forbidden" };
+
+  await prisma.settlement.delete({ where: { id: settlementId } });
+
+  return { status: 200 };
 }

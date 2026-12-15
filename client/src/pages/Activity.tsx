@@ -200,7 +200,14 @@ export function Activity() {
               />
             </div>
           ) : (
-            <ActivityList activity={activity} me={user} friend={friend} />
+            <ActivityList
+              activity={activity}
+              me={user}
+              friend={friend}
+              onSettleChange={() => {
+                void loadActivity()
+              }}
+            />
           )}
         </div>
       </section>
