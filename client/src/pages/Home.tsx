@@ -168,7 +168,7 @@ export function Home() {
           </span>
         ),
         label: 'Settled',
-        labelClass: 'text-xs text-neutral-500',
+        labelClass: 'text-xs text-neutral-500 whitespace-nowrap',
       }
     }
     if (b.netPaise > 0) {
@@ -178,8 +178,8 @@ export function Home() {
             +{formatPaise(b.netPaise)}
           </span>
         ),
-        label: 'Friend owes you',
-        labelClass: 'text-xs text-green-700',
+        label: 'Owes you',
+        labelClass: 'text-xs text-green-700 whitespace-nowrap',
       }
     }
     return {
@@ -188,8 +188,8 @@ export function Home() {
           −{formatPaise(-b.netPaise)}
         </span>
       ),
-      label: 'You owe friend',
-      labelClass: 'text-xs text-red-700',
+      label: 'You owe',
+      labelClass: 'text-xs text-red-700 whitespace-nowrap',
     }
   }
 
