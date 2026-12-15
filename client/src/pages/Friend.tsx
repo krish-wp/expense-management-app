@@ -35,6 +35,7 @@ export function Friend() {
   const [expensesLoading, setExpensesLoading] = useState(true)
   const [confirmingRemove, setConfirmingRemove] = useState(false)
   const [removeBusy, setRemoveBusy] = useState(false)
+  const [settling, setSettling] = useState(false)
 
   // Drop stale data the moment the route id changes — never render the
   // previous friendship (or its errors) while the next one loads.
@@ -177,56 +178,22 @@ export function Friend() {
     }
   }
 
-  async function handleSettlement(input: {
-    fromUserId: string
-    toUserId: string
-    amountPaise: number
-  }) {
-    const prevBalance = balance
-    const prevNet = balance?.netPaise ?? 0
-
-    const fromMe = input.fromUserId === me.id
-    const adjustment = input.amountPaise
-    setBalance((b) => {
-      const currentNet = b?.netPaise ?? 0
-      const currentFriendshipId = b?.friendshipId ?? friendshipId
-      const netPaise = fromMe
-        ? currentNet + adjustment
-        : currentNet - adjustment
-      return {
-        friendshipId: currentFriendshipId,
-        netPaise,
-        youOwePaise: netPaise < 0 ? -netPaise : 0,
-        friendOwesPaise: netPaise > 0 ? netPaise : 0,
-      }
-    })
-
-    setError(null)
-
-    try {
-      await api.createSettlement({ friendshipId, ...input })
-      mutationStampRef.current = Date.now()
-      await loadBalance()
-    } catch (err) {
-      if (prevBalance) {
-        setBalance({ ...prevBalance, netPaise: prevNet })
-      }
-      setError(err instanceof Error ? err.message : 'Failed to record repayment')
-      showToast('error', err instanceof Error ? err.message : 'Failed to record repayment')
-      throw err
-    }
-  }
-
-  /** Directly settle the full outstanding balance in one tap — no form. */
+  /** Directly settle the full outstanding balance in one tap — no form. Clears all past transactions. */
   async function handleSettleFull() {
     if (!balance || !friend) return
-    const amountPaise = Math.abs(balance.netPaise)
-    const fromMe = balance.netPaise < 0
-    await handleSettlement({
-      fromUserId: fromMe ? me.id : friend.id,
-      toUserId: fromMe ? friend.id : me.id,
-      amountPaise,
-    })
+    setSettling(true)
+    setError(null)
+    try {
+      await api.settleFull(friendshipId)
+      mutationStampRef.current = Date.now()
+      await loadBalance()
+      await loadExpenses()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to settle up')
+      showToast('error', err instanceof Error ? err.message : 'Failed to settle up')
+    } finally {
+      setSettling(false)
+    }
   }
 
   async function handleRemove() {
@@ -275,7 +242,9 @@ export function Friend() {
             <BalanceCard
               balance={balance}
               loading={friendshipLoading || balanceLoading}
+              friendName={friend!.name}
               onSettleFull={handleSettleFull}
+              settling={settling}
             />
           </div>
 

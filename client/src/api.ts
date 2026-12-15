@@ -254,6 +254,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+  settleFull: (friendshipId: string) =>
+    request<{ ok: boolean; netPaise: number }>(
+      `/settlements/${encodeURIComponent(friendshipId)}/settle-full`,
+      { method: 'POST' },
+    ),
 
   getBalance: (friendshipId: string) =>
     request<Balance>(`/balances/${encodeURIComponent(friendshipId)}`),

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { formatPaise, type Balance } from '../api'
 import { useCountUp } from '../hooks/useCountUp'
 import { Skeleton } from './Skeleton'
@@ -6,14 +7,23 @@ import { ArrowDownLeft, ArrowUpRight, Check } from 'lucide-react'
 type Props = {
   balance: Balance | null
   loading?: boolean
-  onSettleFull: () => void
+  friendName: string
+  onSettleFull: (amountPaise: number) => void
+  settling: boolean
 }
 
-export function BalanceCard({ balance, loading, onSettleFull }: Props) {
+export function BalanceCard({
+  balance,
+  loading,
+  friendName,
+  onSettleFull,
+  settling,
+}: Props) {
   const net = balance?.netPaise ?? 0
   const getting = net > 0
   const settled = net === 0
   const amount = useCountUp(settled ? 0 : Math.abs(net))
+  const [confirming, setConfirming] = useState(false)
 
   if (loading) {
     return (
@@ -52,6 +62,52 @@ export function BalanceCard({ balance, loading, onSettleFull }: Props) {
 
   const Icon = getting ? ArrowDownLeft : ArrowUpRight
 
+  if (confirming) {
+    return (
+      <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-card">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className={`text-xs font-normal ${labelClass}`}>{label}</p>
+            <p className="mt-1 font-display text-4xl font-bold tracking-tight tabular-nums text-neutral-900 sm:text-5xl">
+              {settled ? '₹0' : formatPaise(amount)}
+            </p>
+          </div>
+          <span
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${chipClass}`}
+            aria-hidden="true"
+          >
+            {settled ? <Check size={20} /> : <Icon size={20} />}
+          </span>
+        </div>
+        <div className="mt-4 h-px bg-neutral-200" />
+        <p className="mt-3 text-sm text-neutral-500">
+          Settle <span className="font-bold tabular-nums">{formatPaise(Math.abs(net))}</span> with{' '}
+          <span className="font-bold">{friendName}</span>? All past expenses will be cleared.
+        </p>
+        <div className="mt-4 flex gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setConfirming(false)
+              onSettleFull(Math.abs(net))
+            }}
+            disabled={settling}
+            className="rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+          >
+            {settling ? 'Settling…' : 'Yes, settle'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setConfirming(false)}
+            className="rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] transition"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-card">
       <div className="flex items-start justify-between gap-3">
@@ -69,14 +125,14 @@ export function BalanceCard({ balance, loading, onSettleFull }: Props) {
         </span>
       </div>
       <div className="mt-4 h-px bg-neutral-200" />
-      {net < 0 && (
+      {!settled && (
         <button
           type="button"
-          onClick={onSettleFull}
-          disabled={settled}
+          onClick={() => setConfirming(true)}
+          disabled={settling}
           className="mt-4 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
         >
-          Settle up in full
+          {settling ? 'Settling…' : `Settle ₹${formatPaise(Math.abs(net))}`}
         </button>
       )}
     </div>

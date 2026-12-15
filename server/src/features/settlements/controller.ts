@@ -3,7 +3,7 @@ import { z } from "zod";
 import { badRequest } from "../../shared/errors.js";
 import { userId } from "../../shared/http.js";
 import { MAX_AMOUNT_PAISE } from "../../shared/money.js";
-import { createSettlement, isServiceError, listSettlements } from "./service.js";
+import { createSettlement, isServiceError, listSettlements, settleFull } from "./service.js";
 
 const createSchema = z.object({
   friendshipId: z.string().min(1),
@@ -40,4 +40,19 @@ export async function createHandler(req: Request, res: Response) {
     return;
   }
   res.status(201).json({ settlement: result.settlement });
+}
+
+export async function settleFullHandler(req: Request, res: Response) {
+  const friendshipId = typeof req.params.friendshipId === "string" ? req.params.friendshipId : "";
+  if (!friendshipId) {
+    badRequest(res, "friendshipId required");
+    return;
+  }
+
+  const result = await settleFull(userId(req), friendshipId);
+  if (isServiceError(result)) {
+    res.status(result.status).json({ error: result.error });
+    return;
+  }
+  res.json({ ok: true, netPaise: result.netPaise });
 }
