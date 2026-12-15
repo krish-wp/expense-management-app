@@ -43,9 +43,7 @@ export async function settleFull(
   const friendship = await loadAcceptedFriendship(friendshipId, me);
   if (!friendship) return { status: 404, error: "Friendship not found" };
 
-  const participants = [friendship.user1Id, friendship.user2Id];
-  const other = participants.find((p) => p !== me);
-  if (!other) return { status: 404, error: "Friendship not found" };
+  const other = friendship.user1Id === me ? friendship.user2Id : friendship.user1Id;
 
   const expenses = await prisma.expense.findMany({
     where: { friendshipId: friendship.id },
@@ -67,32 +65,10 @@ export async function settleFull(
     return { status: 200, netPaise: 0 };
   }
 
-  const fromUserId = netPaise < 0 ? me : other;
-  const toUserId = netPaise < 0 ? other : me;
-  const amountPaise = Math.abs(netPaise);
-
+  // Clear all past expenses and settlements so the balance goes to zero.
   await prisma.$transaction(async (tx) => {
-    // Clear all past expenses and settlements first
     await tx.expense.deleteMany({ where: { friendshipId: friendship.id } });
     await tx.settlement.deleteMany({ where: { friendshipId: friendship.id } });
-    // Record one clean settlement for the full amount
-    await tx.settlement.create({
-      data: {
-        friendshipId: friendship.id,
-        fromUserId,
-        toUserId,
-        amountPaise,
-        addedById: me,
-      },
-    });
-  });
-
-  await createNotification({
-    userId: other,
-    actorId: me,
-    type: "SETTLEMENT_RECORDED",
-    friendshipId: friendship.id,
-    data: { amountPaise },
   });
 
   return { status: 200, netPaise: 0 };
