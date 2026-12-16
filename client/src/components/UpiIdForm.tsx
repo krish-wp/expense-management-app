@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Check, Copy } from 'lucide-react'
 import { api, type User } from '../api'
 import { isValidUpiId } from '../upi'
 
@@ -14,19 +15,44 @@ export function UpiIdForm({ upiId, onUpdated }: Props) {
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
+  const [copied, setCopied] = useState(false)
+
+  const trimmed = value.trim()
+  const isValid = trimmed !== '' && isValidUpiId(trimmed)
+  const hasChanged = trimmed !== (upiId ?? '').trim()
+  const canSave = !busy && isValid && hasChanged
 
   useEffect(() => {
-    if (!message) return
-    const timer = setTimeout(() => setMessage(null), 2500)
+    if (!message && !copied) return
+    const timer = setTimeout(() => {
+      setMessage(null)
+      setCopied(false)
+    }, 2500)
     return () => clearTimeout(timer)
-  }, [message])
+  }, [message, copied])
+
+  async function copyText(text: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch {
+      const textarea = document.createElement('textarea')
+      textarea.value = text
+      textarea.style.position = 'fixed'
+      textarea.style.opacity = '0'
+      document.body.appendChild(textarea)
+      textarea.select()
+      const ok = document.execCommand('copy')
+      textarea.remove()
+      return ok
+    }
+  }
 
   async function handleSave(event: FormEvent) {
     event.preventDefault()
     setError(null)
     setMessage(null)
-    const trimmed = value.trim()
-    if (!trimmed || !isValidUpiId(trimmed)) {
+    if (!isValid) {
       setFieldError('Enter a valid UPI ID like name@bank.')
       return
     }
@@ -47,6 +73,7 @@ export function UpiIdForm({ upiId, onUpdated }: Props) {
   async function handleRemove() {
     setError(null)
     setMessage(null)
+    setCopied(false)
     setBusy(true)
     try {
       const { user } = await api.updateUpi(null)
@@ -61,13 +88,42 @@ export function UpiIdForm({ upiId, onUpdated }: Props) {
     }
   }
 
+  async function handleCopyUpi() {
+    if (!upiId) return
+    const ok = await copyText(upiId)
+    if (ok) setCopied(true)
+  }
+
   return (
     <form
       onSubmit={handleSave}
       noValidate
       className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5"
+      aria-busy={busy}
     >
       <div>
+        {upiId && (
+          <div className="mt-1 flex items-center gap-2">
+            <span
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#d9d9d1] bg-[#f8f7f1] px-3 py-2 text-sm font-semibold text-[#4c5145]"
+            >
+              <span className="whitespace-nowrap tabular-nums">{upiId}</span>
+              <button
+                type="button"
+                onClick={handleCopyUpi}
+                disabled={busy}
+                aria-label={copied ? 'UPI ID copied' : 'Copy UPI ID'}
+                className="rounded-lg p-1 text-[#4c5145] hover:bg-[#ecefe2] active:scale-[.98] disabled:opacity-50 transition"
+              >
+                {copied ? (
+                  <Check size={14} aria-hidden="true" />
+                ) : (
+                  <Copy size={14} aria-hidden="true" />
+                )}
+              </button>
+            </span>
+          </div>
+        )}
         <label
           htmlFor="profile-upi-id"
           className="block text-xs font-normal text-[#73766d]"
@@ -84,14 +140,18 @@ export function UpiIdForm({ upiId, onUpdated }: Props) {
           placeholder="name@bank"
           maxLength={321}
           aria-invalid={fieldError ? true : undefined}
-          aria-describedby={
-            fieldError ? 'profile-upi-error' : 'profile-upi-help'
-          }
+          aria-describedby={['profile-upi-help', fieldError && 'profile-upi-error'].filter(Boolean).join(' ') || undefined}
           value={value}
           onChange={(e) => {
-            setValue(e.target.value)
-            setFieldError(null)
+            const next = e.target.value
+            setValue(next)
             setError(null)
+            const t = next.trim()
+            if (t !== '' && !isValidUpiId(t)) {
+              setFieldError('Enter a valid UPI ID like name@bank.')
+            } else {
+              setFieldError(null)
+            }
           }}
           className={`mt-1 w-full rounded-xl border bg-white px-3 py-2.5 text-sm text-[#20231d] placeholder:text-[#989990] focus:ring-2 ${
             fieldError || error
@@ -149,7 +209,7 @@ export function UpiIdForm({ upiId, onUpdated }: Props) {
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
             type="submit"
-            disabled={busy}
+            disabled={!canSave}
             className="rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition"
           >
             {busy ? 'Saving…' : 'Save UPI ID'}
