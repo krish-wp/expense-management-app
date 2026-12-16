@@ -74,6 +74,7 @@ export function UpiPaymentPanel({
   const targetUpiId = target.upiId
   const validTargetUpi = targetUpiId != null && isValidUpiId(targetUpiId)
   const isNative = Capacitor.isNativePlatform()
+  const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
 
   useEffect(() => {
     if (!copied) return
@@ -105,7 +106,12 @@ export function UpiPaymentPanel({
     if (!uri) return
     setLaunchAttempted(true)
     try {
-      await App.openUrl({ url: uri })
+      if (isNative) {
+        await App.openUrl({ url: uri })
+      } else {
+        // Mobile web browsers: let the OS handle the UPI deep link directly.
+        window.location.href = uri
+      }
     } catch {
       // No UPI app installed or the OS could not open the link.
       // Keep the modal open; the fallback text below is shown based on
@@ -198,7 +204,7 @@ export function UpiPaymentPanel({
               </p>
               <p className="mt-1 text-xs leading-5 text-[#73766d]">
                 {viewerIsPayer
-                  ? isNative
+                  ? isNative || isMobileDevice
                     ? 'Open your UPI app or scan the QR from another device.'
                     : 'Scan the QR, or copy the link for your phone.'
                   : `Share the request or let ${friend.name} scan the QR.`}
@@ -206,7 +212,7 @@ export function UpiPaymentPanel({
             </div>
 
             <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:col-start-2">
-              {viewerIsPayer && uri && isNative && (
+              {viewerIsPayer && uri && (isNative || isMobileDevice) && (
                 <button
                   type="button"
                   onClick={handleOpenUpi}
@@ -216,7 +222,7 @@ export function UpiPaymentPanel({
                   Open UPI app
                 </button>
               )}
-              {viewerIsPayer && uri && !isNative && (
+              {viewerIsPayer && uri && !isNative && !isMobileDevice && (
                 <button
                   type="button"
                   onClick={() => void handleCopy('uri')}
@@ -259,7 +265,7 @@ export function UpiPaymentPanel({
               </button>
             </div>
           </div>
-          {viewerIsPayer && isNative && launchAttempted && (
+          {viewerIsPayer && (isNative || isMobileDevice) && launchAttempted && (
             <p
               className="mt-2 text-xs leading-5 text-[#73766d]"
               role="status"
