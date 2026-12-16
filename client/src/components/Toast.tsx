@@ -75,9 +75,14 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
   const exitingClass = toast.exiting ? 'toast--exit' : ''
 
   return (
-    <div className={`toast ${typeClass} ${exitingClass}`} role="alert" aria-live="polite">
+    <div
+      className={`toast ${typeClass} ${exitingClass}`}
+      role="alert"
+      aria-live="polite"
+    >
       {icon}
       <span className="toast-message">{toast.message}</span>
+      <div className="toast-progress" />
       <button
         type="button"
         className="toast-close"

@@ -12,6 +12,7 @@ export function Profile() {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [detailsError, setDetailsError] = useState<string | null>(null)
+  const [fieldError, setFieldError] = useState<{ name?: string; phone?: string }>({})
   const [detailsMessage, setDetailsMessage] = useState<string | null>(null)
   const [detailsBusy, setDetailsBusy] = useState(false)
 
@@ -20,6 +21,7 @@ export function Profile() {
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showNew, setShowNew] = useState(false)
   const [pwError, setPwError] = useState<string | null>(null)
+  const [pwFieldError, setPwFieldError] = useState<{ current?: string; new?: string; confirm?: string }>({})
   const [pwMessage, setPwMessage] = useState<string | null>(null)
   const [pwBusy, setPwBusy] = useState(false)
 
@@ -54,7 +56,20 @@ export function Profile() {
   async function onSaveDetails(e: FormEvent) {
     e.preventDefault()
     setDetailsError(null)
-    setDetailsMessage(null)
+    setFieldError({})
+
+    let invalid = false
+    if (!name.trim()) {
+      setFieldError((prev) => ({ ...prev, name: 'Enter your name' }))
+      invalid = true
+    }
+    const phoneDigits = phone.replace(/\D/g, '')
+    if (phoneDigits.length !== 10) {
+      setFieldError((prev) => ({ ...prev, phone: 'Enter a valid 10-digit mobile number' }))
+      invalid = true
+    }
+    if (invalid) return
+
     setDetailsBusy(true)
     try {
       const { user: updated } = await api.updateMe({
@@ -75,11 +90,23 @@ export function Profile() {
   async function onChangePassword(e: FormEvent) {
     e.preventDefault()
     setPwError(null)
-    setPwMessage(null)
-    if (newPassword !== confirmPassword) {
-      setPwError('New passwords do not match')
-      return
+    setPwFieldError({})
+
+    let invalid = false
+    if (!currentPassword) {
+      setPwFieldError((prev) => ({ ...prev, current: 'Enter your current password' }))
+      invalid = true
     }
+    if (!newPassword) {
+      setPwFieldError((prev) => ({ ...prev, new: 'Enter a new password' }))
+      invalid = true
+    }
+    if (newPassword !== confirmPassword) {
+      setPwFieldError((prev) => ({ ...prev, confirm: 'New passwords do not match' }))
+      invalid = true
+    }
+    if (invalid) return
+
     setPwBusy(true)
     try {
       await api.changePassword({
@@ -144,14 +171,17 @@ export function Profile() {
                   maxLength={80}
                   autoComplete="name"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value)
+                    setFieldError((prev) => ({ ...prev, name: undefined }))
+                  }}
                   className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
-                    detailsError
+                    fieldError.name || detailsError
                       ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                       : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
                   }`}
                 />
-                {detailsError && (
+                {fieldError.name && (
                   <CircleAlert
                     size={14}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
@@ -159,6 +189,9 @@ export function Profile() {
                   />
                 )}
               </div>
+              {fieldError.name && (
+                <p className="mt-1 text-xs text-red-700">{fieldError.name}</p>
+              )}
             </div>
             <div>
               <label
@@ -176,14 +209,17 @@ export function Profile() {
                   autoComplete="tel"
                   placeholder="10-digit mobile number…"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => {
+                    setPhone(e.target.value)
+                    setFieldError((prev) => ({ ...prev, phone: undefined }))
+                  }}
                   className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
-                    detailsError
+                    fieldError.phone || detailsError
                       ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                       : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
                   } tabular-nums`}
                 />
-                {detailsError && (
+                {fieldError.phone && (
                   <CircleAlert
                     size={14}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
@@ -191,6 +227,9 @@ export function Profile() {
                   />
                 )}
               </div>
+              {fieldError.phone && (
+                <p className="mt-1 text-xs text-red-700">{fieldError.phone}</p>
+              )}
               <p className="mt-1 text-xs text-neutral-500">
                 One account per mobile number.
               </p>
@@ -257,19 +296,25 @@ export function Profile() {
                   required
                   autoComplete="current-password"
                   value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  onChange={(e) => {
+                    setCurrentPassword(e.target.value)
+                    setPwFieldError((prev) => ({ ...prev, current: undefined }))
+                  }}
                   className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
-                    pwError
+                    pwFieldError.current || pwError
                       ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                       : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
                   }`}
                 />
-                {pwError && (
+                {pwFieldError.current && (
                   <CircleAlert
                     size={14}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
                     aria-hidden="true"
                   />
+                )}
+                {pwFieldError.current && (
+                  <p className="mt-1 text-xs text-red-700">{pwFieldError.current}</p>
                 )}
               </div>
             </div>
@@ -289,19 +334,25 @@ export function Profile() {
                   minLength={8}
                   autoComplete="new-password"
                   value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
+                  onChange={(e) => {
+                    setNewPassword(e.target.value)
+                    setPwFieldError((prev) => ({ ...prev, new: undefined }))
+                  }}
                   className={`w-full rounded-lg border bg-white px-3 py-2.5 pr-11 text-sm placeholder:text-neutral-400 ${
-                    pwError
+                    pwFieldError.new || pwError
                       ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                       : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
                   }`}
                 />
-                {pwError && (
+                {pwFieldError.new && (
                   <CircleAlert
                     size={14}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
                     aria-hidden="true"
                   />
+                )}
+                {pwFieldError.new && (
+                  <p className="mt-1 text-xs text-red-700">{pwFieldError.new}</p>
                 )}
                 <button
                   type="button"
@@ -334,19 +385,25 @@ export function Profile() {
                   minLength={8}
                   autoComplete="new-password"
                   value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value)
+                    setPwFieldError((prev) => ({ ...prev, confirm: undefined }))
+                  }}
                   className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
-                    pwError
+                    pwFieldError.confirm || pwError
                       ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                       : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
                   }`}
                 />
-                {pwError && (
+                {pwFieldError.confirm && (
                   <CircleAlert
                     size={14}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
                     aria-hidden="true"
                   />
+                )}
+                {pwFieldError.confirm && (
+                  <p className="mt-1 text-xs text-red-700">{pwFieldError.confirm}</p>
                 )}
               </div>
             </div>

@@ -292,6 +292,19 @@ select:focus-visible,
   opacity: 1;
 }
 
+.toast-progress {
+  height: 3px;
+  border-radius: 2px;
+  margin-top: 0.5rem;
+  transform-origin: 0%;
+  animation: toast-progress 4s linear forwards;
+}
+
+@keyframes toast-progress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
 /* ── Ink statement surfaces ──────────────────────────────────── */
 /* One bold moment per page: oversized display numerals on plain
    white cards with hairline rules. No gradients, glow, or glass. */
@@ -366,20 +379,8 @@ h2, h3, h4, h5, h6 {
   margin-bottom: 0.5rem;
 }
 
-/* Card tier variants */
-.card-elevated {
-  background: var(--color-card);
-  border: 1px solid #e5e7eb;
-  border-radius: 0.875rem;
-  box-shadow: var(--shadow-card);
-}
-
-.card-elevated:hover {
-  box-shadow: var(--shadow-card-hover);
-}
-
-.card-flat {
-  background: var(--color-card);
-  border: 1px solid #e5e7eb;
-  border-radius: 0.625rem;
+/* Focus-visible ring for custom-styled interactive elements */
+.focus-ring-indigo:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }

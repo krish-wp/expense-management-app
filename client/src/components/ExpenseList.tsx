@@ -35,6 +35,7 @@ function contribution(e: Expense, me: User) {
     label: iPaid ? 'You get' : 'You pay',
     amountPaise: amount,
     color: iPaid ? 'text-green-700' : 'text-red-700',
+    bg: iPaid ? 'bg-green-50' : 'bg-red-50',
   }
 }
 
@@ -70,22 +71,33 @@ export function ExpenseList({ expenses, me, friend }: Props) {
           >
             <Link
               to={`/expenses/${e.id}`}
-            className="group flex items-center gap-3 px-4 py-3.5 hover:bg-neutral-50 transition-colors"
-          >
-              <Avatar name={e.paidBy.name} size="sm" />
+              className="group flex items-center gap-3 px-4 py-3.5 hover:bg-neutral-50 transition-colors"
+            >
+              <Avatar
+                name={e.paidBy.name}
+                size="sm"
+                ariaLabel={`Paid by ${e.paidBy.name}`}
+              />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold">{e.title}</p>
+                <p className="truncate text-sm font-semibold">
+                  {e.title}
+                </p>
                 <p className="mt-0.5 truncate text-xs text-neutral-500 tabular-nums">
                   {formatPaise(e.amountPaise)} · {splitLabel(e, me, friend)}
                 </p>
                 <p className="mt-0.5 truncate text-xs text-neutral-500">
-                  Added by {e.addedBy.id === me.id ? 'you' : e.addedBy.name} ·{' '}
+                  Added by{' '}
+                  {e.addedBy.id === me.id ? 'you' : e.addedBy.name} ·{' '}
                   {shortDate(e.createdAt)}
                 </p>
               </div>
-              <div className={`shrink-0 text-right ${c.color}`}>
-                <p className="text-xs">{c.label}</p>
-                <p className="text-sm font-bold tabular-nums">
+              <div
+                className={`shrink-0 flex items-center gap-1.5 text-right ${c.color}`}
+              >
+                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${c.bg}`}>
+                  {c.label}
+                </span>
+                <p className="text-sm font-bold tabular-nums leading-none">
                   {formatPaise(c.amountPaise)}
                 </p>
               </div>

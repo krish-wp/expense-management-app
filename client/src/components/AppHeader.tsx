@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { LogOut } from 'lucide-react'
+import { Bell, LogOut } from 'lucide-react'
 import { useAuth } from '../auth'
 import { Avatar } from './Avatar'
 
@@ -43,13 +43,20 @@ export function AppHeader() {
               aria-label="Profile"
               className="rounded-full ring-offset-2 hover:ring-2 hover:ring-indigo-600"
             >
-              <Avatar name={user.name} size="sm" />
+              <Avatar name={user.name} size="sm" ariaLabel={user.name} />
             </Link>
+            <button
+              type="button"
+              aria-label="Notifications"
+              className="rounded-lg border border-neutral-300 bg-white p-2 text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
+            >
+              <Bell size={16} aria-hidden="true" />
+            </button>
             <button
               type="button"
               onClick={logout}
               aria-label="Log out"
-              className="rounded-lg border border-neutral-300 bg-white p-2 text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
+              className="rounded-lg border border-neutral-300 bg-white p-2 text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 sm:ml-2"
             >
               <LogOut size={16} aria-hidden="true" />
             </button>

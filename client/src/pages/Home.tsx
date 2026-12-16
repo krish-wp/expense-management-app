@@ -23,6 +23,7 @@ import { Avatar } from '../components/Avatar'
 import { EmptyState } from '../components/EmptyState'
 import { Skeleton } from '../components/Skeleton'
 import { useToast } from '../components/Toast'
+import { useFriendshipEvents } from '../hooks/useFriendshipEvents'
 
 export function Home() {
   const { user, loading } = useAuth()
@@ -40,7 +41,7 @@ export function Home() {
   const loadFriends = useCallback(async () => {
     try {
       setFriendsLoading(true)
-      const accepted = await api.listFriendships('ACCEPTED')
+      const accepted = await api.listFriendships('ACCEPTED', true)
       setFriends(accepted.friendships)
     } catch (err) {
       showToast('error', err instanceof Error ? err.message : 'Failed to load friends')
@@ -52,7 +53,7 @@ export function Home() {
   const loadBalances = useCallback(async () => {
     try {
       setBalancesLoading(true)
-      const allBalances = await api.getAllBalances()
+      const allBalances = await api.getAllBalances(true)
       setBalances(
         new Map(allBalances.balances.map((b) => [b.friendshipId, b])),
       )
@@ -62,6 +63,24 @@ export function Home() {
       setBalancesLoading(false)
     }
   }, [showToast])
+
+  const refreshHome = useCallback(async () => {
+    if (!user) return
+    try {
+      const [accepted, allBalances] = await Promise.all([
+        api.listFriendships('ACCEPTED', true),
+        api.getAllBalances(true),
+      ])
+      setFriends(accepted.friendships)
+      setBalances(
+        new Map(allBalances.balances.map((balance) => [balance.friendshipId, balance])),
+      )
+    } catch (err) {
+      showToast('error', err instanceof Error ? err.message : 'Failed to refresh home')
+    }
+  }, [user, showToast])
+
+  useFriendshipEvents(user ? null : undefined, refreshHome)
 
   useEffect(() => {
     if (!user) return
@@ -131,8 +150,6 @@ export function Home() {
     setMessage(null)
     setInviteBusy(true)
     try {
-      // Reuse the existing active link so copying never revokes a link
-      // that has already been shared. Only create one if none exists.
       const active = await api.listInvitation()
       const invitation = active.invitation ?? (await api.createInvitation()).invitation
       const url = `${PUBLIC_ORIGIN}/invite/${invitation.token}`
@@ -140,7 +157,6 @@ export function Home() {
         await navigator.clipboard.writeText(url)
         setMessage('Invite link copied')
       } catch {
-        // Fallback for browsers without clipboard permission.
         const ta = document.createElement('textarea')
         ta.value = url
         ta.style.position = 'fixed'
@@ -159,24 +175,24 @@ export function Home() {
     }
   }
 
-  function balanceBadge(f: Friendship) {
+  function balanceChip(f: Friendship) {
     const b = balances.get(f.id)
     if (!b || b.netPaise === 0) {
       return (
-        <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-bold text-neutral-500 tabular-nums whitespace-nowrap">
+        <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-bold text-neutral-500 tabular-nums whitespace-nowrap">
           {formatPaise(0)}
         </span>
       )
     }
     if (b.netPaise > 0) {
       return (
-        <span className="rounded-full bg-green-100 px-2.5 py-1 text-xs font-bold text-green-700 tabular-nums whitespace-nowrap">
+        <span className="rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-bold text-green-700 tabular-nums whitespace-nowrap">
           +{formatPaise(b.netPaise)}
         </span>
       )
     }
     return (
-      <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-700 tabular-nums whitespace-nowrap">
+      <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-bold text-red-700 tabular-nums whitespace-nowrap">
         −{formatPaise(-b.netPaise)}
       </span>
     )
@@ -189,6 +205,7 @@ export function Home() {
       </h1>
       <p className="mt-1 text-sm text-neutral-500">{user.email}</p>
 
+      {/* Hero: one bold moment — the oversized balance numeral */}
       <div className="mt-6 rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card">
         {balancesLoading ? (
           <div className="flex items-baseline gap-2">
@@ -202,7 +219,7 @@ export function Home() {
                 <p className="text-xs font-normal text-neutral-500">
                   Your balance
                 </p>
-                <p className="mt-1 font-display text-4xl sm:text-5xl font-bold tracking-tight tabular-nums text-neutral-900 whitespace-nowrap">
+                <p className="mt-1 font-display whitespace-nowrap text-4xl sm:text-5xl font-bold tracking-tight tabular-nums text-neutral-900">
                   {netPaise >= 0 ? '+' : '−'}
                   {formatPaise(netDisplay)}
                 </p>
@@ -237,14 +254,14 @@ export function Home() {
         )}
       </div>
 
+      {/* Connect: send request + invite link */}
       <div className="mt-8">
         <h2 className="text-sm font-semibold text-neutral-500">
-          Friends
+          Connect
         </h2>
       </div>
-
-      <div className="mt-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-card">
-        <form onSubmit={onAdd} className="flex gap-2">
+      <div className="mt-3 rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card">
+        <form onSubmit={onAdd} className="flex gap-2 sm:flex-row sm:items-end">
           <label htmlFor="friend-email" className="sr-only">
             Friend&apos;s email
           </label>
@@ -297,83 +314,90 @@ export function Home() {
         </button>
       </div>
 
-      <div className="card-elevated mt-4 overflow-hidden">
-        <div className="p-4">
-          {friendsLoading ? (
-            <ul className="space-y-4">
-              <li className="border-t border-neutral-100 first:border-t-0 py-4">
-                <Skeleton className="shrink-0" width="40px" height="40px" radius="full" />
-                <div className="ml-3 space-y-2">
-                  <Skeleton width="55%" height="20px" radius="sm" />
-                  <Skeleton width="75%" height="16px" radius="sm" />
-                </div>
-                <div className="mt-1 flex items-center gap-2">
-                  <Skeleton width="35%" height="16px" radius="sm" />
-                  <Skeleton width="20%" height="20px" radius="full" />
-                </div>
-              </li>
-              <li className="border-t border-neutral-100 py-4">
-                <Skeleton className="shrink-0" width="40px" height="40px" radius="full" />
-                <div className="ml-3 space-y-2">
-                  <Skeleton width="55%" height="20px" radius="sm" />
-                  <Skeleton width="75%" height="16px" radius="sm" />
-                </div>
-                <div className="mt-1 flex items-center gap-2">
-                  <Skeleton width="35%" height="16px" radius="sm" />
-                  <Skeleton width="20%" height="20px" radius="full" />
-                </div>
-              </li>
-              <li className="border-t border-neutral-100 py-4">
-                <Skeleton className="shrink-0" width="40px" height="40px" radius="full" />
-                <div className="ml-3 space-y-2">
-                  <Skeleton width="55%" height="20px" radius="sm" />
-                  <Skeleton width="75%" height="16px" radius="sm" />
-                </div>
-                <div className="mt-1 flex items-center gap-2">
-                  <Skeleton width="35%" height="16px" radius="sm" />
-                  <Skeleton width="20%" height="20px" radius="full" />
-                </div>
-              </li>
-            </ul>
-          ) : friends.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-8 text-center">
-              <EmptyState
-                icon={Users}
-                title="No friends yet"
-                hint="Search by email above to send a request."
-              />
-            </div>
-          ) : (
-            <ul className="space-y-4">
-              {friends.map((f) => (
-                <li
-                  key={f.id}
-                  className="border-t border-neutral-100 first:border-t-0"
+      {/* Friends list as cards */}
+      <div className="mt-8">
+        <h2 className="text-sm font-semibold text-neutral-500">
+          Friends
+        </h2>
+      </div>
+      <div className="mt-3 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-card">
+        {friendsLoading ? (
+          <ul className="space-y-4">
+            <li className="border-t border-neutral-100 first:border-t-0 py-4">
+              <Skeleton className="shrink-0" width="40px" height="40px" radius="full" />
+              <div className="ml-3 space-y-2">
+                <Skeleton width="55%" height="20px" radius="sm" />
+                <Skeleton width="75%" height="16px" radius="sm" />
+              </div>
+              <div className="mt-1 flex items-center gap-2">
+                <Skeleton width="35%" height="16px" radius="sm" />
+                <Skeleton width="20%" height="20px" radius="full" />
+              </div>
+            </li>
+            <li className="border-t border-neutral-100 py-4">
+              <Skeleton className="shrink-0" width="40px" height="40px" radius="full" />
+              <div className="ml-3 space-y-2">
+                <Skeleton width="55%" height="20px" radius="sm" />
+                <Skeleton width="75%" height="16px" radius="sm" />
+              </div>
+              <div className="mt-1 flex items-center gap-2">
+                <Skeleton width="35%" height="16px" radius="sm" />
+                <Skeleton width="20%" height="20px" radius="full" />
+              </div>
+            </li>
+            <li className="border-t border-neutral-100 py-4">
+              <Skeleton className="shrink-0" width="40px" height="40px" radius="full" />
+              <div className="ml-3 space-y-2">
+                <Skeleton width="55%" height="20px" radius="sm" />
+                <Skeleton width="75%" height="16px" radius="sm" />
+              </div>
+              <div className="mt-1 flex items-center gap-2">
+                <Skeleton width="35%" height="16px" radius="sm" />
+                <Skeleton width="20%" height="20px" radius="full" />
+              </div>
+            </li>
+          </ul>
+        ) : friends.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-10 text-center">
+            <EmptyState
+              icon={Users}
+              accent
+              title="No friends yet"
+              hint="Search by email above to send a request."
+            />
+          </div>
+        ) : (
+          <ul className="divide-y divide-neutral-100">
+            {friends.map((f) => (
+              <li key={f.id}>
+                <Link
+                  to={`/friends/${f.id}`}
+                  className="block transition-shadow hover:shadow-card-hover"
                 >
-                  <Link
-                    to={`/friends/${f.id}`}
-                    className="flex items-center gap-3 px-4 py-3.5 hover:bg-neutral-50 transition-colors"
-                  >
-                    <Avatar name={f.friend.name} size="md" />
+                  <div className="flex items-center gap-3 px-4 py-3.5">
+                    <Avatar name={f.friend.name} size="md" ariaLabel={f.friend.name} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">
                         {f.friend.name}
                       </p>
+                      <p className="truncate text-xs text-neutral-500">
+                        {f.friend.email}
+                      </p>
                     </div>
                     <div className="shrink-0 flex items-center gap-1">
-                      {balanceBadge(f)}
+                      {balanceChip(f)}
                       <ArrowRight
                         size={14}
                         aria-hidden="true"
                         className="ml-1 text-neutral-400"
                       />
                     </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </main>
   )

@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { api } from '../api'
-import { Home, Receipt, User, Bell } from 'lucide-react'
+import { Home, Users, User, Bell } from 'lucide-react'
 
 type Tab = { href: string; label: string; icon: React.ComponentType<{ size?: number }>; exact?: boolean }
 
 const tabs: Tab[] = [
   { href: '/', label: 'Home', icon: Home },
-  { href: '/friends/requests', label: 'Requests', icon: Receipt },
+  { href: '/friends/requests', label: 'Requests', icon: Users },
   { href: '/notifications', label: 'Notifications', icon: Bell },
   { href: '/profile', label: 'Profile', icon: User },
 ]

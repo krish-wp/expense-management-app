@@ -2,6 +2,8 @@ type Props = {
   name: string
   size?: 'sm' | 'md' | 'lg'
   className?: string
+  /** Accessible label announced by screen readers. Defaults to the person's name. */
+  ariaLabel?: string
 }
 
 const palettes = [
@@ -30,11 +32,16 @@ const sizes = {
   lg: 'h-12 w-12 text-base',
 }
 
-export function Avatar({ name, size = 'md', className = '' }: Props) {
+export function Avatar({
+  name,
+  size = 'md',
+  className = '',
+  ariaLabel,
+}: Props) {
   const palette = palettes[hash(name) % palettes.length]
   return (
     <span
-      aria-hidden="true"
+      aria-label={ariaLabel ?? name}
       className={`flex shrink-0 items-center justify-center rounded-full font-semibold select-none ${sizes[size]} ${palette} ${className}`}
     >
       {initials(name)}

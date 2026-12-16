@@ -3,9 +3,20 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { CircleAlert, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../auth'
 
-/** Only allow same-site absolute paths as a post-signup destination. */
 function safeNext(raw: string | null): string {
   return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/'
+}
+
+function passwordStrength(value: string): 'weak' | 'fair' | 'strong' {
+  const len = value.length
+  const hasUpper = /[A-Z]/.test(value)
+  const hasLower = /[a-z]/.test(value)
+  const hasDigit = /\d/.test(value)
+  const hasSymbol = /[^A-Za-z0-9]/.test(value)
+  const score = [len >= 8, hasUpper, hasLower, hasDigit, hasSymbol].filter(Boolean).length
+  if (score < 3) return 'weak'
+  if (score < 5) return 'fair'
+  return 'strong'
 }
 
 export function Signup() {
@@ -19,6 +30,9 @@ export function Signup() {
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [fieldError, setFieldError] = useState<{
+    name?: string; email?: string; phone?: string; password?: string
+  }>({})
   const [pending, setPending] = useState(false)
 
   if (user) return <Navigate to={next} replace />
@@ -26,6 +40,28 @@ export function Signup() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
+    setFieldError({})
+
+    let invalid = false
+    if (!name.trim()) {
+      setFieldError((prev) => ({ ...prev, name: 'Enter your name' }))
+      invalid = true
+    }
+    if (!email.includes('@')) {
+      setFieldError((prev) => ({ ...prev, email: 'Enter a valid email' }))
+      invalid = true
+    }
+    const phoneDigits = phone.replace(/\D/g, '')
+    if (phoneDigits.length !== 10) {
+      setFieldError((prev) => ({ ...prev, phone: 'Enter a valid 10-digit mobile number' }))
+      invalid = true
+    }
+    if (!password) {
+      setFieldError((prev) => ({ ...prev, password: 'Create a password' }))
+      invalid = true
+    }
+    if (invalid) return
+
     setPending(true)
     try {
       await signup(name, email, phone, password)
@@ -64,14 +100,17 @@ export function Signup() {
                 required
                 autoComplete="name"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value)
+                  setFieldError((prev) => ({ ...prev, name: undefined }))
+                }}
                 className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
-                  error
+                  fieldError.name || error
                     ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                     : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
                 }`}
               />
-              {error && (
+              {fieldError.name && (
                 <CircleAlert
                   size={14}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
@@ -79,6 +118,9 @@ export function Signup() {
                 />
               )}
             </div>
+            {fieldError.name && (
+              <p className="mt-1 text-xs text-red-700">{fieldError.name}</p>
+            )}
           </div>
           <div>
             <label
@@ -95,14 +137,17 @@ export function Signup() {
                 required
                 autoComplete="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  setFieldError((prev) => ({ ...prev, email: undefined }))
+                }}
                 className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
-                  error
+                  fieldError.email || error
                     ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                     : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
                 }`}
               />
-              {error && (
+              {fieldError.email && (
                 <CircleAlert
                   size={14}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
@@ -110,6 +155,9 @@ export function Signup() {
                 />
               )}
             </div>
+            {fieldError.email && (
+              <p className="mt-1 text-xs text-red-700">{fieldError.email}</p>
+            )}
           </div>
           <div>
             <label
@@ -128,14 +176,17 @@ export function Signup() {
                 autoComplete="tel"
                 placeholder="10-digit mobile number…"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
-                  error
+                onChange={(e) => {
+                  setPhone(e.target.value)
+                  setFieldError((prev) => ({ ...prev, phone: undefined }))
+                }}
+                className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 tabular-nums ${
+                  fieldError.phone || error
                     ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                     : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
-                } tabular-nums`}
+                }`}
               />
-              {error && (
+              {fieldError.phone && (
                 <CircleAlert
                   size={14}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
@@ -143,6 +194,9 @@ export function Signup() {
                 />
               )}
             </div>
+            {fieldError.phone && (
+              <p className="mt-1 text-xs text-red-700">{fieldError.phone}</p>
+            )}
             <p className="mt-1 text-xs text-neutral-500">
               One account per mobile number.
             </p>
@@ -163,14 +217,17 @@ export function Signup() {
                 minLength={8}
                 autoComplete="new-password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value)
+                  setFieldError((prev) => ({ ...prev, password: undefined }))
+                }}
                 className={`w-full rounded-lg border bg-white px-3 py-2.5 pr-11 text-sm placeholder:text-neutral-400 ${
-                  error
+                  fieldError.password || error
                     ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                     : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
                 }`}
               />
-              {error && (
+              {fieldError.password && (
                 <CircleAlert
                   size={14}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
@@ -190,6 +247,16 @@ export function Signup() {
                 )}
               </button>
             </div>
+            {fieldError.password && (
+              <p className="mt-1 text-xs text-red-700">{fieldError.password}</p>
+            )}
+            {password && !fieldError.password && (
+              <p className="mt-1 text-xs text-neutral-500">
+                Strength: <span className={`font-semibold ${passwordStrength(password) === 'weak' ? 'text-red-700' : passwordStrength(password) === 'fair' ? 'text-amber-600' : 'text-green-700'}`}>
+                  {passwordStrength(password)}
+                </span>
+              </p>
+            )}
             <p className="mt-1 text-xs text-neutral-500">
               At least 8 characters.
             </p>

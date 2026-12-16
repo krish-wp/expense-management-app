@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, History, UserMinus } from 'lucide-react'
+import { ArrowLeft, History, Receipt, UserMinus } from 'lucide-react'
 import {
   api,
   formatPaise,
@@ -14,10 +14,12 @@ import { Avatar } from '../components/Avatar'
 import { BalanceCard } from '../components/BalanceCard'
 import { ExpenseForm } from '../components/ExpenseForm'
 import { ExpenseList } from '../components/ExpenseList'
+import { EmptyState } from '../components/EmptyState'
 import { Skeleton } from '../components/Skeleton'
 import { Spinner } from '../components/Spinner'
 import { useToast } from '../components/Toast'
 import { useAutoRefresh } from '../hooks/useAutoRefresh'
+import { useFriendshipEvents } from '../hooks/useFriendshipEvents'
 
 export function Friend() {
   const { friendshipId = '' } = useParams()
@@ -25,7 +27,6 @@ export function Friend() {
   const { showToast } = useToast()
   const navigate = useNavigate()
 
-  // All hooks must be called unconditionally (React rules-of-hooks)
   const [friendship, setFriendship] = useState<Friendship | null>(null)
   const [balance, setBalance] = useState<Balance | null>(null)
   const [expenses, setExpenses] = useState<Expense[]>([])
@@ -37,11 +38,7 @@ export function Friend() {
   const [removeBusy, setRemoveBusy] = useState(false)
   const [settling, setSettling] = useState(false)
 
-  // Drop stale data the moment the route id changes — never render the
-  // previous friendship (or its errors) while the next one loads.
   const idRef = useRef(friendshipId)
-  // Timestamp of our last successful mutation; background refreshes that
-  // started before it hold a pre-mutation snapshot and must be discarded.
   const mutationStampRef = useRef(0)
   useLayoutEffect(() => {
     idRef.current = friendshipId
@@ -81,7 +78,7 @@ export function Friend() {
     const id = friendshipId
     try {
       setBalanceLoading(true)
-      const bal = await api.getBalance(id)
+      const bal = await api.getBalance(id, true)
       if (idRef.current !== id) return
       setBalance(bal)
     } catch (err) {
@@ -96,7 +93,7 @@ export function Friend() {
     const id = friendshipId
     try {
       setExpensesLoading(true)
-      const exp = await api.listExpenses(id)
+      const exp = await api.listExpenses(id, true)
       if (idRef.current !== id) return
       setExpenses(exp.expenses)
     } catch (err) {
@@ -114,14 +111,14 @@ export function Friend() {
     loadExpenses()
   }, [user, friendshipId, loadFriendship, loadBalance, loadExpenses])
 
-  // Background freshness: when the friend adds an expense or records a
-  // repayment on their device, pick it up here within ~10s (and instantly
-  // on app refocus). Silent — never toggles loading spinners.
   const refresh = useCallback(() => {
     const id = friendshipId
     if (!user || !id) return
     const startedAt = Date.now()
-    void Promise.allSettled([api.getBalance(id), api.listExpenses(id)]).then(
+    void Promise.allSettled([
+      api.getBalance(id, true),
+      api.listExpenses(id, true),
+    ]).then(
       ([bal, exp]) => {
         if (idRef.current !== id) return
         if (startedAt < mutationStampRef.current) return
@@ -130,7 +127,8 @@ export function Friend() {
       },
     )
   }, [user, friendshipId])
-  useAutoRefresh(refresh)
+  useFriendshipEvents(user ? friendshipId : undefined, refresh)
+  useAutoRefresh(refresh, 30_000)
 
   if (loading) return <Spinner />
   if (!user) return <Navigate to="/login" replace />
@@ -178,7 +176,6 @@ export function Friend() {
     }
   }
 
-  /** Directly settle the full outstanding balance in one tap — no form. Clears all past transactions. */
   async function handleSettleFull() {
     if (!balance || !friend) return
     setSettling(true)
@@ -227,7 +224,7 @@ export function Friend() {
       {friendship ? (
         <>
           <div className="mt-3 flex items-center gap-3">
-            <Avatar name={friend!.name} size="lg" />
+            <Avatar name={friend!.name} size="lg" ariaLabel={friend!.name} />
             <div className="min-w-0">
               <h1 className="truncate text-xl sm:text-2xl font-bold tracking-tight">
                 {friend!.name}
@@ -274,6 +271,15 @@ export function Friend() {
                     <Skeleton width="45%" height="14px" />
                   </div>
                 </div>
+              ) : expenses.length === 0 ? (
+                <div className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-card">
+                  <EmptyState
+                    icon={Receipt}
+                    accent
+                    title="No expenses yet"
+                    hint="Add your first expense above to start tracking with {friend!.name}."
+                  />
+                </div>
               ) : (
                 <ExpenseList
                   expenses={expenses}
@@ -299,7 +305,7 @@ export function Friend() {
                   <span className="font-bold whitespace-nowrap tabular-nums">
                     {formatPaise(Math.abs(balance.netPaise))}
                   </span>
-                  .
+                  . Settle up before removing.
                 </p>
               )}
               {confirmingRemove ? (
