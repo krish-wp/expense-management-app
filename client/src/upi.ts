@@ -12,12 +12,14 @@ function formatAmountPaise(amountPaise: number): string {
   return `${rupees}.${String(paise).padStart(2, '0')}`
 }
 
-/** Unique transaction reference per UPI payment attempt, required by UPI risk engines. */
+/** Unique transaction reference per UPI payment attempt, required by UPI risk engines.
+ * Alphanumeric only (no dashes) so all UPI apps accept it. */
 function generateTxnRefId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID()
-  }
-  return `${Date.now()}-${Math.random().toString(36).slice(2, 14)}`
+  const raw =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 14)}`;
+  return raw.replace(/-/g, '');
 }
 
 export function buildUpiUri(input: {
@@ -43,11 +45,10 @@ export function buildUpiUri(input: {
   // URLSearchParams encodes spaces as '+', which some UPI apps reject.
   // encodeURIComponent encodes spaces as '%20'. The UPI id (pa) is already
   // validated by isValidUpiId (only unreserved chars + '@'), so it stays raw.
-  // txnRefId and url are appended last so every call produces a unique,
-  // trackable reference that UPI risk engines accept.
+  // Use standard NPCI parameters (tr/tid) so UPI risk engines accept the link.
   let query = `pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR`
   if (note) query += `&tn=${encodeURIComponent(note)}`
-  query += `&txnRefId=${encodeURIComponent(txnRefId)}&url=${url}`
+  query += `&tr=${txnRefId}&tid=${txnRefId}&url=${url}`
 
   return `upi://pay?${query}`
 }
