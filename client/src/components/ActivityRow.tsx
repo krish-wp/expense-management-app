@@ -6,6 +6,7 @@ import {
   formatPaise,
   parseRupeesToPaise,
 } from '../api'
+import { settlementMethodLabel } from '../settlement'
 
 function shortDateTime(iso: string): string {
   return new Date(iso).toLocaleString('en-IN', {
@@ -73,8 +74,15 @@ export function SettlementDisplay({
   tone,
 }: SettlementDisplayProps) {
   const s = item.settlement
-  const canManage = s.addedBy.id === me.id && onEdit && onDelete
+  const canManage = s.status === 'CONFIRMED' && s.addedBy.id === me.id && onEdit && onDelete
   const warm = tone === 'warm'
+  const payerName = s.payer.id === me.id ? 'you' : s.payer.name
+  const payeeName = s.payee.id === me.id ? 'you' : s.payee.name
+  const addedByName = s.addedBy.id === me.id ? 'You' : s.addedBy.name
+  const detailParts = [`Via ${settlementMethodLabel(s.method)}`]
+  if (s.upiRefId) detailParts.push(`UPI ref ${s.upiRefId}`)
+  if (s.note) detailParts.push(s.note)
+  const detail = detailParts.join(' · ')
 
   return (
     <li className={warm ? 'px-4 py-4 sm:px-5' : 'px-4 py-3 text-sm'}>
@@ -87,31 +95,25 @@ export function SettlementDisplay({
             <ArrowLeftRight size={16} />
           </span>
         )}
-        <div className={warm ? 'min-w-0 flex-1' : 'min-w-0 flex-1'}>
+        <div className="min-w-0 flex-1">
           {warm && (
             <p className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-[#526832]">
-              Repayment recorded
+              Payment confirmed
             </p>
           )}
           <p className={warm ? 'mt-0.5 text-sm font-medium leading-5 text-[#20231d]' : ''}>
             {!warm && (
               <>
-                <span className="font-semibold">
-                  {s.addedBy.id === me.id ? 'You' : s.addedBy.name}
-                </span>{' '}
-                recorded repayment —{' '}
+                <span className="font-semibold">{addedByName}</span>{' '}
+                recorded payment —{' '}
               </>
             )}
-            {warm && (
-              <span className="font-semibold">
-                {s.addedBy.id === me.id ? 'You' : s.addedBy.name}
-              </span>
-            )}
+            {warm && <span className="font-semibold">{addedByName}</span>}
             {warm ? ' · ' : ''}
-            {s.fromUser.id === me.id ? 'you' : s.fromUser.name} paid{' '}
-            {s.toUser.id === me.id ? 'you' : s.toUser.name}
+            {payerName} paid {payeeName}
             {!warm && ` ${formatPaise(s.amountPaise)}`}
           </p>
+          <p className="mt-0.5 truncate text-xs text-[#85877e]">{detail}</p>
           <p className={`${warm ? 'mt-1 text-xs text-[#85877e]' : 'mt-0.5 text-xs text-neutral-500'} tabular-nums`}>
             {shortDateTime(item.at)}
           </p>

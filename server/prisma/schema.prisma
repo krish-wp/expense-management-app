@@ -26,11 +26,24 @@ enum NotificationType {
   SETTLEMENT_RECORDED
 }
 
+enum SettlementMethod {
+  UPI
+  CASH
+  OTHER
+}
+
+enum SettlementStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
   phone        String   @unique
   name         String
+  upiId        String?
   passwordHash String
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -40,8 +53,8 @@ model User {
   requestedFriendships Friendship[] @relation("RequestedBy")
   expensesPaid   Expense[] @relation("PaidBy")
   expensesAdded  Expense[] @relation("AddedBy")
-  settlementsFrom Settlement[] @relation("SettlementFrom")
-  settlementsTo   Settlement[] @relation("SettlementTo")
+  settlementsPaid Settlement[] @relation("SettlementPayer")
+  settlementsReceived Settlement[] @relation("SettlementPayee")
   settlementsAdded Settlement[] @relation("SettlementAddedBy")
   notificationsReceived Notification[] @relation("NotificationUser")
   notificationsActed    Notification[] @relation("NotificationActor")
@@ -110,19 +123,24 @@ model Expense {
 }
 
 model Settlement {
-  id           String   @id @default(cuid())
+  id           String           @id @default(cuid())
   friendshipId String
-  fromUserId   String
-  toUserId     String
+  payerId      String
+  payeeId      String
   amountPaise  Int
+  method       SettlementMethod
+  status       SettlementStatus @default(PENDING)
+  upiRefId     String?
+  note         String?
   addedById    String
   /// Set when a full settle clears this row from the active ledger.
   clearedAt    DateTime?
-  createdAt    DateTime @default(now())
+  createdAt    DateTime         @default(now())
+  confirmedAt  DateTime?
 
   friendship Friendship @relation(fields: [friendshipId], references: [id], onDelete: Cascade)
-  fromUser   User       @relation("SettlementFrom", fields: [fromUserId], references: [id])
-  toUser     User       @relation("SettlementTo", fields: [toUserId], references: [id])
+  payer      User       @relation("SettlementPayer", fields: [payerId], references: [id])
+  payee      User       @relation("SettlementPayee", fields: [payeeId], references: [id])
   addedBy    User       @relation("SettlementAddedBy", fields: [addedById], references: [id])
 
   @@index([friendshipId])

@@ -1,4 +1,9 @@
-export type FriendshipUser = { id: string; email: string; name: string };
+export type FriendshipUser = {
+  id: string;
+  email: string;
+  name: string;
+  upiId: string | null;
+};
 
 export type SerializedFriendship = {
   id: string;

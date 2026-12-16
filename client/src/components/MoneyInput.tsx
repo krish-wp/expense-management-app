@@ -60,7 +60,9 @@ export function MoneyInput({
           onChange={(e) => onChange(e.target.value)}
           className={`w-full rounded-lg border bg-white pl-7 ${
             hasError ? 'pr-8' : 'pr-3'
-          } py-2.5 text-sm placeholder:text-neutral-400 tabular-nums ${
+          } py-2.5 placeholder:text-neutral-400 tabular-nums ${
+            warm ? 'text-base sm:text-sm' : 'text-sm'
+          } ${
             hasError
               ? 'border-red-500 focus:ring-red-500 focus:ring-1'
               : warm

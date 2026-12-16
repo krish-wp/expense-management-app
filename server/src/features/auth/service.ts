@@ -25,7 +25,13 @@ type AuthFailure = { status: 400 | 401 | 409; error: string };
 type AuthSuccess = {
   status: 200 | 201;
   token: string;
-  user: { id: string; email: string; name: string; phone: string };
+  user: {
+    id: string;
+    email: string;
+    name: string;
+    phone: string;
+    upiId: string | null;
+  };
 };
 export type AuthResult = AuthFailure | AuthSuccess;
 
@@ -72,7 +78,7 @@ export async function signup(
   const passwordHash = await bcrypt.hash(password, 12);
   const user = await prisma.user.create({
     data: { email, phone, passwordHash, name },
-    select: { id: true, email: true, name: true, phone: true },
+    select: { id: true, email: true, name: true, phone: true, upiId: true },
   });
 
   return { status: 201, token: signToken(user.id), user };
@@ -91,7 +97,13 @@ export async function login(input: {
   return {
     status: 200,
     token: signToken(user.id),
-    user: { id: user.id, email: user.email, name: user.name, phone: user.phone },
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      phone: user.phone,
+      upiId: user.upiId,
+    },
   };
 }
 
@@ -100,7 +112,7 @@ export { isFailure };
 export async function me(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, email: true, name: true, phone: true },
+    select: { id: true, email: true, name: true, phone: true, upiId: true },
   });
   if (!user) return null;
   return user;

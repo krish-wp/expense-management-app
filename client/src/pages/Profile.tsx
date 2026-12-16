@@ -5,6 +5,7 @@ import { api, type User } from '../api'
 import { useAuth } from '../auth'
 import { Avatar } from '../components/Avatar'
 import { Spinner } from '../components/Spinner'
+import { UpiIdForm } from '../components/UpiIdForm'
 
 export function Profile() {
   const { user, loading, updateUser } = useAuth()
@@ -151,6 +152,7 @@ export function Profile() {
       </header>
 
       <div className="mt-6 grid gap-5 lg:grid-cols-2 lg:items-start">
+      <div className="space-y-6">
       <section>
         <div className="mb-3">
           <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
@@ -280,6 +282,19 @@ export function Profile() {
           </div>
         </form>
       </section>
+
+      <section>
+        <div className="mb-3">
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
+            Get paid faster
+          </p>
+          <h2 className="mt-1 text-xl font-semibold tracking-[-0.03em] text-[#20231d]">
+            UPI ID
+          </h2>
+        </div>
+        <UpiIdForm upiId={user.upiId} onUpdated={updateUser} />
+      </section>
+      </div>
 
       <section>
         <div className="mb-3">

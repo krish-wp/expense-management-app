@@ -114,6 +114,33 @@ try {
     body: { action: "accept" },
   });
 
+  const invalidUpi = await fetch(`${baseUrl}/users/me/upi`, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${alice.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ upiId: "not-a-upi" }),
+  });
+  assert.equal(invalidUpi.status, 400);
+
+  const aliceUpi = await api("/users/me/upi", {
+    method: "PATCH",
+    token: alice.token,
+    body: { upiId: "alice@okaxis" },
+  });
+  assert.equal(aliceUpi.user.upiId, "alice@okaxis");
+  const bobUpi = await api("/users/me/upi", {
+    method: "PATCH",
+    token: bob.token,
+    body: { upiId: "9876543210@okicici" },
+  });
+  assert.equal(bobUpi.user.upiId, "9876543210@okicici");
+  const friendshipForBob = await api(`/friendships/${friendship.id}`, {
+    token: bob.token,
+  });
+  assert.equal(friendshipForBob.friendship.friend.upiId, "alice@okaxis");
+
   const unauthorizedStream = await fetch(`${baseUrl}/events`, {
     headers: { Authorization: "Bearer invalid" },
   });
@@ -145,21 +172,75 @@ try {
   assert.equal(beforeSettlement.netPaise, 5_000);
 
   const settlementUpdateReceived = waitForFriendshipUpdate(streamReader);
-  const partialSettlement = await api("/settlements", {
+  const pendingSettlement = await api("/settlements", {
     method: "POST",
     token: bob.token,
     body: {
-      friendshipId: friendship.id,
-      fromUserId: bob.user.id,
-      toUserId: alice.user.id,
+      payerId: bob.user.id,
+      payeeId: alice.user.id,
       amountPaise: 2_000,
+      method: "UPI",
+      upiRefId: "UTR-123",
+      note: "Dinner part",
     },
   });
   await settlementUpdateReceived;
+  assert.equal(pendingSettlement.settlement.status, "PENDING");
+  assert.equal(pendingSettlement.settlement.confirmedAt, null);
+  assert.equal(pendingSettlement.settlement.payer.id, bob.user.id);
+  assert.equal(pendingSettlement.settlement.payee.id, alice.user.id);
+  assert.equal(pendingSettlement.settlement.method, "UPI");
+
+  const pendingForAlice = await api(`/balances/${friendship.id}`, {
+    token: alice.token,
+  });
+  assert.equal(pendingForAlice.netPaise, 5_000);
+  assert.equal(pendingForAlice.pendingToGetPaise, 2_000);
+  assert.equal(pendingForAlice.pendingToPayPaise, 0);
+  const pendingForBob = await api(`/balances/${friendship.id}`, {
+    token: bob.token,
+  });
+  assert.equal(pendingForBob.pendingToPayPaise, 2_000);
+
+  const pendingActivity = await api(`/activity/${friendship.id}`, {
+    token: alice.token,
+  });
+  assert.equal(
+    pendingActivity.activity.filter((item) => item.kind === "settlement").length,
+    0,
+  );
+
+  const payerConfirm = await fetch(
+    `${baseUrl}/settlements/${pendingSettlement.settlement.id}/confirm`,
+    {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${bob.token}` },
+    },
+  );
+  assert.equal(payerConfirm.status, 403);
+
+  const confirmUpdateReceived = waitForFriendshipUpdate(streamReader);
+  const partialSettlement = await api(
+    `/settlements/${pendingSettlement.settlement.id}/confirm`,
+    { method: "PATCH", token: alice.token },
+  );
+  await confirmUpdateReceived;
   await streamReader.cancel();
+  assert.equal(partialSettlement.settlement.status, "CONFIRMED");
+  assert.ok(partialSettlement.settlement.confirmedAt);
+
+  const reconfirm = await fetch(
+    `${baseUrl}/settlements/${partialSettlement.settlement.id}/confirm`,
+    {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${alice.token}` },
+    },
+  );
+  assert.equal(reconfirm.status, 409);
 
   const afterSettlement = await api(`/balances/${friendship.id}`, { token: alice.token });
   assert.equal(afterSettlement.netPaise, 3_000);
+  assert.equal(afterSettlement.pendingToGetPaise, 0);
 
   const tooLarge = await fetch(`${baseUrl}/expenses`, {
     method: "POST",
@@ -247,7 +328,23 @@ try {
   const afterEqualUpdate = await api(`/balances/${friendship.id}`, { token: alice.token });
   assert.equal(afterEqualUpdate.netPaise, 8_000);
 
-  // --- Settle full archives active rows, keeps activity history ---
+  // A pending claim must not change the balance before confirmation.
+  const pendingBeforeClear = await api("/settlements", {
+    method: "POST",
+    token: bob.token,
+    body: {
+      payerId: bob.user.id,
+      payeeId: alice.user.id,
+      amountPaise: 500,
+      method: "CASH",
+    },
+  });
+  assert.equal(pendingBeforeClear.settlement.status, "PENDING");
+  const beforeSettle = await api(`/balances/${friendship.id}`, { token: alice.token });
+  assert.equal(beforeSettle.netPaise, 8_000);
+  assert.equal(beforeSettle.pendingToGetPaise, 500);
+
+  // --- Settle full archives active rows, rejects pending claims, keeps history ---
   const settleResult = await api(`/settlements/${friendship.id}/settle-full`, {
     method: "POST",
     token: alice.token,
@@ -256,6 +353,8 @@ try {
 
   const afterSettle = await api(`/balances/${friendship.id}`, { token: alice.token });
   assert.equal(afterSettle.netPaise, 0);
+  assert.equal(afterSettle.pendingToGetPaise, 0);
+  assert.equal(afterSettle.pendingToPayPaise, 0);
 
   const remainingExpenses = await api(`/expenses?friendshipId=${friendship.id}`, {
     token: alice.token,
@@ -265,7 +364,15 @@ try {
   const activeSettlements = await api(`/settlements?friendshipId=${friendship.id}`, {
     token: alice.token,
   });
-  assert.equal(activeSettlements.settlements.length, 0);
+  assert.equal(
+    activeSettlements.settlements.filter((s) => s.status !== "REJECTED").length,
+    0,
+  );
+  const rejectedPending = activeSettlements.settlements.find(
+    (s) => s.id === pendingBeforeClear.settlement.id,
+  );
+  assert.ok(rejectedPending);
+  assert.equal(rejectedPending.status, "REJECTED");
 
   const activity = await api(`/activity/${friendship.id}`, {
     token: alice.token,
@@ -283,8 +390,48 @@ try {
     (item) => item.settlement.amountPaise === 8_000,
   );
   assert.ok(fullSettlement);
-  assert.equal(fullSettlement.settlement.fromUser.id, bob.user.id);
-  assert.equal(fullSettlement.settlement.toUser.id, alice.user.id);
+  assert.equal(fullSettlement.settlement.status, "CONFIRMED");
+  assert.equal(fullSettlement.settlement.payer.id, bob.user.id);
+  assert.equal(fullSettlement.settlement.payee.id, alice.user.id);
+  assert.equal(fullSettlement.settlement.method, "OTHER");
+
+  // Reject flow: payee rejects a payee-claimed-at-first pending settlement.
+  const rejectable = await api("/settlements", {
+    method: "POST",
+    token: bob.token,
+    body: {
+      payerId: bob.user.id,
+      payeeId: alice.user.id,
+      amountPaise: 1_000,
+      method: "UPI",
+    },
+  });
+  const rejectByPayer = await fetch(
+    `${baseUrl}/settlements/${rejectable.settlement.id}/reject`,
+    {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${bob.token}` },
+    },
+  );
+  assert.equal(rejectByPayer.status, 403);
+  const rejected = await api(
+    `/settlements/${rejectable.settlement.id}/reject`,
+    { method: "PATCH", token: alice.token },
+  );
+  assert.equal(rejected.settlement.status, "REJECTED");
+  assert.equal(rejected.settlement.confirmedAt, null);
+  const rejectAgain = await fetch(
+    `${baseUrl}/settlements/${rejectable.settlement.id}/reject`,
+    {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${alice.token}` },
+    },
+  );
+  assert.equal(rejectAgain.status, 409);
+  const afterReject = await api(`/balances/${friendship.id}`, { token: alice.token });
+  assert.equal(afterReject.netPaise, 0);
+  assert.equal(afterReject.pendingToGetPaise, 0);
+  assert.equal(afterReject.pendingToPayPaise, 0);
 
   // Cleared rows stay immutable: old settlement cannot be edited again.
   const editCleared = await fetch(

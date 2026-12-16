@@ -9,6 +9,7 @@
     "check:fast": "cd client && npx tsc -b && npm run lint",
     "check:build": "cd client && npm run build && cd ../server && npx tsc --noEmit",
     "check:task": "npm run check:fast && npm run check:build",
+    "test:unit": "npm test --prefix server",
     "test:api": "npm run db:up && npm run build --prefix server && node server/scripts/api-smoke.mjs"
   }
 }

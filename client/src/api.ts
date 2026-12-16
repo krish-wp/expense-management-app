@@ -45,7 +45,13 @@ function cacheClear() {
   cache.clear()
 }
 
-export type User = { id: string; email: string; name: string; phone: string }
+export type User = {
+  id: string
+  email: string
+  name: string
+  phone: string
+  upiId: string | null
+}
 
 export type Friendship = {
   id: string
@@ -72,14 +78,22 @@ export type Expense = {
   updatedAt: string
 }
 
+export type SettlementMethod = 'UPI' | 'CASH' | 'OTHER'
+export type SettlementStatus = 'PENDING' | 'CONFIRMED' | 'REJECTED'
+
 export type Settlement = {
   id: string
   friendshipId: string
-  fromUser: User
-  toUser: User
+  payer: User
+  payee: User
   amountPaise: number
+  method: SettlementMethod
+  status: SettlementStatus
+  upiRefId: string | null
+  note: string | null
   addedBy: User
   createdAt: string
+  confirmedAt: string | null
 }
 
 export type Balance = {
@@ -87,6 +101,8 @@ export type Balance = {
   netPaise: number
   youOwePaise: number
   friendOwesPaise: number
+  pendingToPayPaise: number
+  pendingToGetPaise: number
 }
 
 export type ActivityItem =
@@ -166,6 +182,11 @@ export const api = {
     request<{ user: User }>('/users/me', {
       method: 'PATCH',
       body: JSON.stringify(body),
+    }),
+  updateUpi: (upiId: string | null) =>
+    request<{ user: User }>('/users/me/upi', {
+      method: 'PATCH',
+      body: JSON.stringify({ upiId }),
     }),
   changePassword: (body: { currentPassword: string; newPassword: string }) =>
     request<{ ok: boolean }>('/auth/password', {
@@ -254,19 +275,26 @@ export const api = {
       fresh ? { cache: 'no-store' } : {},
     ),
   createSettlement: (body: {
-    friendshipId: string
-    fromUserId: string
-    toUserId: string
+    payerId: string
+    payeeId: string
     amountPaise: number
+    method: SettlementMethod
+    upiRefId?: string | null
+    note?: string | null
   }) =>
     request<{ settlement: Settlement }>('/settlements', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-  settleFull: (friendshipId: string) =>
-    request<{ ok: boolean; netPaise: number }>(
-      `/settlements/${encodeURIComponent(friendshipId)}/settle-full`,
-      { method: 'POST' },
+  confirmSettlement: (id: string) =>
+    request<{ settlement: Settlement }>(
+      `/settlements/${encodeURIComponent(id)}/confirm`,
+      { method: 'PATCH' },
+    ),
+  rejectSettlement: (id: string) =>
+    request<{ settlement: Settlement }>(
+      `/settlements/${encodeURIComponent(id)}/reject`,
+      { method: 'PATCH' },
     ),
   editSettlement: (id: string, amountPaise: number) =>
     request<{ settlement: Settlement }>(`/settlements/${encodeURIComponent(id)}`, {

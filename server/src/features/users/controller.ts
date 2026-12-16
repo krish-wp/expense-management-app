@@ -2,14 +2,19 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import { badRequest, conflict, notFound } from "../../shared/errors.js";
 import { userId } from "../../shared/http.js";
+import { parseUpiId } from "../../shared/upi.js";
 import { normalizePhone } from "../auth/service.js";
-import { getUserById, searchByEmail, updateMe } from "./service.js";
+import { getUserById, searchByEmail, updateMe, updateUpi } from "./service.js";
 
 const emailSchema = z.string().email().transform((e) => e.trim().toLowerCase());
 
 const updateSchema = z.object({
   name: z.string().trim().min(1).max(80).optional(),
   phone: z.string().trim().min(1).max(20).optional(),
+});
+
+const upiSchema = z.object({
+  upiId: z.string().nullable(),
 });
 
 export async function searchHandler(req: Request, res: Response) {
@@ -61,5 +66,22 @@ export async function updateMeHandler(req: Request, res: Response) {
     return;
   }
 
+  res.json({ user: result.user });
+}
+
+export async function updateUpiHandler(req: Request, res: Response) {
+  const parsed = upiSchema.safeParse(req.body);
+  if (!parsed.success) {
+    badRequest(res, "upiId required (use null or empty string to clear)");
+    return;
+  }
+
+  const upi = parseUpiId(parsed.data.upiId);
+  if (!upi.ok) {
+    badRequest(res, upi.error);
+    return;
+  }
+
+  const result = await updateUpi(userId(req), upi.upiId);
   res.json({ user: result.user });
 }

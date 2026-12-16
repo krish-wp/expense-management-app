@@ -29,7 +29,13 @@ export async function getUserById(id: string): Promise<GetUserResult> {
   return { status: 200, user };
 }
 
-type ProfileUser = { id: string; email: string; name: string; phone: string };
+type ProfileUser = {
+  id: string;
+  email: string;
+  name: string;
+  phone: string;
+  upiId: string | null;
+};
 
 type UpdateResult = { user: ProfileUser } | { error: string };
 
@@ -53,8 +59,20 @@ export async function updateMe(
       ...(input.name !== undefined ? { name: input.name } : {}),
       ...(input.phone !== undefined ? { phone: input.phone } : {}),
     },
-    select: { id: true, email: true, name: true, phone: true },
+    select: { id: true, email: true, name: true, phone: true, upiId: true },
   });
 
+  return { user };
+}
+
+export async function updateUpi(
+  me: string,
+  upiId: string | null,
+): Promise<{ user: ProfileUser }> {
+  const user = await prisma.user.update({
+    where: { id: me },
+    data: { upiId },
+    select: { id: true, email: true, name: true, phone: true, upiId: true },
+  });
   return { user };
 }
