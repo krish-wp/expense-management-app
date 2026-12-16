@@ -120,10 +120,24 @@ export async function getAllBalances(
     }),
   ]);
 
+  const expensesByFriendship = new Map<string, ExpenseRow[]>();
+  for (const expense of expenses) {
+    const rows = expensesByFriendship.get(expense.friendshipId);
+    if (rows) rows.push(expense);
+    else expensesByFriendship.set(expense.friendshipId, [expense]);
+  }
+
+  const settlementsByFriendship = new Map<string, SettlementRow[]>();
+  for (const settlement of settlements) {
+    const rows = settlementsByFriendship.get(settlement.friendshipId);
+    if (rows) rows.push(settlement);
+    else settlementsByFriendship.set(settlement.friendshipId, [settlement]);
+  }
+
   const balances = friendships.map((f) => {
     const otherId = f.user1Id === me ? f.user2Id : f.user1Id;
-    const fExpenses = expenses.filter((e) => e.friendshipId === f.id);
-    const fSettlements = settlements.filter((s) => s.friendshipId === f.id);
+    const fExpenses = expensesByFriendship.get(f.id) ?? [];
+    const fSettlements = settlementsByFriendship.get(f.id) ?? [];
     const netPaise = computeNet(me, otherId, fExpenses, fSettlements);
     return {
       friendshipId: f.id,
