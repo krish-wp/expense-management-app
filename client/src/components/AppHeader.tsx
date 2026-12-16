@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
 import { useAuth } from '../auth'
 import { Avatar } from './Avatar'
-import { NotificationBell } from './NotificationBell'
 
 export function AppHeader() {
   const { user, logout } = useAuth()
@@ -46,7 +45,6 @@ export function AppHeader() {
             >
               <Avatar name={user.name} size="sm" ariaLabel={user.name} />
             </Link>
-            <NotificationBell />
             <button
               type="button"
               onClick={logout}
