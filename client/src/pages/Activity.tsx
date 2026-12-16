@@ -13,6 +13,7 @@ import { EmptyState } from '../components/EmptyState'
 import { Skeleton } from '../components/Skeleton'
 import { useToast } from '../components/Toast'
 import { useAutoRefresh } from '../hooks/useAutoRefresh'
+import { useFriendshipEvents } from '../hooks/useFriendshipEvents'
 
 export function Activity() {
   const { friendshipId = '' } = useParams()
@@ -58,7 +59,7 @@ export function Activity() {
     const id = friendshipId
     try {
       setActivityLoading(true)
-      const act = await api.getActivity(id)
+      const act = await api.getActivity(id, true)
       if (idRef.current !== id) return
       setActivity(act.activity)
     } catch (err) {
@@ -81,7 +82,7 @@ export function Activity() {
     const id = friendshipId
     if (!user || !id) return
     void api
-      .getActivity(id)
+      .getActivity(id, true)
       .then((act) => {
         if (idRef.current !== id) return
         setActivity(act.activity)
@@ -90,7 +91,8 @@ export function Activity() {
         // Background refresh — ignore transient failures silently.
       })
   }, [user, friendshipId])
-  useAutoRefresh(refresh)
+  useFriendshipEvents(user ? friendshipId : undefined, refresh)
+  useAutoRefresh(refresh, 30_000)
 
   if (loading) {
     return (

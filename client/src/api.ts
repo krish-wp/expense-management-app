@@ -126,6 +126,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const cacheKey = isGet && !skipCache ? `${API_BASE}${path}` : null
 
   if (!isGet) cacheClear()
+  if (isGet && skipCache) cache.delete(`${API_BASE}${path}`)
 
   if (cacheKey) {
     const cached = cacheGet<T>(cacheKey)
@@ -177,9 +178,10 @@ export const api = {
     ),
   getUser: (id: string) =>
     request<{ user: User }>(`/users/${encodeURIComponent(id)}`),
-  listFriendships: (status?: 'PENDING' | 'ACCEPTED') =>
+  listFriendships: (status?: 'PENDING' | 'ACCEPTED', fresh = false) =>
     request<{ friendships: Friendship[] }>(
       `/friendships${status ? `?status=${status}` : ''}`,
+      fresh ? { cache: 'no-store' } : {},
     ),
   sendFriendRequest: (email: string) =>
     request<{ friendship: Friendship }>('/friendships', {
@@ -210,9 +212,10 @@ export const api = {
       `/friendships/${encodeURIComponent(friendshipId)}`,
     ),
 
-  listExpenses: (friendshipId: string) =>
+  listExpenses: (friendshipId: string, fresh = false) =>
     request<{ expenses: Expense[] }>(
       `/expenses?friendshipId=${encodeURIComponent(friendshipId)}`,
+      fresh ? { cache: 'no-store' } : {},
     ),
   getExpense: (id: string) =>
     request<{ expense: Expense }>(`/expenses/${encodeURIComponent(id)}`),
@@ -274,13 +277,21 @@ export const api = {
       method: 'DELETE',
     }),
 
-  getBalance: (friendshipId: string) =>
-    request<Balance>(`/balances/${encodeURIComponent(friendshipId)}`),
-  getAllBalances: () => request<{ balances: Balance[] }>('/balances'),
+  getBalance: (friendshipId: string, fresh = false) =>
+    request<Balance>(
+      `/balances/${encodeURIComponent(friendshipId)}`,
+      fresh ? { cache: 'no-store' } : {},
+    ),
+  getAllBalances: (fresh = false) =>
+    request<{ balances: Balance[] }>(
+      '/balances',
+      fresh ? { cache: 'no-store' } : {},
+    ),
 
-  getActivity: (friendshipId: string) =>
+  getActivity: (friendshipId: string, fresh = false) =>
     request<{ activity: ActivityItem[] }>(
       `/activity/${encodeURIComponent(friendshipId)}`,
+      fresh ? { cache: 'no-store' } : {},
     ),
 
   listNotifications: (limit = 20) =>
@@ -327,6 +338,57 @@ export const api = {
       `/invitations/${encodeURIComponent(token)}/accept`,
       { method: 'POST' },
     ),
+  streamFriendshipUpdates: async (
+    friendshipId: string | null,
+    onUpdate: () => void,
+    signal: AbortSignal,
+  ) => {
+    const token = getToken()
+    if (!token) throw new ApiError('Unauthorized', 401)
+
+    const path = friendshipId
+      ? `/events?friendshipId=${encodeURIComponent(friendshipId)}`
+      : '/events'
+    const response = await fetch(`${API_BASE}${path}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+      signal,
+    })
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}))
+      throw new ApiError(
+        (data as { error?: string }).error || response.statusText,
+        response.status,
+      )
+    }
+    if (!response.body) throw new Error('Realtime stream is unavailable')
+
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    try {
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) return
+        buffer += decoder.decode(value, { stream: true })
+        const frames = buffer.split(/\r?\n\r?\n/)
+        buffer = frames.pop() ?? ''
+        for (const frame of frames) {
+          if (
+            frame.split(/\r?\n/).some((line) =>
+              line === 'event: friendship.connected' ||
+              line === 'event: friendship.updated' ||
+              line === 'event: friendship.removed',
+            )
+          ) {
+            onUpdate()
+          }
+        }
+      }
+    } finally {
+      reader.releaseLock()
+    }
+  },
 }
 
 /** Parse a rupee string like "123.45" into integer paise without float math. Returns null on invalid input. Pass allowZero for split shares, where ₹0 is valid. */

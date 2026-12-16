@@ -12,6 +12,7 @@ import { balancesRouter } from "./features/balances/routes.js";
 import { activityRouter } from "./features/activity/routes.js";
 import { notificationsRouter } from "./features/notifications/routes.js";
 import { invitationsRouter } from "./features/invitations/routes.js";
+import { eventsRouter } from "./features/events/routes.js";
 import { errorHandler } from "./shared/errors.js";
 
 const app = express();
@@ -58,6 +59,7 @@ app.use("/balances", balancesRouter);
 app.use("/activity", activityRouter);
 app.use("/notifications", notificationsRouter);
 app.use("/invitations", invitationsRouter);
+app.use("/events", eventsRouter);
 app.use(errorHandler);
 
 app.listen(port, () => {

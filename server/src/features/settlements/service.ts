@@ -2,6 +2,7 @@ import { prisma } from "../../shared/prisma.js";
 import { loadAcceptedFriendship } from "../../shared/friendshipAccess.js";
 import { computeNet } from "../balances/service.js";
 import { createNotification } from "../notifications/service.js";
+import { publishFriendshipUpdate } from "../events/service.js";
 import { serializeSettlement, type SerializedSettlement } from "./serializer.js";
 
 const settlementInclude = {
@@ -72,6 +73,7 @@ export async function settleFull(
     await tx.expense.deleteMany({ where: { friendshipId: friendship.id } });
     await tx.settlement.deleteMany({ where: { friendshipId: friendship.id } });
   });
+  publishFriendshipUpdate(friendship.id);
 
   return { status: 200, netPaise: 0 };
 }
@@ -102,6 +104,7 @@ export async function createSettlement(
     },
     include: settlementInclude,
   });
+  publishFriendshipUpdate(friendship.id);
 
   const other = participants.find((p) => p !== me);
   if (other) {
@@ -136,6 +139,7 @@ export async function editSettlement(
     data: { amountPaise },
     include: settlementInclude,
   });
+  publishFriendshipUpdate(friendship.id);
 
   return { status: 200, settlement: serializeSettlement(updated) };
 }
@@ -154,6 +158,7 @@ export async function deleteSettlement(
   if (!friendship) return { status: 403, error: "Forbidden" };
 
   await prisma.settlement.delete({ where: { id: settlementId } });
+  publishFriendshipUpdate(friendship.id);
 
   return { status: 200 };
 }

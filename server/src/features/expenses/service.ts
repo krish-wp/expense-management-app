@@ -2,6 +2,7 @@ import { prisma } from "../../shared/prisma.js";
 import { loadAcceptedFriendship } from "../../shared/friendshipAccess.js";
 import { isValidCustomSplit } from "../../shared/money.js";
 import { createNotification } from "../notifications/service.js";
+import { publishFriendshipUpdate } from "../events/service.js";
 import { serializeExpense, type SerializedExpense } from "./serializer.js";
 
 const expenseInclude = {
@@ -95,6 +96,7 @@ export async function createExpense(
     },
     include: expenseInclude,
   });
+  publishFriendshipUpdate(friendship.id);
 
   const other = participants.find((p) => p !== me);
   if (other) {
@@ -171,6 +173,7 @@ export async function updateExpense(
     },
     include: expenseInclude,
   });
+  publishFriendshipUpdate(friendship.id);
 
   return { status: 200, expense: serializeExpense(expense) };
 }
@@ -190,5 +193,6 @@ export async function deleteExpense(
   }
 
   await prisma.expense.delete({ where: { id: expenseId } });
+  publishFriendshipUpdate(friendship.id);
   return { status: 200 };
 }

@@ -42,6 +42,31 @@ async function api(path, { method = "GET", token, body } = {}) {
   return data;
 }
 
+async function waitForFriendshipUpdate(reader) {
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let timeout;
+  try {
+    await Promise.race([
+      (async () => {
+        while (!buffer.includes("event: friendship.updated")) {
+          const { done, value } = await reader.read();
+          if (done) throw new Error("Realtime event stream closed unexpectedly");
+          buffer += decoder.decode(value, { stream: true });
+        }
+      })(),
+      new Promise((_, reject) => {
+        timeout = setTimeout(
+          () => reject(new Error("Timed out waiting for realtime update")),
+          5_000,
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 let sequence = 0;
 async function signup(label) {
   sequence += 1;
@@ -89,6 +114,20 @@ try {
     body: { action: "accept" },
   });
 
+  const unauthorizedStream = await fetch(`${baseUrl}/events`, {
+    headers: { Authorization: "Bearer invalid" },
+  });
+  assert.equal(unauthorizedStream.status, 401);
+
+  const streamResponse = await fetch(
+    `${baseUrl}/events?friendshipId=${encodeURIComponent(friendship.id)}`,
+    { headers: { Authorization: `Bearer ${bob.token}` } },
+  );
+  assert.equal(streamResponse.status, 200);
+  assert.match(streamResponse.headers.get("content-type") ?? "", /text\/event-stream/);
+  const streamReader = streamResponse.body.getReader();
+  const updateReceived = waitForFriendshipUpdate(streamReader);
+
   await api("/expenses", {
     method: "POST",
     token: alice.token,
@@ -100,10 +139,12 @@ try {
       splitMode: "EQUAL",
     },
   });
+  await updateReceived;
 
   const beforeSettlement = await api(`/balances/${friendship.id}`, { token: alice.token });
   assert.equal(beforeSettlement.netPaise, 5_000);
 
+  const settlementUpdateReceived = waitForFriendshipUpdate(streamReader);
   await api("/settlements", {
     method: "POST",
     token: bob.token,
@@ -114,6 +155,8 @@ try {
       amountPaise: 2_000,
     },
   });
+  await settlementUpdateReceived;
+  await streamReader.cancel();
 
   const afterSettlement = await api(`/balances/${friendship.id}`, { token: alice.token });
   assert.equal(afterSettlement.netPaise, 3_000);
@@ -210,6 +253,11 @@ try {
   // request below would miss it and create a second ACCEPTED friendship.
   const carol = await signup("Carol");
   const dave = await signup("Dave");
+  const nonParticipantStream = await fetch(
+    `${baseUrl}/events?friendshipId=${encodeURIComponent(friendship.id)}`,
+    { headers: { Authorization: `Bearer ${carol.token}` } },
+  );
+  assert.equal(nonParticipantStream.status, 404);
 
   const { invitation: daveInvite } = await api("/invitations", {
     method: "POST",

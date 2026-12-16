@@ -8,6 +8,11 @@ One-to-one expense sharing (no groups). See [agents.md](./agents.md).
 - `server/` — Express + Prisma + PostgreSQL
 - `docker-compose.yml` — Postgres
 
+Expense and repayment changes are pushed to connected clients over authenticated
+server-sent events. The event broker is in-memory, so run one API process or add
+a shared pub/sub adapter before scaling the API horizontally. Periodic refresh
+remains enabled as a fallback.
+
 ## Setup
 
 1. Start Docker Desktop, then:

@@ -1,6 +1,7 @@
 import { prisma } from "../../shared/prisma.js";
 import { loadFriendshipAccess } from "../../shared/friendshipAccess.js";
 import { createNotification } from "../notifications/service.js";
+import { removeFriendshipSubscriptions } from "../events/service.js";
 import { orderedPair } from "./pair.js";
 import { serializeFriendship, type SerializedFriendship } from "./serializer.js";
 
@@ -149,6 +150,7 @@ export async function removeFriendship(me: string, id: string): Promise<RemoveRe
   }
 
   await prisma.friendship.delete({ where: { id } });
+  removeFriendshipSubscriptions(id);
   return { status: 200, ok: true };
 }
 
