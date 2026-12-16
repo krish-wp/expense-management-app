@@ -6,8 +6,8 @@ import { orderedPair } from "./pair.js";
 import { serializeFriendship, type SerializedFriendship } from "./serializer.js";
 
 const friendshipInclude = {
-  user1: { select: { id: true, email: true, name: true } },
-  user2: { select: { id: true, email: true, name: true } },
+  user1: { select: { id: true, email: true, name: true, upiId: true } },
+  user2: { select: { id: true, email: true, name: true, upiId: true } },
 } as const;
 
 export type ListResult = { friendships: SerializedFriendship[] };

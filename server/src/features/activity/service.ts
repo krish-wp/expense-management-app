@@ -26,10 +26,10 @@ export async function getActivity(
       orderBy: { createdAt: "desc" },
     }),
     prisma.settlement.findMany({
-      where: { friendshipId: friendship.id },
+      where: { friendshipId: friendship.id, status: "CONFIRMED" },
       include: {
-        fromUser: { select: { id: true, email: true, name: true } },
-        toUser: { select: { id: true, email: true, name: true } },
+        payer: { select: { id: true, email: true, name: true } },
+        payee: { select: { id: true, email: true, name: true } },
         addedBy: { select: { id: true, email: true, name: true } },
       },
       orderBy: { createdAt: "desc" },

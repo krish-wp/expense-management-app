@@ -80,10 +80,12 @@ export function ExpenseList({
       (expense) =>
         ({ kind: 'expense' as const, at: expense.createdAt, expense }),
     ),
-    ...settlements.map(
-      (settlement) =>
-        ({ kind: 'settlement' as const, at: settlement.createdAt, settlement }),
-    ),
+    ...settlements
+      .filter((settlement) => settlement.status === 'CONFIRMED')
+      .map(
+        (settlement) =>
+          ({ kind: 'settlement' as const, at: settlement.createdAt, settlement }),
+      ),
   ].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0))
 
   async function handleEditSave(id: string, amountPaise: number) {

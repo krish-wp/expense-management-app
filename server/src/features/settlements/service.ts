@@ -3,19 +3,30 @@ import { loadAcceptedFriendship } from "../../shared/friendshipAccess.js";
 import { computeNet } from "../balances/service.js";
 import { createNotification } from "../notifications/service.js";
 import { publishFriendshipUpdate } from "../events/service.js";
+import { orderedPair } from "../friendships/pair.js";
 import { serializeSettlement, type SerializedSettlement } from "./serializer.js";
 
 const settlementInclude = {
-  fromUser: { select: { id: true, email: true, name: true } },
-  toUser: { select: { id: true, email: true, name: true } },
+  payer: { select: { id: true, email: true, name: true } },
+  payee: { select: { id: true, email: true, name: true } },
   addedBy: { select: { id: true, email: true, name: true } },
 } as const;
 
-export type ServiceError = { status: 400 | 403 | 404; error: string };
+export type ServiceError = { status: 400 | 403 | 404 | 409; error: string };
 export type SettlementResult = { status: 201; settlement: SerializedSettlement };
 export type ListResult = { status: 200; settlements: SerializedSettlement[] };
 export type EditResult = { status: 200; settlement: SerializedSettlement };
 export type DeleteResult = { status: 200 };
+export type TransitionResult = { status: 200; settlement: SerializedSettlement };
+
+export type CreateSettlementInput = {
+  payerId: string;
+  payeeId: string;
+  amountPaise: number;
+  method: "UPI" | "CASH" | "OTHER";
+  upiRefId?: string | null;
+  note?: string | null;
+};
 
 export function isServiceError(
   r: { status: number } | ServiceError,
@@ -23,15 +34,40 @@ export function isServiceError(
   return "error" in r;
 }
 
+async function loadAcceptedFriendshipBetween(
+  userA: string,
+  userB: string,
+) {
+  const [user1Id, user2Id] = orderedPair(userA, userB);
+  const friendship = await prisma.friendship.findUnique({
+    where: { user1Id_user2Id: { user1Id, user2Id } },
+  });
+  return friendship?.status === "ACCEPTED" ? friendship : null;
+}
+
 export async function listSettlements(
   me: string,
-  friendshipId: string,
+  target: { friendId?: string; friendshipId?: string },
 ): Promise<ListResult | ServiceError> {
-  const friendship = await loadAcceptedFriendship(friendshipId, me);
-  if (!friendship) return { status: 404, error: "Friendship not found" };
+  let friendshipId: string;
+
+  if (target.friendId) {
+    if (target.friendId === me) {
+      return { status: 400, error: "friendId must be another user" };
+    }
+    const friendship = await loadAcceptedFriendshipBetween(me, target.friendId);
+    if (!friendship) return { status: 404, error: "Friendship not found" };
+    friendshipId = friendship.id;
+  } else if (target.friendshipId) {
+    const friendship = await loadAcceptedFriendship(target.friendshipId, me);
+    if (!friendship) return { status: 404, error: "Friendship not found" };
+    friendshipId = friendship.id;
+  } else {
+    return { status: 400, error: "friendId query required" };
+  }
 
   const rows = await prisma.settlement.findMany({
-    where: { friendshipId: friendship.id, clearedAt: null },
+    where: { friendshipId, clearedAt: null },
     include: settlementInclude,
     orderBy: { createdAt: "desc" },
   });
@@ -54,26 +90,21 @@ export async function settleFull(
   });
   const settlements = await prisma.settlement.findMany({
     where: { friendshipId: friendship.id },
-    select: { amountPaise: true, fromUserId: true, toUserId: true },
+    select: { amountPaise: true, payerId: true, payeeId: true, status: true },
   });
 
-  const netPaise = computeNet(
-    me,
-    other,
-    expenses as unknown as { amountPaise: number; paidById: string; splitMode: "NONE" | "EQUAL" | "CUSTOM"; otherSharePaise: number | null }[],
-    settlements as unknown as { amountPaise: number; fromUserId: string; toUserId: string }[],
-  );
+  const netPaise = computeNet(me, other, expenses, settlements);
 
   if (netPaise === 0) {
     return { status: 200, netPaise: 0 };
   }
 
-  // Close the active ledger and record the balance as a settlement from the
-  // debtor to the creditor. Rows stay in the database so Activity keeps the
-  // full history, but clearedAt hides them from the friend's active list.
+  // Close the active ledger and record the balance as a confirmed settlement
+  // from the debtor to the creditor. Rows stay in the database so Activity keeps
+  // the full history, but clearedAt hides them from the friend's active list.
   const amountPaise = Math.abs(netPaise);
-  const fromUserId = netPaise > 0 ? other : me;
-  const toUserId = netPaise > 0 ? me : other;
+  const payerId = netPaise > 0 ? other : me;
+  const payeeId = netPaise > 0 ? me : other;
   const clearedAt = new Date();
 
   await prisma.$transaction(async (tx) => {
@@ -82,17 +113,24 @@ export async function settleFull(
       data: { clearedAt },
     });
     await tx.settlement.updateMany({
-      where: { friendshipId: friendship.id, clearedAt: null },
+      where: { friendshipId: friendship.id, clearedAt: null, status: "CONFIRMED" },
       data: { clearedAt },
+    });
+    await tx.settlement.updateMany({
+      where: { friendshipId: friendship.id, clearedAt: null, status: "PENDING" },
+      data: { status: "REJECTED" },
     });
     await tx.settlement.create({
       data: {
         friendshipId: friendship.id,
-        fromUserId,
-        toUserId,
+        payerId,
+        payeeId,
         amountPaise,
+        method: "OTHER",
+        status: "CONFIRMED",
         addedById: me,
         clearedAt,
+        confirmedAt: clearedAt,
       },
     });
   });
@@ -111,44 +149,126 @@ export async function settleFull(
 
 export async function createSettlement(
   me: string,
-  input: { friendshipId: string; fromUserId: string; toUserId: string; amountPaise: number },
+  input: CreateSettlementInput,
 ): Promise<SettlementResult | ServiceError> {
-  const friendship = await loadAcceptedFriendship(input.friendshipId, me);
-  if (!friendship) return { status: 404, error: "Friendship not found" };
+  const upiRefId = input.upiRefId?.trim() ? input.upiRefId.trim() : null;
+  const note = input.note?.trim() ? input.note.trim() : null;
 
-  const participants = [friendship.user1Id, friendship.user2Id];
-  const validPair =
-    participants.includes(input.fromUserId) &&
-    participants.includes(input.toUserId) &&
-    input.fromUserId !== input.toUserId;
-  if (!validPair) {
-    return { status: 400, error: "fromUserId and toUserId must be the two participants" };
-  }
+  const result = await prisma.$transaction(async (tx) => {
+    if (input.payerId === input.payeeId) {
+      return { status: 400 as const, error: "payerId and payeeId must be different" };
+    }
+    if (me !== input.payerId && me !== input.payeeId) {
+      return { status: 403 as const, error: "You must be the payer or payee" };
+    }
 
-  const settlement = await prisma.settlement.create({
-    data: {
-      friendshipId: friendship.id,
-      fromUserId: input.fromUserId,
-      toUserId: input.toUserId,
-      amountPaise: input.amountPaise,
-      addedById: me,
-    },
-    include: settlementInclude,
-  });
-  publishFriendshipUpdate(friendship.id);
-
-  const other = participants.find((p) => p !== me);
-  if (other) {
-    await createNotification({
-      userId: other,
-      actorId: me,
-      type: "SETTLEMENT_RECORDED",
-      friendshipId: friendship.id,
-      data: { amountPaise: input.amountPaise },
+    const [user1Id, user2Id] = orderedPair(input.payerId, input.payeeId);
+    const friendship = await tx.friendship.findUnique({
+      where: { user1Id_user2Id: { user1Id, user2Id } },
     });
-  }
+    if (!friendship || friendship.status !== "ACCEPTED") {
+      return { status: 403 as const, error: "Settlement requires an accepted friendship" };
+    }
 
-  return { status: 201, settlement: serializeSettlement(settlement) };
+    const isPayee = me === input.payeeId;
+    const settlement = await tx.settlement.create({
+      data: {
+        friendshipId: friendship.id,
+        payerId: input.payerId,
+        payeeId: input.payeeId,
+        amountPaise: input.amountPaise,
+        method: input.method,
+        status: isPayee ? "CONFIRMED" : "PENDING",
+        upiRefId,
+        note,
+        addedById: me,
+        confirmedAt: isPayee ? new Date() : null,
+      },
+      include: settlementInclude,
+    });
+
+    return { status: 201 as const, settlement };
+  });
+
+  if (isServiceError(result)) return result;
+
+  publishFriendshipUpdate(result.settlement.friendshipId);
+  const otherId = input.payerId === me ? input.payeeId : input.payerId;
+  await createNotification({
+    userId: otherId,
+    actorId: me,
+    type: "SETTLEMENT_RECORDED",
+    friendshipId: result.settlement.friendshipId,
+    data: { amountPaise: input.amountPaise },
+  });
+
+  return { status: 201, settlement: serializeSettlement(result.settlement) };
+}
+
+async function transitionPending(
+  me: string,
+  settlementId: string,
+  action: "confirm" | "reject",
+): Promise<TransitionResult | ServiceError> {
+  const result = await prisma.$transaction(async (tx) => {
+    const existing = await tx.settlement.findUnique({
+      where: { id: settlementId },
+      select: { id: true, payeeId: true, status: true },
+    });
+    if (!existing) {
+      return { status: 404 as const, error: "Settlement not found" };
+    }
+    if (existing.payeeId !== me) {
+      return {
+        status: 403 as const,
+        error: action === "confirm"
+          ? "Only the payee can confirm this settlement"
+          : "Only the payee can reject this settlement",
+      };
+    }
+    if (existing.status !== "PENDING") {
+      return {
+        status: 409 as const,
+        error: existing.status === "CONFIRMED"
+          ? "Settlement is already confirmed"
+          : "Settlement is already rejected",
+      };
+    }
+
+    const updatedCount = await tx.settlement.updateMany({
+      where: { id: settlementId, payeeId: me, status: "PENDING" },
+      data: action === "confirm"
+        ? { status: "CONFIRMED", confirmedAt: new Date() }
+        : { status: "REJECTED" },
+    });
+    if (updatedCount.count === 0) {
+      return { status: 409 as const, error: "Settlement is no longer pending" };
+    }
+
+    const updated = await tx.settlement.findUniqueOrThrow({
+      where: { id: settlementId },
+      include: settlementInclude,
+    });
+    return { status: 200 as const, settlement: updated };
+  });
+
+  if (isServiceError(result)) return result;
+  publishFriendshipUpdate(result.settlement.friendshipId);
+  return { status: 200, settlement: serializeSettlement(result.settlement) };
+}
+
+export function confirmSettlement(
+  me: string,
+  settlementId: string,
+): Promise<TransitionResult | ServiceError> {
+  return transitionPending(me, settlementId, "confirm");
+}
+
+export function rejectSettlement(
+  me: string,
+  settlementId: string,
+): Promise<TransitionResult | ServiceError> {
+  return transitionPending(me, settlementId, "reject");
 }
 
 export async function editSettlement(

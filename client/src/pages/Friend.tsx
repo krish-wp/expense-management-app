@@ -15,6 +15,7 @@ import {
   type Expense,
   type Friendship,
   type Settlement,
+  type SettlementMethod,
   type SplitMode,
 } from '../api'
 import { useAuth } from '../auth'
@@ -23,7 +24,8 @@ import { BalanceCard } from '../components/BalanceCard'
 import { ExpenseForm } from '../components/ExpenseForm'
 import { ExpenseList } from '../components/ExpenseList'
 import { EmptyState } from '../components/EmptyState'
-import { SettlementForm } from '../components/SettlementForm'
+import { PendingSettlement } from '../components/PendingSettlement'
+import { SettleUpModal } from '../components/SettleUpModal'
 import { Skeleton } from '../components/Skeleton'
 import { Spinner } from '../components/Spinner'
 import { useToast } from '../components/Toast'
@@ -47,8 +49,8 @@ export function Friend() {
   const [settlementsLoading, setSettlementsLoading] = useState(true)
   const [confirmingRemove, setConfirmingRemove] = useState(false)
   const [removeBusy, setRemoveBusy] = useState(false)
-  const [settling, setSettling] = useState(false)
-  const [repaying, setRepaying] = useState(false)
+  const [settleOpen, setSettleOpen] = useState(false)
+  const [pendingBusyId, setPendingBusyId] = useState<string | null>(null)
   const [expenseFormOpen, setExpenseFormOpen] = useState(true)
 
   const idRef = useRef(friendshipId)
@@ -70,7 +72,8 @@ export function Friend() {
     setSettlementsLoading(true)
     setConfirmingRemove(false)
     setRemoveBusy(false)
-    setRepaying(false)
+    setSettleOpen(false)
+    setPendingBusyId(null)
   }
 
   const me = user!
@@ -97,6 +100,7 @@ export function Friend() {
       const bal = await api.getBalance(id, true)
       if (idRef.current !== id) return
       setBalance(bal)
+      if (bal.netPaise === 0) setSettleOpen(false)
     } catch (err) {
       if (idRef.current !== id) return
       if (!silent) {
@@ -157,7 +161,10 @@ export function Friend() {
       ([bal, exp, setl]) => {
         if (idRef.current !== id) return
         if (startedAt < mutationStampRef.current) return
-        if (bal.status === 'fulfilled') setBalance(bal.value)
+        if (bal.status === 'fulfilled') {
+          setBalance(bal.value)
+          if (bal.value.netPaise === 0) setSettleOpen(false)
+        }
         if (exp.status === 'fulfilled') setExpenses(exp.value.expenses)
         if (setl.status === 'fulfilled') setSettlements(setl.value.settlements)
       },
@@ -170,6 +177,12 @@ export function Friend() {
   if (!user) return <Navigate to="/login" replace />
 
   const friend = friendship?.friend
+  const pendingSettlements = settlements.filter((s) => s.status === 'PENDING')
+  const confirmedSettlements = settlements.filter(
+    (s) => s.status === 'CONFIRMED',
+  )
+  const hasActiveLedger =
+    expenses.length > 0 || confirmedSettlements.length > 0
 
   async function handleCreate(input: {
     title: string
@@ -212,51 +225,95 @@ export function Friend() {
     }
   }
 
-  async function handleSettleFull() {
-    if (!balance || !friend) return
-    setSettling(true)
-    setError(null)
-    try {
-      await api.settleFull(friendshipId)
-      mutationStampRef.current = Date.now()
-      setExpenses([])
-      setSettlements([])
-      setRepaying(false)
-      setBalance((prev) =>
-        prev
-          ? { ...prev, netPaise: 0, youOwePaise: 0, friendOwesPaise: 0 }
-          : prev,
-      )
-      showToast('success', 'Settlement recorded')
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to settle up')
-      showToast('error', err instanceof Error ? err.message : 'Failed to settle up')
-    } finally {
-      setSettling(false)
-    }
-  }
-
-  async function handleRecordRepayment(input: {
-    fromUserId: string
-    toUserId: string
+  async function handleCreateSettlement(input: {
+    payerId: string
+    payeeId: string
     amountPaise: number
+    method: SettlementMethod
+    upiRefId: string | null
+    note: string | null
   }) {
     setError(null)
     try {
-      const { settlement } = await api.createSettlement({
-        friendshipId,
-        ...input,
-      })
+      const { settlement } = await api.createSettlement(input)
       mutationStampRef.current = Date.now()
       setSettlements((prev) => [settlement, ...prev])
       await loadBalance(true)
-      showToast('success', 'Repayment recorded')
+      showToast(
+        'success',
+        settlement.status === 'PENDING'
+          ? `Marked as paid — waiting for ${friend?.name ?? 'your friend'} to confirm`
+          : settlement.payee.id === me.id
+            ? 'Payment received — balance updated'
+            : 'Payment recorded',
+      )
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : 'Failed to record repayment'
+        err instanceof Error ? err.message : 'Failed to record payment'
       setError(message)
       showToast('error', message)
       throw err
+    }
+  }
+
+  async function handleConfirmSettlement(id: string) {
+    setPendingBusyId(id)
+    setError(null)
+    try {
+      const { settlement } = await api.confirmSettlement(id)
+      mutationStampRef.current = Date.now()
+      setSettlements((prev) =>
+        prev.map((item) => (item.id === id ? settlement : item)),
+      )
+      await loadBalance(true)
+      showToast('success', 'Payment confirmed')
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to confirm payment'
+      setError(message)
+      showToast('error', message)
+    } finally {
+      setPendingBusyId(null)
+    }
+  }
+
+  async function handleRejectSettlement(id: string) {
+    setPendingBusyId(id)
+    setError(null)
+    try {
+      const { settlement } = await api.rejectSettlement(id)
+      mutationStampRef.current = Date.now()
+      setSettlements((prev) =>
+        prev.map((item) => (item.id === id ? settlement : item)),
+      )
+      await loadBalance(true)
+      showToast('success', 'Payment rejected')
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to reject payment'
+      setError(message)
+      showToast('error', message)
+    } finally {
+      setPendingBusyId(null)
+    }
+  }
+
+  async function handleWithdrawSettlement(id: string) {
+    setPendingBusyId(id)
+    setError(null)
+    try {
+      await api.deleteSettlement(id)
+      mutationStampRef.current = Date.now()
+      setSettlements((prev) => prev.filter((item) => item.id !== id))
+      await loadBalance(true)
+      showToast('success', 'Payment request withdrawn')
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to withdraw payment'
+      setError(message)
+      showToast('error', message)
+    } finally {
+      setPendingBusyId(null)
     }
   }
 
@@ -350,19 +407,21 @@ export function Friend() {
               balance={balance}
               loading={friendshipLoading || balanceLoading}
               friendName={friend!.name}
-              onSettleFull={handleSettleFull}
-              onRecordRepayment={() => setRepaying(true)}
-              settling={settling}
+              onSettleUp={() => setSettleOpen(true)}
             />
-            {repaying && balance && balance.netPaise !== 0 && (
-              <div className="mt-3">
-                <SettlementForm
-                  me={me}
-                  friend={friend!}
-                  netPaise={balance.netPaise}
-                  onSubmit={handleRecordRepayment}
-                  onCancel={() => setRepaying(false)}
-                />
+            {pendingSettlements.length > 0 && (
+              <div className="mt-4 space-y-3">
+                {pendingSettlements.map((settlement) => (
+                  <PendingSettlement
+                    key={settlement.id}
+                    settlement={settlement}
+                    me={me}
+                    busy={pendingBusyId !== null}
+                    onConfirm={(id) => void handleConfirmSettlement(id)}
+                    onReject={(id) => void handleRejectSettlement(id)}
+                    onWithdraw={(id) => void handleWithdrawSettlement(id)}
+                  />
+                ))}
               </div>
             )}
           </div>
@@ -428,7 +487,7 @@ export function Friend() {
                     <Skeleton width="45%" height="14px" />
                   </div>
                 </div>
-              ) : expenses.length === 0 && settlements.length === 0 ? (
+              ) : !hasActiveLedger ? (
                 <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-6">
                   <EmptyState
                     icon={Receipt}
@@ -440,7 +499,7 @@ export function Friend() {
               ) : (
                 <ExpenseList
                   expenses={expenses}
-                  settlements={settlements}
+                  settlements={confirmedSettlements}
                   me={me}
                   friend={friend!}
                   onSettlementEdit={handleSettlementEdit}
@@ -502,6 +561,16 @@ export function Friend() {
               )}
             </div>
           </section>
+
+          {settleOpen && balance && friend && balance.netPaise !== 0 && (
+            <SettleUpModal
+              me={me}
+              friend={friend}
+              balance={balance}
+              onClose={() => setSettleOpen(false)}
+              onCreate={handleCreateSettlement}
+            />
+          )}
         </>
       ) : friendshipLoading ? (
         <div className="mt-3 space-y-6" aria-hidden="true">

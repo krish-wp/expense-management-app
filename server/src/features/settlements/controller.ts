@@ -4,19 +4,23 @@ import { badRequest } from "../../shared/errors.js";
 import { userId } from "../../shared/http.js";
 import { MAX_AMOUNT_PAISE } from "../../shared/money.js";
 import {
+  confirmSettlement,
   createSettlement,
   deleteSettlement,
   editSettlement,
   isServiceError,
   listSettlements,
+  rejectSettlement,
   settleFull,
 } from "./service.js";
 
 const createSchema = z.object({
-  friendshipId: z.string().min(1),
-  fromUserId: z.string().min(1),
-  toUserId: z.string().min(1),
+  payerId: z.string().min(1),
+  payeeId: z.string().min(1),
   amountPaise: z.number().int().positive().max(MAX_AMOUNT_PAISE),
+  method: z.enum(["UPI", "CASH", "OTHER"]),
+  upiRefId: z.string().trim().max(120).nullable().optional(),
+  note: z.string().trim().max(500).nullable().optional(),
 });
 
 const editSchema = z.object({
@@ -24,13 +28,15 @@ const editSchema = z.object({
 });
 
 export async function listHandler(req: Request, res: Response) {
-  const friendshipId = typeof req.query.friendshipId === "string" ? req.query.friendshipId : "";
-  if (!friendshipId) {
-    badRequest(res, "friendshipId query required");
+  const friendId = typeof req.query.friendId === "string" ? req.query.friendId : undefined;
+  const friendshipId =
+    typeof req.query.friendshipId === "string" ? req.query.friendshipId : undefined;
+  if (!friendId && !friendshipId) {
+    badRequest(res, "friendId query required");
     return;
   }
 
-  const result = await listSettlements(userId(req), friendshipId);
+  const result = await listSettlements(userId(req), { friendId, friendshipId });
   if (isServiceError(result)) {
     res.status(result.status).json({ error: result.error });
     return;
@@ -41,7 +47,7 @@ export async function listHandler(req: Request, res: Response) {
 export async function createHandler(req: Request, res: Response) {
   const parsed = createSchema.safeParse(req.body);
   if (!parsed.success) {
-    badRequest(res, "friendshipId, fromUserId, toUserId, amountPaise (>0) required");
+    badRequest(res, "payerId, payeeId, amountPaise (>0), and method (UPI, CASH, OTHER) required");
     return;
   }
 
@@ -51,6 +57,36 @@ export async function createHandler(req: Request, res: Response) {
     return;
   }
   res.status(201).json({ settlement: result.settlement });
+}
+
+export async function confirmHandler(req: Request, res: Response) {
+  const settlementId = typeof req.params.id === "string" ? req.params.id : "";
+  if (!settlementId) {
+    badRequest(res, "Settlement id required");
+    return;
+  }
+
+  const result = await confirmSettlement(userId(req), settlementId);
+  if (isServiceError(result)) {
+    res.status(result.status).json({ error: result.error });
+    return;
+  }
+  res.json({ settlement: result.settlement });
+}
+
+export async function rejectHandler(req: Request, res: Response) {
+  const settlementId = typeof req.params.id === "string" ? req.params.id : "";
+  if (!settlementId) {
+    badRequest(res, "Settlement id required");
+    return;
+  }
+
+  const result = await rejectSettlement(userId(req), settlementId);
+  if (isServiceError(result)) {
+    res.status(result.status).json({ error: result.error });
+    return;
+  }
+  res.json({ settlement: result.settlement });
 }
 
 export async function settleFullHandler(req: Request, res: Response) {
