@@ -16,11 +16,9 @@ export function buildUpiUri(input: {
   amountPaise: number
   note?: string
 }): string {
-  const params = new URLSearchParams()
-  params.set('pa', input.upiId.trim())
-  params.set('pn', input.payeeName.trim())
-  params.set('am', formatAmountPaise(input.amountPaise))
-  params.set('cu', 'INR')
+  const upiId = input.upiId.trim()
+  const payeeName = input.payeeName.trim()
+  const amount = formatAmountPaise(input.amountPaise)
 
   const note = (input.note ?? '')
     .replace(/[^a-zA-Z0-9 ]+/g, ' ')
@@ -28,7 +26,12 @@ export function buildUpiUri(input: {
     .trim()
     .slice(0, 45)
     .trim()
-  if (note) params.set('tn', note)
 
-  return `upi://pay?${params.toString()}`
+  // URLSearchParams encodes spaces as '+', which some UPI apps reject.
+  // encodeURIComponent encodes spaces as '%20'. The UPI id (pa) is already
+  // validated by isValidUpiId (only unreserved chars + '@'), so it stays raw.
+  let query = `pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR`
+  if (note) query += `&tn=${encodeURIComponent(note)}`
+
+  return `upi://pay?${query}`
 }
