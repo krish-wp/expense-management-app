@@ -31,7 +31,7 @@ export async function listSettlements(
   if (!friendship) return { status: 404, error: "Friendship not found" };
 
   const rows = await prisma.settlement.findMany({
-    where: { friendshipId: friendship.id },
+    where: { friendshipId: friendship.id, clearedAt: null },
     include: settlementInclude,
     orderBy: { createdAt: "desc" },
   });
@@ -68,12 +68,43 @@ export async function settleFull(
     return { status: 200, netPaise: 0 };
   }
 
-  // Clear all past expenses and settlements so the balance goes to zero.
+  // Close the active ledger and record the balance as a settlement from the
+  // debtor to the creditor. Rows stay in the database so Activity keeps the
+  // full history, but clearedAt hides them from the friend's active list.
+  const amountPaise = Math.abs(netPaise);
+  const fromUserId = netPaise > 0 ? other : me;
+  const toUserId = netPaise > 0 ? me : other;
+  const clearedAt = new Date();
+
   await prisma.$transaction(async (tx) => {
-    await tx.expense.deleteMany({ where: { friendshipId: friendship.id } });
-    await tx.settlement.deleteMany({ where: { friendshipId: friendship.id } });
+    await tx.expense.updateMany({
+      where: { friendshipId: friendship.id, clearedAt: null },
+      data: { clearedAt },
+    });
+    await tx.settlement.updateMany({
+      where: { friendshipId: friendship.id, clearedAt: null },
+      data: { clearedAt },
+    });
+    await tx.settlement.create({
+      data: {
+        friendshipId: friendship.id,
+        fromUserId,
+        toUserId,
+        amountPaise,
+        addedById: me,
+        clearedAt,
+      },
+    });
   });
   publishFriendshipUpdate(friendship.id);
+
+  await createNotification({
+    userId: other,
+    actorId: me,
+    type: "SETTLEMENT_RECORDED",
+    friendshipId: friendship.id,
+    data: { amountPaise },
+  });
 
   return { status: 200, netPaise: 0 };
 }
@@ -127,9 +158,11 @@ export async function editSettlement(
 ): Promise<EditResult | ServiceError> {
   const settlement = await prisma.settlement.findUnique({
     where: { id: settlementId },
-    select: { id: true, friendshipId: true },
+    select: { id: true, friendshipId: true, clearedAt: true },
   });
-  if (!settlement) return { status: 404, error: "Settlement not found" };
+  if (!settlement || settlement.clearedAt) {
+    return { status: 404, error: "Settlement not found" };
+  }
 
   const friendship = await loadAcceptedFriendship(settlement.friendshipId, me);
   if (!friendship) return { status: 403, error: "Forbidden" };
@@ -150,9 +183,11 @@ export async function deleteSettlement(
 ): Promise<DeleteResult | ServiceError> {
   const settlement = await prisma.settlement.findUnique({
     where: { id: settlementId },
-    select: { id: true, friendshipId: true },
+    select: { id: true, friendshipId: true, clearedAt: true },
   });
-  if (!settlement) return { status: 404, error: "Settlement not found" };
+  if (!settlement || settlement.clearedAt) {
+    return { status: 404, error: "Settlement not found" };
+  }
 
   const friendship = await loadAcceptedFriendship(settlement.friendshipId, me);
   if (!friendship) return { status: 403, error: "Forbidden" };

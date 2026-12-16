@@ -148,51 +148,64 @@ export function Notifications() {
   if (!user) return null
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 sm:px-6 py-6 sm:py-8">
-      <div className="flex items-center justify-between gap-2 border-b border-neutral-100 pb-3">
-        <h2 className="section-heading">Notifications</h2>
+    <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
+      <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
+            Your updates
+          </p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-[-0.045em] text-[#20231d] sm:text-4xl">
+            Notifications
+          </h1>
+          <p className="mt-2 text-sm text-[#73766d]">
+            A quiet place for everything happening in your circle.
+          </p>
+        </div>
         {count > 0 && (
           <button
             type="button"
             onClick={onMarkAll}
-            className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 active:scale-[.98] transition"
+            className="flex w-fit items-center gap-1.5 rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-3.5 py-2.5 text-xs font-semibold text-[#405424] hover:bg-[#edf6da] active:scale-[.98] transition"
           >
             <CheckCheck size={14} aria-hidden="true" />
             Mark all read
           </button>
         )}
-      </div>
+      </header>
 
       {loading ? (
-        <div className="mt-8 flex items-center justify-center min-h-[200px]">
+        <div className="flex min-h-[240px] items-center justify-center rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
           <Spinner label="Loading notifications…" />
         </div>
       ) : error ? (
-        <div className="mt-8 px-4 py-6 text-center rounded-xl border border-neutral-200 bg-white shadow-card">
-          <p className="text-sm text-red-700">{error}</p>
+        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] px-4 py-7 text-center">
+          <p className="text-sm text-[#8e4236]" role="alert">{error}</p>
           <button
             type="button"
             onClick={loadItems}
-            className="mt-3 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 active:scale-[.98] transition"
+            className="mt-3 rounded-xl bg-[#d7ef91] px-4 py-2.5 text-xs font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition"
           >
             Try again
           </button>
         </div>
       ) : items.length === 0 ? (
-        <EmptyState
-          icon={Bell}
-          title="No notifications yet"
-          hint="Activity from your friends will appear here."
-        />
+        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
+          <EmptyState
+            icon={Bell}
+            accent
+            title="Nothing new"
+            hint="Activity from your friends will appear here."
+          />
+        </div>
       ) : (
-        <ul className="mt-4 rounded-xl border border-neutral-200 bg-white shadow-card overflow-hidden divide-y divide-neutral-100">
+        <ul className="overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] divide-y divide-[#eeece5]">
           {items.map((n) => {
             const confirming = deletingId === n.id
             return (
               <li
                 key={n.id}
-                className={`px-4 py-2.5 sm:py-3 flex items-start gap-3 transition-colors hover:bg-neutral-50 ${
-                  confirming || n.read ? '' : 'bg-indigo-50'
+                className={`px-4 py-4 sm:px-5 flex items-start gap-3 transition-colors hover:bg-[#f8f7f1] ${
+                  confirming || n.read ? '' : 'bg-[#f4f7eb]'
                 }`}
               >
                 {confirming ? (
@@ -204,14 +217,14 @@ export function Notifications() {
                       <button
                         type="button"
                         onClick={() => onDelete(n)}
-                        className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 active:scale-[.98] transition"
+                        className="rounded-xl bg-[#8e4236] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#75362d] active:scale-[.98] transition"
                       >
                         Delete
                       </button>
                       <button
                         type="button"
                         onClick={onCancelDelete}
-                        className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-neutral-50 active:scale-[.98] transition"
+                        className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-3.5 py-2 text-xs font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] transition"
                       >
                         Cancel
                       </button>
@@ -230,20 +243,20 @@ export function Notifications() {
                       <span
                         aria-hidden="true"
                         className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                          n.read ? 'bg-transparent' : 'bg-indigo-600'
+                          n.read ? 'bg-transparent' : 'bg-[#526832]'
                         }`}
                       />
                       <span className="min-w-0 flex-1">
                         <span
                           className={`block text-sm ${
                             n.read
-                              ? 'text-neutral-700'
-                              : 'font-semibold text-neutral-900'
+                              ? 'text-[#59604f]'
+                              : 'font-semibold text-[#20231d]'
                           }`}
                         >
                           {messageFor(n)}
                         </span>
-                        <span className="mt-0.5 block text-xs text-neutral-500 tabular-nums">
+                        <span className="mt-1 block text-xs text-[#85877e] tabular-nums">
                           {shortDateTime(n.createdAt)}
                         </span>
                       </span>
@@ -251,7 +264,7 @@ export function Notifications() {
                     <button
                       type="button"
                       onClick={() => onDelete(n)}
-                      className="shrink-0 rounded-lg p-1.5 text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100 active:scale-[.98] transition"
+                      className="shrink-0 rounded-lg p-1.5 text-[#aaa99f] hover:text-[#59604f] hover:bg-[#f1f0e9] active:scale-[.98] transition"
                       aria-label="Delete notification"
                     >
                       <Trash2 size={16} aria-hidden="true" />
@@ -263,6 +276,6 @@ export function Notifications() {
           })}
         </ul>
       )}
-    </div>
+    </main>
   )
 }

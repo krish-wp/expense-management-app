@@ -96,6 +96,8 @@ model Expense {
   splitMode    SplitMode @default(EQUAL)
   /// CUSTOM only: the non-payer's share in paise (payer absorbs the rest).
   otherSharePaise Int?
+  /// Set when a full settle clears this row from the active ledger.
+  clearedAt   DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -104,6 +106,7 @@ model Expense {
   addedBy    User       @relation("AddedBy", fields: [addedById], references: [id])
 
   @@index([friendshipId, createdAt(sort: Desc)])
+  @@index([friendshipId, clearedAt])
 }
 
 model Settlement {
@@ -113,6 +116,8 @@ model Settlement {
   toUserId     String
   amountPaise  Int
   addedById    String
+  /// Set when a full settle clears this row from the active ledger.
+  clearedAt    DateTime?
   createdAt    DateTime @default(now())
 
   friendship Friendship @relation(fields: [friendshipId], references: [id], onDelete: Cascade)
@@ -121,6 +126,7 @@ model Settlement {
   addedBy    User       @relation("SettlementAddedBy", fields: [addedById], references: [id])
 
   @@index([friendshipId])
+  @@index([friendshipId, clearedAt])
 }
 
 model Invitation {

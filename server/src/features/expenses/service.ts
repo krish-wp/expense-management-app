@@ -29,7 +29,7 @@ export async function listExpenses(
   if (!friendship) return { status: 404, error: "Friendship not found" };
 
   const rows = await prisma.expense.findMany({
-    where: { friendshipId: friendship.id },
+    where: { friendshipId: friendship.id, clearedAt: null },
     include: expenseInclude,
     orderBy: { createdAt: "desc" },
   });
@@ -48,7 +48,9 @@ export async function getExpense(
   if (!expense) return { status: 404, error: "Expense not found" };
 
   const friendship = await loadAcceptedFriendship(expense.friendshipId, me);
-  if (!friendship) return { status: 404, error: "Expense not found" };
+  if (!friendship || expense.clearedAt) {
+    return { status: 404, error: "Expense not found" };
+  }
 
   return { status: 200, expense: serializeExpense(expense) };
 }
@@ -131,6 +133,7 @@ export async function updateExpense(
 
   const friendship = await loadAcceptedFriendship(existing.friendshipId, me);
   if (!friendship) return { status: 404, error: "Friendship not found" };
+  if (existing.clearedAt) return { status: 404, error: "Expense not found" };
 
   if (existing.addedById !== me) {
     return { status: 403, error: "Only the creator can edit this expense" };
@@ -187,6 +190,7 @@ export async function deleteExpense(
 
   const friendship = await loadAcceptedFriendship(existing.friendshipId, me);
   if (!friendship) return { status: 404, error: "Friendship not found" };
+  if (existing.clearedAt) return { status: 404, error: "Expense not found" };
 
   if (existing.addedById !== me) {
     return { status: 403, error: "Only the creator can delete this expense" };

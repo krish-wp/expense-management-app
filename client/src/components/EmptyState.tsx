@@ -6,7 +6,7 @@ type Props = {
   title: string
   hint?: string
   action?: ReactNode
-  /** When true, renders the icon on an indigo chip instead of neutral. Use for primary empty states. */
+  /** When true, renders the icon on a brand-accent chip. Use for primary empty states. */
   accent?: boolean
 }
 
@@ -22,7 +22,7 @@ export function EmptyState({
       <span
         className={`flex h-12 w-12 items-center justify-center rounded-full ${
           accent
-            ? 'bg-indigo-600 text-white'
+            ? 'bg-[#d7ef91] text-[#20231d]'
             : 'bg-neutral-100 text-neutral-400'
         }`}
       >

@@ -45,7 +45,7 @@ export function Profile() {
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
+      <main className="mx-auto w-full max-w-5xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
         <Spinner />
       </main>
     )
@@ -127,33 +127,42 @@ export function Profile() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
+    <main className="mx-auto w-full max-w-5xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
       <Link
         to="/"
         aria-label="Back to friends"
-        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d]"
       >
         <ArrowLeft size={16} aria-hidden="true" />
         Friends
       </Link>
 
-      <div className="mt-3 flex items-center gap-3">
+      <header className="mt-4 flex items-center gap-4 rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5">
         <Avatar name={user.name} size="lg" />
         <div className="min-w-0">
-          <h1 className="truncate text-xl sm:text-2xl font-bold tracking-tight">
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
+            Account settings
+          </p>
+          <h1 className="mt-1 truncate text-2xl font-semibold tracking-[-0.04em] text-[#20231d] sm:text-3xl">
             {user.name}
           </h1>
-          <p className="truncate text-sm text-neutral-500">{user.email}</p>
+          <p className="mt-0.5 truncate text-sm text-[#73766d]">{user.email}</p>
         </div>
-      </div>
+      </header>
 
-      <section className="mt-6">
-        <h2 className="text-sm font-semibold text-neutral-500">
-          Personal details
-        </h2>
+      <div className="mt-6 grid gap-5 lg:grid-cols-2 lg:items-start">
+      <section>
+        <div className="mb-3">
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
+            Your information
+          </p>
+          <h2 className="mt-1 text-xl font-semibold tracking-[-0.03em] text-[#20231d]">
+            Personal details
+          </h2>
+        </div>
         <form
           onSubmit={onSaveDetails}
-          className="mt-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-card"
+          className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5"
         >
           <div className="grid gap-3">
             <div>
@@ -255,16 +264,16 @@ export function Profile() {
             </div>
           </div>
           {detailsError && (
-            <p className="mt-2 text-sm text-red-700">{detailsError}</p>
+            <p className="mt-2 text-sm text-[#8e4236]" role="alert">{detailsError}</p>
           )}
           {detailsMessage && (
-            <p className="mt-2 text-sm text-green-700">{detailsMessage}</p>
+            <p className="mt-2 text-sm font-medium text-[#526832]" role="status">{detailsMessage}</p>
           )}
           <div className="mt-3">
             <button
               type="submit"
               disabled={detailsBusy}
-              className="rounded-lg bg-indigo-600 w-full sm:w-auto px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+              className="rounded-xl bg-[#d7ef91] w-full sm:w-auto px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition"
             >
               {detailsBusy ? 'Saving…' : 'Save'}
             </button>
@@ -272,13 +281,18 @@ export function Profile() {
         </form>
       </section>
 
-      <section className="mt-6">
-        <h2 className="text-sm font-semibold text-neutral-500">
-          Change password
-        </h2>
+      <section>
+        <div className="mb-3">
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
+            Keep your account secure
+          </p>
+          <h2 className="mt-1 text-xl font-semibold tracking-[-0.03em] text-[#20231d]">
+            Change password
+          </h2>
+        </div>
         <form
           onSubmit={onChangePassword}
-          className="mt-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-card"
+          className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5"
         >
           <div className="grid gap-3">
             <div>
@@ -408,21 +422,22 @@ export function Profile() {
               </div>
             </div>
           </div>
-          {pwError && <p className="mt-2 text-sm text-red-700">{pwError}</p>}
+          {pwError && <p className="mt-2 text-sm text-[#8e4236]" role="alert">{pwError}</p>}
           {pwMessage && (
-            <p className="mt-2 text-sm text-green-700">{pwMessage}</p>
+            <p className="mt-2 text-sm font-medium text-[#526832]" role="status">{pwMessage}</p>
           )}
           <div className="mt-3">
             <button
               type="submit"
               disabled={pwBusy}
-              className="rounded-lg bg-indigo-600 w-full sm:w-auto px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+              className="rounded-xl bg-[#d7ef91] w-full sm:w-auto px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition"
             >
               {pwBusy ? 'Saving…' : 'Change password'}
             </button>
           </div>
         </form>
       </section>
+      </div>
     </main>
   )
 }

@@ -13,7 +13,7 @@ import { useToast } from '../components/Toast'
 function RequestRowSkeleton() {
   return (
     <li
-      className="border-t border-neutral-100 px-4 py-3.5 first:border-t-0"
+      className="border-t border-[#eeece5] px-4 py-4 first:border-t-0"
       aria-hidden="true"
     >
       <div className="flex items-center gap-3">
@@ -83,7 +83,7 @@ export function Requests() {
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
         <Spinner />
       </main>
     )
@@ -132,15 +132,29 @@ export function Requests() {
   const outgoing = items.filter((f) => f.direction === 'outgoing')
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
-      <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Requests</h1>
-      {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+    <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
+      <header className="mb-7">
+        <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
+          Your circle
+        </p>
+        <h1 className="mt-1 text-3xl font-semibold tracking-[-0.045em] text-[#20231d] sm:text-4xl">
+          Friend requests
+        </h1>
+        <p className="mt-2 text-sm text-[#73766d]">
+          Accept a connection to start sharing a ledger.
+        </p>
+      </header>
+      {error && (
+        <p className="mb-4 rounded-xl border border-[#f0d7d0] bg-[#fae8e4] px-4 py-3 text-sm text-[#8e4236]" role="alert">
+          {error}
+        </p>
+      )}
 
       <section className="mt-6">
-        <h2 className="text-sm font-semibold text-neutral-500">
-          Incoming
+        <h2 className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
+          Incoming requests
         </h2>
-        <ul className="mt-3 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-card">
+        <ul className="mt-3 overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
           {itemsLoading ? (
             <>
               <RequestRowSkeleton />
@@ -158,7 +172,7 @@ export function Requests() {
             incoming.map((f) => (
             <li
               key={f.id}
-              className="flex items-center justify-between gap-3 border-t border-neutral-100 px-4 py-3 sm:py-3.5 first:border-t-0 hover:bg-neutral-50 transition-colors"
+              className="flex flex-col gap-3 border-t border-[#eeece5] px-4 py-4 first:border-t-0 hover:bg-[#f8f7f1] transition-colors sm:flex-row sm:items-center sm:justify-between sm:px-5"
             >
               <div className="flex min-w-0 items-center gap-3">
                 <Avatar name={f.friend.name} size="md" />
@@ -169,12 +183,12 @@ export function Requests() {
                   </p>
                 </div>
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="flex w-full shrink-0 justify-end gap-2 sm:w-auto">
                 <button
                   type="button"
                   disabled={busyId === f.id}
                   onClick={() => respond(f.id, 'accept')}
-                  className="rounded-lg bg-indigo-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+                  className="rounded-xl bg-[#d7ef91] px-3.5 py-2 text-xs font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition"
                 >
                   Accept
                 </button>
@@ -182,7 +196,7 @@ export function Requests() {
                   type="button"
                   disabled={busyId === f.id}
                   onClick={() => respond(f.id, 'reject')}
-                  className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs font-semibold hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
+                  className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-3.5 py-2 text-xs font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] disabled:opacity-50 transition"
                 >
                   Reject
                 </button>
@@ -194,10 +208,10 @@ export function Requests() {
       </section>
 
       <section className="mt-6">
-        <h2 className="text-sm font-semibold text-neutral-500">
-          Outgoing
+        <h2 className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
+          Sent requests
         </h2>
-        <ul className="mt-3 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-card">
+        <ul className="mt-3 overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
           {itemsLoading ? (
             <>
               <RequestRowSkeleton />
@@ -218,28 +232,30 @@ export function Requests() {
               return (
               <li
                 key={f.id}
-                className="flex items-center gap-3 border-t border-neutral-100 px-4 py-3 sm:py-3.5 first:border-t-0 hover:bg-neutral-50 transition-colors"
+                className="flex flex-col gap-3 border-t border-[#eeece5] px-4 py-4 first:border-t-0 hover:bg-[#f8f7f1] transition-colors sm:px-5"
               >
-                <Avatar name={f.friend.name} size="md" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{f.friend.name}</p>
-                  <p className="truncate text-xs text-neutral-500">{f.friend.email}</p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar name={f.friend.name} size="md" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-[#20231d]">{f.friend.name}</p>
+                    <p className="truncate text-xs text-[#73766d]">{f.friend.email}</p>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-[#f1f0e9] px-2.5 py-1 text-xs font-semibold text-[#73766d]">
+                    Pending
+                  </span>
                 </div>
-                <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-500">
-                  Pending
-                </span>
-                <div className="shrink-0 flex flex-col items-start gap-1.5">
+                <div className="flex w-full flex-col items-stretch gap-1.5 sm:ml-auto sm:w-auto sm:items-end">
                   {isConfirming ? (
                     <>
-                      <p className="text-sm text-neutral-900">
+                      <p className="text-sm text-[#4c5145]">
                         Cancel request to {f.friend.name}? They won't be notified.
                       </p>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap justify-end gap-2">
                         <button
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleCancel(f.id)}
-                          className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 active:scale-[.98] disabled:opacity-50 transition"
+                          className="rounded-xl bg-[#8e4236] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#75362d] active:scale-[.98] disabled:opacity-50 transition"
                           aria-label={`Cancel request to ${f.friend.name}`}
                         >
                           {isBusy ? 'Cancelling…' : 'Yes, cancel'}
@@ -248,7 +264,7 @@ export function Requests() {
                           type="button"
                           disabled={isBusy}
                           onClick={() => setConfirmingCancelId(null)}
-                          className="rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
+                          className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] disabled:opacity-50 transition"
                         >
                           Keep request
                         </button>
@@ -259,7 +275,7 @@ export function Requests() {
                       type="button"
                       disabled={isBusy}
                       onClick={() => setConfirmingCancelId(f.id)}
-                      className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 active:scale-[.98] disabled:opacity-50 transition"
+                      className="self-end rounded-lg px-3 py-1.5 text-xs font-semibold text-[#8e4236] hover:bg-[#fae8e4] active:scale-[.98] disabled:opacity-50 transition"
                       aria-label={`Cancel request to ${f.friend.name}`}
                     >
                       Cancel

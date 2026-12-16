@@ -96,7 +96,7 @@ export function Activity() {
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-20">
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
         <div className="space-y-6">
           <Skeleton width="30%" height="32px" />
           <div className="flex items-center gap-3">
@@ -121,7 +121,7 @@ export function Activity() {
   if (!friendship) {
     if (friendshipLoading) {
       return (
-        <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-20" aria-hidden="true">
+        <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10" aria-hidden="true">
           <div className="space-y-6">
             <Skeleton width="120px" height="32px" />
             <div className="flex items-center gap-3">
@@ -141,13 +141,13 @@ export function Activity() {
       )
     }
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-20">
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
         <p className="text-sm text-red-700" role="alert">
           Friendship not found or not accessible.
         </p>
         <Link
           to="/"
-          className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d]"
         >
           <ArrowLeft size={16} aria-hidden="true" />
           Friends
@@ -159,33 +159,41 @@ export function Activity() {
   const friend = friendship.friend
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-20">
+    <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
       <Link
         to={`/friends/${friendshipId}`}
         aria-label="Back to friend"
-        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d]"
       >
         <ArrowLeft size={16} aria-hidden="true" />
         {friend.name}
       </Link>
 
-      <div className="mt-6 flex items-center gap-3">
+      <header className="mt-4 flex items-center gap-4 rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5">
         <Avatar name={friend.name} size="lg" />
         <div className="min-w-0">
-          <h1 className="truncate text-xl sm:text-2xl font-bold tracking-tight text-wrap-pretty">
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
+            Your shared story
+          </p>
+          <h1 className="mt-1 truncate text-2xl font-semibold tracking-[-0.04em] text-[#20231d] sm:text-3xl">
             Activity with {friend.name}
           </h1>
-          <p className="truncate text-sm text-neutral-500">{friend.email}</p>
+          <p className="mt-0.5 truncate text-sm text-[#73766d]">{friend.email}</p>
         </div>
-      </div>
+      </header>
 
       <section className="mt-6">
-        <h2 className="text-sm font-semibold text-neutral-500 text-wrap-pretty">
-          Activity
-        </h2>
+        <div className="mb-3">
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
+            Every split, settled
+          </p>
+          <h2 className="mt-1 text-xl font-semibold tracking-[-0.03em] text-[#20231d]">
+            Recent activity
+          </h2>
+        </div>
         <div className="mt-3">
           {activityLoading ? (
-            <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-card" aria-hidden="true">
+            <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5" aria-hidden="true">
               <div className="space-y-4">
                 <Skeleton width="85%" height="16px" />
                 <Skeleton width="65%" height="16px" />
@@ -194,7 +202,7 @@ export function Activity() {
               </div>
             </div>
           ) : activity.length === 0 ? (
-            <div className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-card">
+            <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-6">
               <EmptyState
                 icon={Clock}
                 title="No activity yet"
@@ -202,14 +210,7 @@ export function Activity() {
               />
             </div>
           ) : (
-            <ActivityList
-              activity={activity}
-              me={user}
-              friend={friend}
-              onSettleChange={() => {
-                void loadActivity()
-              }}
-            />
+            <ActivityList activity={activity} me={user} friend={friend} />
           )}
         </div>
       </section>

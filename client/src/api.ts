@@ -248,9 +248,10 @@ export const api = {
   deleteExpense: (id: string) =>
     request<{ ok: boolean }>(`/expenses/${id}`, { method: 'DELETE' }),
 
-  listSettlements: (friendshipId: string) =>
+  listSettlements: (friendshipId: string, fresh = false) =>
     request<{ settlements: Settlement[] }>(
       `/settlements?friendshipId=${encodeURIComponent(friendshipId)}`,
+      fresh ? { cache: 'no-store' } : {},
     ),
   createSettlement: (body: {
     friendshipId: string

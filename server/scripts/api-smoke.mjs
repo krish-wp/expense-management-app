@@ -145,7 +145,7 @@ try {
   assert.equal(beforeSettlement.netPaise, 5_000);
 
   const settlementUpdateReceived = waitForFriendshipUpdate(streamReader);
-  await api("/settlements", {
+  const partialSettlement = await api("/settlements", {
     method: "POST",
     token: bob.token,
     body: {
@@ -246,6 +246,60 @@ try {
   // EQUAL on ₹100 gives the friend 5_000 (vs 3_000 custom) → net 8_000.
   const afterEqualUpdate = await api(`/balances/${friendship.id}`, { token: alice.token });
   assert.equal(afterEqualUpdate.netPaise, 8_000);
+
+  // --- Settle full archives active rows, keeps activity history ---
+  const settleResult = await api(`/settlements/${friendship.id}/settle-full`, {
+    method: "POST",
+    token: alice.token,
+  });
+  assert.equal(settleResult.netPaise, 0);
+
+  const afterSettle = await api(`/balances/${friendship.id}`, { token: alice.token });
+  assert.equal(afterSettle.netPaise, 0);
+
+  const remainingExpenses = await api(`/expenses?friendshipId=${friendship.id}`, {
+    token: alice.token,
+  });
+  assert.equal(remainingExpenses.expenses.length, 0);
+
+  const activeSettlements = await api(`/settlements?friendshipId=${friendship.id}`, {
+    token: alice.token,
+  });
+  assert.equal(activeSettlements.settlements.length, 0);
+
+  const activity = await api(`/activity/${friendship.id}`, {
+    token: alice.token,
+  });
+  assert.equal(activity.activity.length, 4);
+  assert.equal(
+    activity.activity.filter((item) => item.kind === "expense").length,
+    2,
+  );
+  const historySettlements = activity.activity.filter(
+    (item) => item.kind === "settlement",
+  );
+  assert.equal(historySettlements.length, 2);
+  const fullSettlement = historySettlements.find(
+    (item) => item.settlement.amountPaise === 8_000,
+  );
+  assert.ok(fullSettlement);
+  assert.equal(fullSettlement.settlement.fromUser.id, bob.user.id);
+  assert.equal(fullSettlement.settlement.toUser.id, alice.user.id);
+
+  // Cleared rows stay immutable: old settlement cannot be edited again.
+  const editCleared = await fetch(
+    `${baseUrl}/settlements/${partialSettlement.settlement.id}`,
+    {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${bob.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ amountPaise: 2_500 }),
+    },
+  );
+  assert.equal(editCleared.status, 404);
+
 
   // --- Invite accept: canonical pair (no duplicate friendship) ---
   // Signups are cuid-ordered, so dave.id > carol.id. Dave invites, Carol

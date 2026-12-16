@@ -215,13 +215,13 @@ export function NotificationBell() {
             : 'Notifications'
         }
         aria-expanded={open}
-        className="relative rounded-lg p-2 text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 transition-colors"
+        className="relative rounded-xl border border-[#e5e3db] bg-[#fffefa] p-2 text-[#59604f] hover:bg-[#f3f2eb] hover:text-[#20231d] transition-colors"
       >
-        <Bell size={18} aria-hidden="true" />
+        <Bell size={16} aria-hidden="true" />
         {count > 0 && (
           <span
             className={`absolute right-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-semibold text-white ${
-              pollStale ? 'bg-neutral-400' : 'bg-indigo-600'
+              pollStale ? 'bg-neutral-400' : 'bg-[#526832]'
             }`}
             title={pollStale ? 'Unread count may be stale' : undefined}
           >
@@ -234,15 +234,15 @@ export function NotificationBell() {
         <div
           role="dialog"
           aria-label="Notifications"
-          className="absolute right-0 top-full z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-card"
+          className="absolute right-0 top-full z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-[1.25rem] border border-[#e5e3db] bg-[#fffefa] shadow-card"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-neutral-100 px-4 py-3">
+          <div className="flex items-center justify-between gap-2 border-b border-[#eeece5] px-4 py-3">
             <h2 className="section-heading">Notifications</h2>
             {count > 0 && (
               <button
                 type="button"
                 onClick={onMarkAll}
-                className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 active:scale-[.98] transition"
+                className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#405424] hover:bg-[#edf6da] active:scale-[.98] transition"
               >
                 <CheckCheck size={14} aria-hidden="true" />
                 Mark all read
@@ -259,7 +259,7 @@ export function NotificationBell() {
                 <button
                   type="button"
                   onClick={loadItems}
-                  className="mt-3 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 active:scale-[.98] transition"
+                  className="mt-3 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#405424] hover:bg-[#edf6da] active:scale-[.98] transition"
                 >
                   Try again
                 </button>
@@ -271,7 +271,7 @@ export function NotificationBell() {
                 hint="Activity from your friends will appear here."
               />
             ) : (
-              <ul className="divide-y divide-neutral-100">
+              <ul className="divide-y divide-[#eeece5]">
                 {items.map((n) => {
                   const readErr = readErrors[n.id]
                   if (readErr) {
@@ -287,7 +287,7 @@ export function NotificationBell() {
                             <button
                               type="button"
                               onClick={() => onRetryRead(n)}
-                              className="mt-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 active:scale-[.98] transition"
+                              className="mt-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#405424] hover:bg-[#edf6da] active:scale-[.98] transition"
                             >
                               Retry
                             </button>
@@ -301,14 +301,14 @@ export function NotificationBell() {
                       <button
                         type="button"
                         onClick={() => onItemClick(n)}
-                        className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-neutral-50 ${
-                          n.read ? '' : 'bg-indigo-50'
+                        className={`flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-[#f8f7f1] ${
+                          n.read ? '' : 'bg-[#f3f6e8]'
                         }`}
                       >
                         <span
                           aria-hidden="true"
                           className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                            n.read ? 'bg-transparent' : 'bg-indigo-600'
+                            n.read ? 'bg-transparent' : 'bg-[#526832]'
                           }`}
                         />
                         <span className="min-w-0 flex-1">

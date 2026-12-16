@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, History, Receipt, UserMinus } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronUp,
+  History,
+  Receipt,
+  UserMinus,
+} from 'lucide-react'
 import {
   api,
   formatPaise,
   type Balance,
   type Expense,
   type Friendship,
+  type Settlement,
   type SplitMode,
 } from '../api'
 import { useAuth } from '../auth'
@@ -15,6 +23,7 @@ import { BalanceCard } from '../components/BalanceCard'
 import { ExpenseForm } from '../components/ExpenseForm'
 import { ExpenseList } from '../components/ExpenseList'
 import { EmptyState } from '../components/EmptyState'
+import { SettlementForm } from '../components/SettlementForm'
 import { Skeleton } from '../components/Skeleton'
 import { Spinner } from '../components/Spinner'
 import { useToast } from '../components/Toast'
@@ -30,13 +39,17 @@ export function Friend() {
   const [friendship, setFriendship] = useState<Friendship | null>(null)
   const [balance, setBalance] = useState<Balance | null>(null)
   const [expenses, setExpenses] = useState<Expense[]>([])
+  const [settlements, setSettlements] = useState<Settlement[]>([])
   const [error, setError] = useState<string | null>(null)
   const [friendshipLoading, setFriendshipLoading] = useState(true)
   const [balanceLoading, setBalanceLoading] = useState(true)
   const [expensesLoading, setExpensesLoading] = useState(true)
+  const [settlementsLoading, setSettlementsLoading] = useState(true)
   const [confirmingRemove, setConfirmingRemove] = useState(false)
   const [removeBusy, setRemoveBusy] = useState(false)
   const [settling, setSettling] = useState(false)
+  const [repaying, setRepaying] = useState(false)
+  const [expenseFormOpen, setExpenseFormOpen] = useState(true)
 
   const idRef = useRef(friendshipId)
   const mutationStampRef = useRef(0)
@@ -49,12 +62,15 @@ export function Friend() {
     setFriendship(null)
     setBalance(null)
     setExpenses([])
+    setSettlements([])
     setError(null)
     setFriendshipLoading(true)
     setBalanceLoading(true)
     setExpensesLoading(true)
+    setSettlementsLoading(true)
     setConfirmingRemove(false)
     setRemoveBusy(false)
+    setRepaying(false)
   }
 
   const me = user!
@@ -74,18 +90,20 @@ export function Friend() {
     }
   }, [friendshipId, showToast])
 
-  const loadBalance = useCallback(async () => {
+  const loadBalance = useCallback(async (silent = false) => {
     const id = friendshipId
     try {
-      setBalanceLoading(true)
+      if (!silent) setBalanceLoading(true)
       const bal = await api.getBalance(id, true)
       if (idRef.current !== id) return
       setBalance(bal)
     } catch (err) {
       if (idRef.current !== id) return
-      showToast('error', err instanceof Error ? err.message : 'Failed to load balance')
+      if (!silent) {
+        showToast('error', err instanceof Error ? err.message : 'Failed to load balance')
+      }
     } finally {
-      if (idRef.current === id) setBalanceLoading(false)
+      if (idRef.current === id && !silent) setBalanceLoading(false)
     }
   }, [friendshipId, showToast])
 
@@ -104,12 +122,28 @@ export function Friend() {
     }
   }, [friendshipId, showToast])
 
+  const loadSettlements = useCallback(async () => {
+    const id = friendshipId
+    try {
+      setSettlementsLoading(true)
+      const res = await api.listSettlements(id, true)
+      if (idRef.current !== id) return
+      setSettlements(res.settlements)
+    } catch (err) {
+      if (idRef.current !== id) return
+      showToast('error', err instanceof Error ? err.message : 'Failed to load repayments')
+    } finally {
+      if (idRef.current === id) setSettlementsLoading(false)
+    }
+  }, [friendshipId, showToast])
+
   useEffect(() => {
     if (!user || !friendshipId) return
     loadFriendship()
     loadBalance()
     loadExpenses()
-  }, [user, friendshipId, loadFriendship, loadBalance, loadExpenses])
+    loadSettlements()
+  }, [user, friendshipId, loadFriendship, loadBalance, loadExpenses, loadSettlements])
 
   const refresh = useCallback(() => {
     const id = friendshipId
@@ -118,12 +152,14 @@ export function Friend() {
     void Promise.allSettled([
       api.getBalance(id, true),
       api.listExpenses(id, true),
+      api.listSettlements(id, true),
     ]).then(
-      ([bal, exp]) => {
+      ([bal, exp, setl]) => {
         if (idRef.current !== id) return
         if (startedAt < mutationStampRef.current) return
         if (bal.status === 'fulfilled') setBalance(bal.value)
         if (exp.status === 'fulfilled') setExpenses(exp.value.expenses)
+        if (setl.status === 'fulfilled') setSettlements(setl.value.settlements)
       },
     )
   }, [user, friendshipId])
@@ -167,7 +203,7 @@ export function Friend() {
       setExpenses((prev) =>
         prev.map((e) => (e.id === optimisticExpense.id ? result.expense : e)),
       )
-      await loadBalance()
+      await loadBalance(true)
     } catch (err) {
       setExpenses((prev) => prev.filter((e) => e.id !== optimisticExpense.id))
       setError(err instanceof Error ? err.message : 'Failed to add expense')
@@ -183,13 +219,80 @@ export function Friend() {
     try {
       await api.settleFull(friendshipId)
       mutationStampRef.current = Date.now()
-      await loadBalance()
-      await loadExpenses()
+      setExpenses([])
+      setSettlements([])
+      setRepaying(false)
+      setBalance((prev) =>
+        prev
+          ? { ...prev, netPaise: 0, youOwePaise: 0, friendOwesPaise: 0 }
+          : prev,
+      )
+      showToast('success', 'Settlement recorded')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to settle up')
       showToast('error', err instanceof Error ? err.message : 'Failed to settle up')
     } finally {
       setSettling(false)
+    }
+  }
+
+  async function handleRecordRepayment(input: {
+    fromUserId: string
+    toUserId: string
+    amountPaise: number
+  }) {
+    setError(null)
+    try {
+      const { settlement } = await api.createSettlement({
+        friendshipId,
+        ...input,
+      })
+      mutationStampRef.current = Date.now()
+      setSettlements((prev) => [settlement, ...prev])
+      await loadBalance(true)
+      showToast('success', 'Repayment recorded')
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to record repayment'
+      setError(message)
+      showToast('error', message)
+      throw err
+    }
+  }
+
+  async function handleSettlementEdit(id: string, amountPaise: number) {
+    setError(null)
+    try {
+      const { settlement } = await api.editSettlement(id, amountPaise)
+      mutationStampRef.current = Date.now()
+      setSettlements((prev) =>
+        prev.map((s) => (s.id === id ? settlement : s)),
+      )
+      await loadBalance(true)
+      showToast('success', 'Repayment updated')
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to update repayment'
+      setError(message)
+      showToast('error', message)
+      throw err
+    }
+  }
+
+  async function handleSettlementDelete(id: string) {
+    setError(null)
+    try {
+      await api.deleteSettlement(id)
+      mutationStampRef.current = Date.now()
+      setSettlements((prev) => prev.filter((s) => s.id !== id))
+      await loadBalance(true)
+      showToast('success', 'Repayment deleted')
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Failed to delete repayment'
+      setError(message)
+      showToast('error', message)
+      throw err
     }
   }
 
@@ -211,11 +314,11 @@ export function Friend() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
+    <main className="mx-auto w-full max-w-4xl px-4 py-6 pb-24 sm:px-6 sm:py-10 lg:px-8">
       <Link
         to="/"
         aria-label="Back to friends"
-        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#ecefe2] hover:text-[#20231d]"
       >
         <ArrowLeft size={16} aria-hidden="true" />
         Friends
@@ -223,17 +326,24 @@ export function Friend() {
 
       {friendship ? (
         <>
-          <div className="mt-3 flex items-center gap-3">
+          <header className="mt-4 flex items-center gap-4 rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5">
             <Avatar name={friend!.name} size="lg" ariaLabel={friend!.name} />
             <div className="min-w-0">
-              <h1 className="truncate text-xl sm:text-2xl font-bold tracking-tight">
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
+                Shared ledger with
+              </p>
+              <h1 className="mt-1 truncate text-2xl font-semibold tracking-[-0.04em] text-[#20231d] sm:text-3xl">
                 {friend!.name}
               </h1>
-              <p className="truncate text-sm text-neutral-500">{friend!.email}</p>
+              <p className="mt-0.5 truncate text-sm text-[#73766d]">{friend!.email}</p>
             </div>
-          </div>
+          </header>
 
-          {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
+          {error && (
+            <p className="mt-3 text-sm text-[#8e4236]" role="alert">
+              {error}
+            </p>
+          )}
 
           <div className="mt-5">
             <BalanceCard
@@ -241,29 +351,76 @@ export function Friend() {
               loading={friendshipLoading || balanceLoading}
               friendName={friend!.name}
               onSettleFull={handleSettleFull}
+              onRecordRepayment={() => setRepaying(true)}
               settling={settling}
             />
+            {repaying && balance && balance.netPaise !== 0 && (
+              <div className="mt-3">
+                <SettlementForm
+                  me={me}
+                  friend={friend!}
+                  netPaise={balance.netPaise}
+                  onSubmit={handleRecordRepayment}
+                  onCancel={() => setRepaying(false)}
+                />
+              </div>
+            )}
           </div>
 
-          <section className="mt-6">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-neutral-500">
-                Expenses
-              </h2>
-              <Link
-                to={`/friends/${friendshipId}/activity`}
-                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 active:scale-[.98] transition"
-              >
-                <History size={14} aria-hidden="true" />
-                Activity
-              </Link>
+          <section className="mt-8 sm:mt-10">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
+                  The running tab
+                </p>
+                <h2 className="mt-1 text-2xl font-semibold tracking-[-0.04em] text-[#20231d]">
+                  Expenses
+                </h2>
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-expanded={expenseFormOpen}
+                  aria-controls="expense-form-region"
+                  onClick={() => setExpenseFormOpen((open) => !open)}
+                  className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-[#405424] hover:bg-[#edf6da] active:scale-[.98] transition"
+                >
+                  {expenseFormOpen ? (
+                    <>
+                      <ChevronUp size={14} aria-hidden="true" />
+                      Hide form
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown size={14} aria-hidden="true" />
+                      Add expense
+                    </>
+                  )}
+                </button>
+                <Link
+                  to={`/friends/${friendshipId}/activity`}
+                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-[#59604f] hover:bg-[#f1f0e9] active:scale-[.98] transition"
+                >
+                  <History size={14} aria-hidden="true" />
+                  Activity
+                </Link>
+              </div>
             </div>
-            <div className="mt-3">
-              <ExpenseForm me={me} friend={friend!} onSubmit={handleCreate} />
+            <div
+              id="expense-form-region"
+              className="mt-3"
+              hidden={!expenseFormOpen}
+            >
+              <ExpenseForm
+                me={me}
+                friend={friend!}
+                onSubmit={handleCreate}
+                tone="warm"
+              />
             </div>
             <div className="mt-4">
-              {expensesLoading ? (
-                <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white p-4 shadow-card">
+              {expensesLoading || settlementsLoading ? (
+                <div className="overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5">
                   <div className="space-y-4">
                     <Skeleton width="75%" height="18px" />
                     <Skeleton width="45%" height="14px" />
@@ -271,36 +428,42 @@ export function Friend() {
                     <Skeleton width="45%" height="14px" />
                   </div>
                 </div>
-              ) : expenses.length === 0 ? (
-                <div className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-card">
+              ) : expenses.length === 0 && settlements.length === 0 ? (
+                <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-6">
                   <EmptyState
                     icon={Receipt}
                     accent
                     title="No expenses yet"
-                    hint="Add your first expense above to start tracking with {friend!.name}."
+                    hint={`Add your first expense above to start tracking with ${friend!.name}.`}
                   />
                 </div>
               ) : (
                 <ExpenseList
                   expenses={expenses}
+                  settlements={settlements}
                   me={me}
                   friend={friend!}
+                  onSettlementEdit={handleSettlementEdit}
+                  onSettlementDelete={handleSettlementDelete}
                 />
               )}
             </div>
           </section>
 
-          <section className="mt-6">
-            <h2 className="text-sm font-semibold text-neutral-500">
+          <section className="mt-8 border-t border-[#e5e3db] pt-6 sm:mt-10">
+            <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
               Connection
+            </p>
+            <h2 className="mt-1 text-lg font-semibold tracking-tight text-[#20231d]">
+              Manage this connection
             </h2>
-            <div className="mt-3 rounded-xl border border-neutral-200 bg-white p-4 shadow-card">
-              <p className="text-sm text-neutral-500">
+            <div className="mt-3 rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5">
+              <p className="text-sm leading-6 text-[#73766d]">
                 Removing {friend!.name} permanently deletes your shared expense
                 history and balances with them.
               </p>
               {balance && balance.netPaise !== 0 && (
-                <p className="mt-1.5 text-sm text-red-700">
+                <p className="mt-1.5 text-sm text-[#8e4236]">
                   You still have an unsettled balance of{' '}
                   <span className="font-bold whitespace-nowrap tabular-nums">
                     {formatPaise(Math.abs(balance.netPaise))}
@@ -314,7 +477,7 @@ export function Friend() {
                     type="button"
                     onClick={handleRemove}
                     disabled={removeBusy}
-                    className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 active:scale-[.98] disabled:opacity-50 transition"
+                    className="rounded-xl bg-[#8e4236] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#75362d] active:scale-[.98] disabled:opacity-50 transition"
                   >
                     {removeBusy ? 'Removing…' : 'Yes, remove'}
                   </button>
@@ -322,7 +485,7 @@ export function Friend() {
                     type="button"
                     onClick={() => setConfirmingRemove(false)}
                     disabled={removeBusy}
-                    className="rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
+                    className="rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
                   >
                     Cancel
                   </button>
@@ -331,7 +494,7 @@ export function Friend() {
                 <button
                   type="button"
                   onClick={() => setConfirmingRemove(true)}
-                  className="mt-3 flex items-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 active:scale-[.98] transition"
+                  className="mt-3 flex items-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold text-[#8e4236] hover:bg-[#fae8e4] active:scale-[.98] transition"
                 >
                   <UserMinus size={15} aria-hidden="true" />
                   Remove friend
@@ -349,7 +512,7 @@ export function Friend() {
               <Skeleton width="220px" height="16px" />
             </div>
           </div>
-          <div className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card">
+          <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5">
             <div className="space-y-3">
               <Skeleton width="35%" height="14px" />
               <Skeleton width="60%" height="44px" />
@@ -359,7 +522,7 @@ export function Friend() {
               <Skeleton width="160px" height="40px" radius="sm" />
             </div>
           </div>
-          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white p-4 shadow-card">
+          <div className="overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4">
             <div className="space-y-4">
               <Skeleton width="75%" height="18px" />
               <Skeleton width="45%" height="14px" />
@@ -374,7 +537,7 @@ export function Friend() {
           </p>
           <Link
             to="/"
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d]"
           >
             <ArrowLeft size={16} aria-hidden="true" />
             Friends

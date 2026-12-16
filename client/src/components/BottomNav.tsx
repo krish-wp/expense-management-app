@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { api } from '../api'
+import { useAutoRefresh } from '../hooks/useAutoRefresh'
 import { Home, Users, User, Bell } from 'lucide-react'
 
 type Tab = { href: string; label: string; icon: React.ComponentType<{ size?: number }>; exact?: boolean }
@@ -19,29 +20,27 @@ export function BottomNav() {
   const [pending, setPending] = useState(0)
   const [unread, setUnread] = useState(0)
 
-  useEffect(() => {
+  const refresh = useCallback(() => {
     if (!user) return
-    api
-      .listFriendships('PENDING')
+    void api
+      .listFriendships('PENDING', true)
       .then(({ friendships }) =>
         setPending(
           friendships.filter((f) => f.direction === 'incoming').length,
         ),
       )
-      .catch(() => setPending(0))
+      .catch(() => {})
+    void api
+      .unreadNotificationCount()
+      .then(({ count }) => setUnread(count))
+      .catch(() => {})
+  }, [user])
 
-    const loadUnread = () => {
-      api
-        .unreadNotificationCount()
-        .then(({ count }) => setUnread(count))
-        .catch(() => setUnread(0))
-    }
-    loadUnread()
-    const timer = window.setInterval(loadUnread, 30_000)
-    return () => {
-      window.clearInterval(timer)
-    }
-  }, [user, pathname])
+  useEffect(() => {
+    refresh()
+  }, [refresh, pathname])
+
+  useAutoRefresh(refresh, 30_000)
 
   if (!user) return null
 
@@ -68,7 +67,7 @@ export function BottomNav() {
               <Icon size={20} aria-hidden="true" />
               {showBadge && (
                 <span
-                  className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] font-semibold leading-none text-white"
+                  className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#526832] px-1 text-[10px] font-semibold leading-none text-white"
                   aria-label={
                     tab.href === '/friends/requests'
                       ? `${pending} pending requests`

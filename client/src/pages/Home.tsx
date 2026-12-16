@@ -109,17 +109,18 @@ export function Home() {
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-20">
+      <main className="mx-auto w-full max-w-6xl px-4 py-7 pb-24 sm:px-6 sm:py-10 lg:px-8">
         <div className="space-y-6">
           <Skeleton width="30%" height="32px" />
-          <div className="p-5">
-            <Skeleton width="100%" height="40px" />
-            <Skeleton width="40%" height="56px" />
+          <div className="grid gap-4 lg:grid-cols-12">
+            <div className="space-y-5 rounded-[1.75rem] bg-[#1d201b] p-5 sm:p-7 lg:col-span-7">
+              <Skeleton width="28%" height="14px" />
+              <Skeleton width="60%" height="60px" />
+              <Skeleton width="100%" height="54px" />
+            </div>
+            <Skeleton className="rounded-[1.75rem]" width="100%" height="280px" />
           </div>
-          <div className="p-4 space-y-3">
-            <Skeleton width="100%" height="80px" />
-            <Skeleton width="100%" height="80px" />
-          </div>
+          <Skeleton width="100%" height="240px" />
         </div>
       </main>
     )
@@ -179,58 +180,95 @@ export function Home() {
     const b = balances.get(f.id)
     if (!b || b.netPaise === 0) {
       return (
-        <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-bold text-neutral-500 tabular-nums whitespace-nowrap">
-          {formatPaise(0)}
+        <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-500 whitespace-nowrap">
+          Settled
         </span>
       )
     }
     if (b.netPaise > 0) {
       return (
-        <span className="rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-bold text-green-700 tabular-nums whitespace-nowrap">
-          +{formatPaise(b.netPaise)}
+        <span className="rounded-full bg-[#edf6da] px-3 py-1 text-xs font-semibold text-[#405424] tabular-nums whitespace-nowrap">
+          Owed {formatPaise(b.netPaise)}
         </span>
       )
     }
     return (
-      <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-bold text-red-700 tabular-nums whitespace-nowrap">
-        −{formatPaise(-b.netPaise)}
+      <span className="rounded-full bg-[#fae8e4] px-3 py-1 text-xs font-semibold text-[#8e4236] tabular-nums whitespace-nowrap">
+        You owe {formatPaise(-b.netPaise)}
       </span>
     )
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 pb-20">
-      <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-wrap-pretty">
-        Hi, {user.name}
-      </h1>
-      <p className="mt-1 text-sm text-neutral-500">{user.email}</p>
+    <main className="mx-auto w-full max-w-6xl px-4 py-7 pb-24 sm:px-6 sm:py-10 lg:px-8">
+      <header className="mb-7 sm:mb-9">
+        <p className="text-[0.68rem] font-bold uppercase tracking-[0.2em] text-[#73766d]">
+          Your shared ledger
+        </p>
+        <div className="mt-2 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <h1 className="text-3xl font-semibold tracking-[-0.045em] text-[#20231d] sm:text-4xl">
+            Good to see you, {user.name}
+          </h1>
+          <p className="text-sm text-[#73766d]">
+            A clear view of what you share.
+          </p>
+        </div>
+      </header>
 
-      {/* Hero: one bold moment — the oversized balance numeral */}
-      <div className="mt-6 rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card">
+      <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
+      <section
+        aria-label="Your net balance"
+        className="overflow-hidden rounded-[1.75rem] border border-[#272a25] bg-[#1d201b] p-5 text-white sm:p-7 lg:col-span-7 lg:p-8"
+      >
         {balancesLoading ? (
-          <div className="flex items-baseline gap-2">
-            <Skeleton width="40%" height="40px" />
-            <Skeleton width="60%" height="48px" />
+          <div className="space-y-5">
+            <Skeleton width="28%" height="14px" />
+            <Skeleton width="60%" height="60px" />
+            <div className="grid grid-cols-2 gap-6 border-t border-white/15 pt-5">
+              <Skeleton width="70%" height="34px" />
+              <Skeleton width="70%" height="34px" />
+            </div>
           </div>
         ) : (
           <>
-            <div className="flex flex-col sm:flex-row items-start sm:items-baseline justify-between gap-2 sm:gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-white/55">
+                Net position
+              </p>
+              {!friendsLoading && (
+                <span className="rounded-full border border-white/15 px-3 py-1 text-xs font-medium text-white/70">
+                  {friends.length} {friends.length === 1 ? 'friend' : 'friends'}
+                </span>
+              )}
+            </div>
+            <div className="mt-8 flex items-end justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-normal text-neutral-500">
-                  Your balance
+                <p
+                  className={`text-sm font-medium ${
+                    netPaise > 0
+                      ? 'text-[#d7ef91]'
+                      : netPaise < 0
+                        ? 'text-[#f2a99c]'
+                        : 'text-white/60'
+                  }`}
+                >
+                  {netPaise > 0
+                    ? 'You are owed'
+                    : netPaise < 0
+                      ? 'You owe'
+                      : 'All settled'}
                 </p>
-                <p className="mt-1 font-display whitespace-nowrap text-4xl sm:text-5xl font-bold tracking-tight tabular-nums text-neutral-900">
-                  {netPaise >= 0 ? '+' : '−'}
+                <p className="mt-1 whitespace-nowrap font-display text-4xl font-semibold tracking-[-0.06em] tabular-nums sm:text-6xl lg:text-7xl">
                   {formatPaise(netDisplay)}
                 </p>
               </div>
               <span
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
+                className={`mb-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
                   netPaise > 0
-                    ? 'bg-green-50 text-green-700'
+                    ? 'bg-[#d7ef91] text-[#1d201b]'
                     : netPaise < 0
-                      ? 'bg-red-50 text-red-700'
-                      : 'bg-neutral-100 text-neutral-500'
+                      ? 'bg-[#f2a99c] text-[#1d201b]'
+                      : 'bg-white/10 text-white/70'
                 }`}
                 aria-hidden="true"
               >
@@ -243,25 +281,36 @@ export function Home() {
                 )}
               </span>
             </div>
-            <div className="mt-4 h-px bg-neutral-200" />
-            {!friendsLoading && (
-              <p className="mt-3 text-sm text-neutral-500">
-                Across {friends.length}{' '}
-                {friends.length === 1 ? 'friend' : 'friends'}
-              </p>
-            )}
+            <div className="mt-8 grid grid-cols-2 gap-6 border-t border-white/15 pt-5">
+              <div>
+                <p className="text-xs font-medium text-white/50">To collect</p>
+                <p className="mt-1 text-xl font-semibold tracking-tight tabular-nums text-[#d7ef91]">
+                  {formatPaise(totals.get)}
+                </p>
+              </div>
+              <div className="border-l border-white/15 pl-5">
+                <p className="text-xs font-medium text-white/50">To pay</p>
+                <p className="mt-1 text-xl font-semibold tracking-tight tabular-nums text-[#f2a99c]">
+                  {formatPaise(totals.pay)}
+                </p>
+              </div>
+            </div>
           </>
         )}
-      </div>
+      </section>
 
-      {/* Connect: send request + invite link */}
-      <div className="mt-8">
-        <h2 className="text-sm font-semibold text-neutral-500">
-          Connect
+      <section className="rounded-[1.75rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-6 lg:col-span-5 lg:p-7">
+        <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
+          Bring someone in
+        </p>
+        <h2 className="mt-3 text-2xl font-semibold tracking-[-0.04em] text-[#20231d]">
+          Keep a shared tab.
         </h2>
-      </div>
-      <div className="mt-3 rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card">
-        <form onSubmit={onAdd} className="flex gap-2 sm:flex-row sm:items-end">
+        <p className="mt-1 text-sm leading-6 text-[#73766d]">
+          Add a friend by email or send them an invite.
+        </p>
+
+        <form onSubmit={onAdd} className="mt-5 flex gap-2">
           <label htmlFor="friend-email" className="sr-only">
             Friend&apos;s email
           </label>
@@ -273,13 +322,13 @@ export function Home() {
               spellCheck={false}
               type="email"
               required
-              placeholder="Friend's email…"
+              placeholder="Email address"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className={`rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
+              className={`w-full rounded-xl border bg-white px-3.5 py-3 text-sm text-[#20231d] placeholder:text-[#989990] ${
                 error
                   ? 'border-red-500 focus:ring-red-500 focus:ring-1'
-                  : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+                  : 'border-[#d9d9d1] focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10'
               }`}
             />
             {error && (
@@ -294,33 +343,55 @@ export function Home() {
             type="submit"
             disabled={busy}
             aria-label="Send friend request"
-            className="flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+            className="flex shrink-0 items-center gap-1.5 rounded-xl bg-[#d7ef91] px-4 py-3 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50"
           >
             <UserPlus size={16} aria-hidden="true" />
             Add
           </button>
         </form>
         {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
-        {message && <p className="mt-2 text-sm text-green-700">{message}</p>}
-        <div className="mt-4 h-px bg-neutral-100" />
-        <button
-          type="button"
-          onClick={onCopyInvite}
-          disabled={inviteBusy}
-          className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
-        >
-          <Link2 size={15} aria-hidden="true" />
-          {inviteBusy ? 'Creating…' : 'Copy invite link'}
-        </button>
+        {message && (
+          <p className="mt-2 text-sm font-medium text-[#405424]" role="status">
+            {message}
+          </p>
+        )}
+        <div className="mt-4 border-t border-[#e9e7df] pt-3">
+          <button
+            type="button"
+            onClick={onCopyInvite}
+            disabled={inviteBusy}
+            className="flex w-full items-center justify-between rounded-lg py-2 text-sm font-semibold text-[#4c5145] hover:text-[#20231d] disabled:opacity-50"
+          >
+            <span className="flex items-center gap-2">
+              <Link2 size={15} aria-hidden="true" />
+              {inviteBusy ? 'Preparing invite…' : 'Copy invite link'}
+            </span>
+            <ArrowRight size={15} aria-hidden="true" />
+          </button>
+        </div>
+      </section>
       </div>
 
-      {/* Friends list as cards */}
-      <div className="mt-8">
-        <h2 className="text-sm font-semibold text-neutral-500">
-          Friends
-        </h2>
-      </div>
-      <div className="mt-3 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-card">
+      <section className="mt-9 sm:mt-11" aria-labelledby="friends-heading">
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
+              Your circle
+            </p>
+            <h2
+              id="friends-heading"
+              className="mt-1 text-2xl font-semibold tracking-[-0.04em] text-[#20231d]"
+            >
+              Friends
+            </h2>
+          </div>
+          {!friendsLoading && friends.length > 0 && (
+            <span className="text-xs font-medium text-[#73766d]">
+              {friends.length} {friends.length === 1 ? 'connection' : 'connections'}
+            </span>
+          )}
+        </div>
+        <div className="overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
         {friendsLoading ? (
           <ul className="space-y-4">
             <li className="border-t border-neutral-100 first:border-t-0 py-4">
@@ -358,47 +429,46 @@ export function Home() {
             </li>
           </ul>
         ) : friends.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-10 text-center">
+          <div className="flex flex-col items-center justify-center px-5 py-10 text-center">
             <EmptyState
               icon={Users}
               accent
-              title="No friends yet"
-              hint="Search by email above to send a request."
+              title="Your circle starts here"
+              hint="Add a friend by email above to start sharing expenses."
             />
           </div>
         ) : (
-          <ul className="divide-y divide-neutral-100">
+          <ul className="divide-y divide-[#eeece5]">
             {friends.map((f) => (
               <li key={f.id}>
                 <Link
                   to={`/friends/${f.id}`}
-                  className="block transition-shadow hover:shadow-card-hover"
+                  className="group flex items-center gap-3 px-4 py-4 transition-colors hover:bg-[#f8f7f1] sm:px-5"
                 >
-                  <div className="flex items-center gap-3 px-4 py-3.5">
                     <Avatar name={f.friend.name} size="md" ariaLabel={f.friend.name} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">
+                      <p className="truncate text-sm font-semibold text-[#20231d]">
                         {f.friend.name}
                       </p>
-                      <p className="truncate text-xs text-neutral-500">
+                      <p className="mt-0.5 truncate text-xs text-[#85877e]">
                         {f.friend.email}
                       </p>
                     </div>
-                    <div className="shrink-0 flex items-center gap-1">
+                    <div className="flex shrink-0 items-center gap-1.5">
                       {balanceChip(f)}
                       <ArrowRight
-                        size={14}
+                        size={15}
                         aria-hidden="true"
-                        className="ml-1 text-neutral-400"
+                        className="text-[#aaa99f] transition-transform group-hover:translate-x-0.5 group-hover:text-[#20231d]"
                       />
                     </div>
-                  </div>
                 </Link>
               </li>
             ))}
           </ul>
         )}
       </div>
+      </section>
     </main>
   )
 }

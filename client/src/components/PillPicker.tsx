@@ -5,6 +5,7 @@ type Props<T extends string> = {
   options: Option<T>[]
   value: T
   onChange: (value: T) => void
+  tone?: 'warm'
 }
 
 export function PillPicker<T extends string>({
@@ -12,10 +13,12 @@ export function PillPicker<T extends string>({
   options,
   value,
   onChange,
+  tone,
 }: Props<T>) {
+  const warm = tone === 'warm'
   return (
     <fieldset>
-      <legend className="text-xs font-normal text-neutral-600">
+      <legend className={`text-xs font-normal ${warm ? 'text-[#73766d]' : 'text-neutral-600'}`}>
         {legend}
       </legend>
       <div className="mt-1.5 flex flex-wrap gap-2">
@@ -24,8 +27,12 @@ export function PillPicker<T extends string>({
             key={opt.value}
             className={`cursor-pointer rounded-full px-3 py-1.5 text-sm font-semibold transition ${
               value === opt.value
-                ? 'bg-indigo-600 text-white'
-                : 'border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-600'
+                ? warm
+                  ? 'bg-[#d7ef91] text-[#20231d]'
+                  : 'bg-indigo-600 text-white'
+                : warm
+                  ? 'border border-[#d9d9d1] bg-white text-[#4c5145] hover:bg-[#f8f7f1] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#59604f]'
+                  : 'border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-600'
             }`}
           >
             <input

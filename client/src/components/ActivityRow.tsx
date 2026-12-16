@@ -1,5 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { type ActivityItem, type User, formatPaise } from '../api'
+import { ArrowLeftRight } from 'lucide-react'
+import {
+  type ActivityItem,
+  type User,
+  formatPaise,
+  parseRupeesToPaise,
+} from '../api'
 
 function shortDateTime(iso: string): string {
   return new Date(iso).toLocaleString('en-IN', {
@@ -28,16 +34,24 @@ export function ExpenseRow({ item, me, friend }: ExpenseRowProps) {
         : 'split equally'
 
   return (
-    <li className="px-4 py-3 text-sm border-b border-neutral-100 last:border-b-0">
-      <p>
-        <span className="font-semibold">
-          {e.addedBy.id === me.id ? 'You' : e.addedBy.name}
-        </span>{' '}
-        added “{e.title}” — {formatPaise(e.amountPaise)}, paid by{' '}
-        {payer} ({splitNote})
-      </p>
-      <p className="mt-0.5 text-xs text-neutral-500 tabular-nums">
-        {shortDateTime(item.at)}
+    <li className="flex items-center gap-3 px-4 py-4 sm:px-5">
+      <span
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f1f0e9] text-[#59604f]"
+        aria-hidden="true"
+      >
+        <span className="text-sm font-bold">₹</span>
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold text-[#20231d]">{e.title}</p>
+        <p className="mt-0.5 truncate text-xs text-[#73766d]">
+          {e.addedBy.id === me.id ? 'You' : e.addedBy.name} added · paid by {payer} · {splitNote}
+        </p>
+        <p className="mt-1 text-xs text-[#85877e] tabular-nums">
+          {shortDateTime(item.at)}
+        </p>
+      </div>
+      <p className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-[#20231d]">
+        {formatPaise(e.amountPaise)}
       </p>
     </li>
   )
@@ -46,8 +60,9 @@ export function ExpenseRow({ item, me, friend }: ExpenseRowProps) {
 type SettlementDisplayProps = {
   item: Extract<ActivityItem, { kind: 'settlement' }>
   me: User
-  onEdit: (id: string) => void
-  onDelete: (id: string) => void
+  onEdit?: (id: string) => void
+  onDelete?: (id: string) => void
+  tone?: 'warm'
 }
 
 export function SettlementDisplay({
@@ -55,58 +70,83 @@ export function SettlementDisplay({
   me,
   onEdit,
   onDelete,
+  tone,
 }: SettlementDisplayProps) {
   const s = item.settlement
-  const isMine = s.addedBy.id === me.id
-
-  if (!isMine) {
-    return (
-      <li className="px-4 py-3 text-sm border-b border-neutral-100 last:border-b-0">
-        <p>
-          <span className="font-semibold">
-            {s.addedBy.name}
-          </span>{' '}
-          recorded repayment — {s.fromUser.id === me.id ? 'you' : s.fromUser.name} paid{' '}
-          {s.toUser.id === me.id ? 'you' : s.toUser.name} {formatPaise(s.amountPaise)}
-        </p>
-        <p className="mt-0.5 text-xs text-neutral-500 tabular-nums">
-          {shortDateTime(item.at)}
-        </p>
-      </li>
-    )
-  }
+  const canManage = s.addedBy.id === me.id && onEdit && onDelete
+  const warm = tone === 'warm'
 
   return (
-    <li className="px-4 py-3 text-sm border-b border-neutral-100 last:border-b-0">
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0 flex-1">
-          <p>
-            <span className="font-semibold">
-              {s.addedBy.name}
-            </span>{' '}
-            recorded repayment — {s.fromUser.id === me.id ? 'you' : s.fromUser.name} paid{' '}
-            {s.toUser.id === me.id ? 'you' : s.toUser.name} {formatPaise(s.amountPaise)}
+    <li className={warm ? 'px-4 py-4 sm:px-5' : 'px-4 py-3 text-sm'}>
+      <div className={warm ? 'flex items-center gap-3' : 'flex items-center justify-between gap-2'}>
+        {warm && (
+          <span
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#edf6da] text-[#526832]"
+            aria-hidden="true"
+          >
+            <ArrowLeftRight size={16} />
+          </span>
+        )}
+        <div className={warm ? 'min-w-0 flex-1' : 'min-w-0 flex-1'}>
+          {warm && (
+            <p className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-[#526832]">
+              Repayment recorded
+            </p>
+          )}
+          <p className={warm ? 'mt-0.5 text-sm font-medium leading-5 text-[#20231d]' : ''}>
+            {!warm && (
+              <>
+                <span className="font-semibold">
+                  {s.addedBy.id === me.id ? 'You' : s.addedBy.name}
+                </span>{' '}
+                recorded repayment —{' '}
+              </>
+            )}
+            {warm && (
+              <span className="font-semibold">
+                {s.addedBy.id === me.id ? 'You' : s.addedBy.name}
+              </span>
+            )}
+            {warm ? ' · ' : ''}
+            {s.fromUser.id === me.id ? 'you' : s.fromUser.name} paid{' '}
+            {s.toUser.id === me.id ? 'you' : s.toUser.name}
+            {!warm && ` ${formatPaise(s.amountPaise)}`}
           </p>
-          <p className="mt-0.5 text-xs text-neutral-500 tabular-nums">
+          <p className={`${warm ? 'mt-1 text-xs text-[#85877e]' : 'mt-0.5 text-xs text-neutral-500'} tabular-nums`}>
             {shortDateTime(item.at)}
           </p>
         </div>
-        <div className="shrink-0 flex gap-1">
-          <button
-            type="button"
-            onClick={() => onEdit(s.id)}
-            className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 active:scale-[.98] transition"
-          >
-            Edit
-          </button>
-          <button
-            type="button"
-            onClick={() => onDelete(s.id)}
-            className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-50 active:scale-[.98] transition"
-          >
-            Delete
-          </button>
-        </div>
+        {warm && (
+          <p className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-[#405424]">
+            {formatPaise(s.amountPaise)}
+          </p>
+        )}
+        {canManage && (
+          <div className="flex shrink-0 gap-1">
+            <button
+              type="button"
+              onClick={() => onEdit(s.id)}
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold active:scale-[.98] transition ${
+                warm
+                  ? 'text-[#59604f] hover:bg-[#f1f0e9]'
+                  : 'text-indigo-600 hover:bg-indigo-50'
+              }`}
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={() => onDelete(s.id)}
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold active:scale-[.98] transition ${
+                warm
+                  ? 'text-[#8e4236] hover:bg-[#fae8e4]'
+                  : 'text-red-700 hover:bg-red-50'
+              }`}
+            >
+              Delete
+            </button>
+          </div>
+        )}
       </div>
     </li>
   )
@@ -119,6 +159,7 @@ type SettlementEditProps = {
   onCancel: () => void
   busy: boolean
   error: string | null
+  tone?: 'warm'
 }
 
 export function SettlementEdit({
@@ -128,25 +169,31 @@ export function SettlementEdit({
   onCancel,
   busy,
   error,
+  tone,
 }: SettlementEditProps) {
   const [amount, setAmount] = useState((currentAmountPaise / 100).toString())
+  const [localError, setLocalError] = useState<string | null>(null)
+  const displayError = localError ?? error
+  const warm = tone === 'warm'
 
   async function handleSave(e: FormEvent) {
     e.preventDefault()
-    const amountPaise = Number(amount)
-    if (!Number.isFinite(amountPaise) || amountPaise <= 0) {
+    const amountPaise = parseRupeesToPaise(amount)
+    if (amountPaise === null) {
+      setLocalError('Enter a positive amount')
       return
     }
+    setLocalError(null)
     onSave(amountPaise)
   }
 
   return (
-    <li className="px-4 py-3 text-sm border-b border-neutral-100 last:border-b-0">
+    <li className={warm ? 'px-4 py-4 sm:px-5' : 'px-4 py-3 text-sm'}>
       <form onSubmit={handleSave} className="flex flex-col gap-2">
         <div className="relative">
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-neutral-500"
+            className={`pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs ${warm ? 'text-[#73766d]' : 'text-neutral-500'}`}
           >
             ₹
           </span>
@@ -156,17 +203,33 @@ export function SettlementEdit({
             inputMode="decimal"
             required
             autoComplete="off"
-            defaultValue={(currentAmountPaise / 100).toString()}
-            className="w-full rounded-lg border border-neutral-300 bg-white pl-7 pr-3 py-2 text-xs placeholder:text-neutral-400 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 tabular-nums"
-            onChange={(e) => setAmount(e.target.value)}
+            aria-label="Repayment amount"
+            value={amount}
+            className={`w-full rounded-lg border bg-white pl-7 pr-3 py-2 text-xs placeholder:text-neutral-400 tabular-nums ${
+              warm
+                ? 'border-[#d9d9d1] focus:border-[#59604f] focus:ring-2 focus:ring-[#59604f]/10'
+                : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+            }`}
+            onChange={(e) => {
+              setAmount(e.target.value)
+              setLocalError(null)
+            }}
           />
         </div>
-        {error && <p className="mt-0.5 text-xs text-red-700">{error}</p>}
+        {displayError && (
+          <p className={`mt-0.5 text-xs ${warm ? 'text-[#8e4236]' : 'text-red-700'}`}>
+            {displayError}
+          </p>
+        )}
         <div className="flex gap-2">
           <button
             type="submit"
             disabled={busy}
-            className="flex-1 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+            className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold active:scale-[.98] disabled:opacity-50 transition ${
+              warm
+                ? 'bg-[#d7ef91] text-[#20231d] hover:bg-[#c8e47a]'
+                : 'bg-indigo-600 text-white hover:bg-indigo-700'
+            }`}
           >
             {busy ? 'Saving…' : 'Save'}
           </button>
@@ -174,7 +237,11 @@ export function SettlementEdit({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
+            className={`rounded-lg border bg-white px-3 py-2 text-xs font-semibold active:scale-[.98] disabled:opacity-50 transition ${
+              warm
+                ? 'border-[#d9d9d1] text-[#4c5145] hover:bg-[#f8f7f1]'
+                : 'border-neutral-300 hover:bg-neutral-50'
+            }`}
           >
             Cancel
           </button>
@@ -188,18 +255,21 @@ type SettlementConfirmProps = {
   onConfirm: () => void
   onCancel: () => void
   busy: boolean
+  tone?: 'warm'
 }
 
 export function SettlementConfirm({
   onConfirm,
   onCancel,
   busy,
+  tone,
 }: SettlementConfirmProps) {
+  const warm = tone === 'warm'
   return (
-    <li className="px-4 py-3 text-sm border-b border-neutral-100 last:border-b-0">
+    <li className={warm ? 'px-4 py-4 sm:px-5' : 'px-4 py-3 text-sm'}>
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-sm text-red-700">
+          <p className={`text-sm ${warm ? 'text-[#8e4236]' : 'text-red-700'}`}>
             Delete this repayment? Balance will be recalculated.
           </p>
         </div>
@@ -208,7 +278,11 @@ export function SettlementConfirm({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className="rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-red-700 active:scale-[.98] disabled:opacity-50 transition"
+            className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white active:scale-[.98] disabled:opacity-50 transition ${
+              warm
+                ? 'bg-[#8e4236] hover:bg-[#75362d]'
+                : 'bg-red-600 hover:bg-red-700'
+            }`}
           >
             Yes, delete
           </button>
@@ -216,7 +290,11 @@ export function SettlementConfirm({
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs font-semibold hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
+            className={`rounded-lg border bg-white px-2.5 py-1.5 text-xs font-semibold active:scale-[.98] disabled:opacity-50 transition ${
+              warm
+                ? 'border-[#d9d9d1] text-[#4c5145] hover:bg-[#f8f7f1]'
+                : 'border-neutral-300 hover:bg-neutral-50'
+            }`}
           >
             Cancel
           </button>

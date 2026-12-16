@@ -8,6 +8,7 @@ type Props = {
   loading?: boolean
   friendName: string
   onSettleFull: (amountPaise: number) => void
+  onRecordRepayment: () => void
   settling: boolean
 }
 
@@ -16,6 +17,7 @@ export function BalanceCard({
   loading,
   friendName,
   onSettleFull,
+  onRecordRepayment,
   settling,
 }: Props) {
   const net = balance?.netPaise ?? 0
@@ -29,16 +31,16 @@ export function BalanceCard({
   let chipClass: string
   if (getting) {
     label = 'You get'
-    labelClass = 'text-green-700'
-    chipClass = 'bg-green-50 text-green-700'
+    labelClass = 'text-[#526832]'
+    chipClass = 'bg-[#edf6da] text-[#405424]'
   } else if (net < 0) {
     label = 'You pay'
-    labelClass = 'text-red-700'
-    chipClass = 'bg-red-50 text-red-700'
+    labelClass = 'text-[#8e4236]'
+    chipClass = 'bg-[#fae8e4] text-[#8e4236]'
   } else {
     label = 'All settled'
-    labelClass = 'text-neutral-500'
-    chipClass = 'bg-neutral-100 text-neutral-500'
+    labelClass = 'text-[#73766d]'
+    chipClass = 'bg-[#f1f0e9] text-[#73766d]'
   }
 
   const Icon = getting ? ArrowDownLeft : ArrowUpRight
@@ -46,16 +48,16 @@ export function BalanceCard({
   if (loading) {
     return (
       <div
-        className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card"
+        className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-6"
         aria-hidden="true"
       >
         <div className="space-y-3">
           <span className="block w-1/3 h-4 bg-neutral-200 rounded-sm animate-pulse" />
           <span className="block w-3/5 h-10 bg-neutral-200 rounded-sm animate-pulse" />
         </div>
-        <div className="mt-4 h-px bg-neutral-200" />
+        <div className="mt-4 h-px bg-[#e9e7df]" />
         <div className="mt-4">
-          <span className="block w-48 h-10 bg-neutral-200 rounded-sm animate-pulse" />
+          <span className="block w-48 h-10 rounded-sm bg-[#e9e7df] animate-pulse" />
         </div>
       </div>
     )
@@ -64,13 +66,13 @@ export function BalanceCard({
   const settledText = formatPaise(Math.abs(net))
 
   return (
-    <div className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card">
+    <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className={`text-xs font-normal whitespace-nowrap ${labelClass}`}>
             {label}
           </p>
-          <p className="mt-1 font-display whitespace-nowrap text-3xl font-bold tracking-tight tabular-nums text-neutral-900 sm:text-4xl">
+          <p className="mt-1 font-display whitespace-nowrap text-3xl font-semibold tracking-[-0.045em] tabular-nums text-[#20231d] sm:text-4xl">
             {settled ? (
               <span className="whitespace-nowrap">₹0</span>
             ) : (
@@ -91,25 +93,36 @@ export function BalanceCard({
         )}
       </div>
 
-      <div className="mt-4 h-px bg-neutral-200" />
+      <div className="mt-4 h-px bg-[#e9e7df]" />
 
       {!settled && !confirming && (
-        <button
-          type="button"
-          onClick={() => setConfirming(true)}
-          disabled={settling}
-          className="mt-4 w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
-        >
-          {settling ? 'Settling…' : `Settle ${formatPaise(Math.abs(net))}`}
-        </button>
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <button
+            type="button"
+            onClick={() => setConfirming(true)}
+            disabled={settling}
+            className="flex-1 rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition"
+          >
+            {settling ? 'Settling…' : `Settle ${formatPaise(Math.abs(net))}`}
+          </button>
+          <button
+            type="button"
+            onClick={onRecordRepayment}
+            disabled={settling}
+            className="flex-1 rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
+          >
+            Record repayment
+          </button>
+        </div>
       )}
 
-      {confirming && (
+      {!settled && confirming && (
         <>
-          <div className="mt-4 h-px bg-neutral-200" />
-          <p className="mt-3 text-sm text-neutral-500">
+          <div className="mt-4 h-px bg-[#e9e7df]" />
+          <p className="mt-3 text-sm leading-6 text-[#73766d]">
             Settle <span className="font-bold tabular-nums whitespace-nowrap">{settledText}</span> with{' '}
-            <span className="font-bold">{friendName}</span>? All past expenses will be cleared.
+            <span className="font-bold">{friendName}</span>? This records a settlement and keeps
+            your expense history intact.
           </p>
           <div className="mt-4 flex gap-2">
             <button
@@ -119,14 +132,14 @@ export function BalanceCard({
                 onSettleFull(Math.abs(net))
               }}
               disabled={settling}
-              className="flex-1 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
+              className="flex-1 rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition"
             >
               {settling ? 'Settling…' : 'Yes, settle'}
             </button>
             <button
               type="button"
               onClick={() => setConfirming(false)}
-              className="flex-1 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
+              className="flex-1 rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
             >
               Cancel
             </button>

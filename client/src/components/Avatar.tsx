@@ -7,11 +7,11 @@ type Props = {
 }
 
 const palettes = [
-  'bg-indigo-500 text-white',
-  'bg-sky-500 text-white',
-  'bg-amber-500 text-white',
-  'bg-violet-500 text-white',
-  'bg-blue-500 text-white',
+  'bg-[#d7ef91] text-[#20231d]',
+  'bg-[#e8d8c6] text-[#72583d]',
+  'bg-[#dbe7df] text-[#385a47]',
+  'bg-[#e8dfe8] text-[#665267]',
+  'bg-[#dfe5ec] text-[#45546a]',
 ]
 
 function initials(name: string): string {

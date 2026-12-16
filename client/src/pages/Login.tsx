@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { CircleAlert, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../auth'
+import { AuthLayout } from '../components/AuthLayout'
 
 function safeNext(raw: string | null): string {
   return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/'
@@ -61,131 +62,143 @@ export function Login() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4 py-6 sm:py-16">
-      <div className="w-full max-w-sm rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-card">
-        <div className="flex items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-lg font-semibold text-white"
-          >
-            ₹
-          </span>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Log in</h1>
-        </div>
-        <form onSubmit={onSubmit} className="mt-6 space-y-4">
-          <div>
-            <label
-              htmlFor="login-email"
-              className="block text-xs font-normal text-neutral-600"
-            >
-              Email
-            </label>
-            <div className="relative mt-1">
-              <input
-                id="login-email"
-                name="email"
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value)
-                  setFieldError((prev) => ({ ...prev, email: undefined }))
-                }}
-                className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
-                  fieldError.email || error
-                    ? 'border-red-500 focus:ring-red-500 focus:ring-1'
-                    : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
-                }`}
-              />
-              {fieldError.email && (
-                <CircleAlert
-                  size={14}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
-                  aria-hidden="true"
-                />
-              )}
-            </div>
-            {fieldError.email && (
-              <p className="mt-1 text-xs text-red-700">{fieldError.email}</p>
-            )}
-          </div>
-          <div>
-            <label
-              htmlFor="login-password"
-              className="block text-xs font-normal text-neutral-600"
-            >
-              Password
-            </label>
-            <div className="relative mt-1">
-              <input
-                id="login-password"
-                name="password"
-                type={showPassword ? 'text' : 'password'}
-                required
-                minLength={6}
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value)
-                  setFieldError((prev) => ({ ...prev, password: undefined }))
-                }}
-                className={`w-full rounded-lg border bg-white px-3 py-2.5 pr-11 text-sm placeholder:text-neutral-400 ${
-                  fieldError.password || error
-                    ? 'border-red-500 focus:ring-red-500 focus:ring-1'
-                    : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
-                }`}
-              />
-              {fieldError.password && (
-                <CircleAlert
-                  size={14}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
-                  aria-hidden="true"
-                />
-              )}
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-neutral-500 hover:text-neutral-700"
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? (
-                  <EyeOff size={16} aria-hidden="true" />
-                ) : (
-                  <Eye size={16} aria-hidden="true" />
-                )}
-              </button>
-            </div>
-            {fieldError.password && (
-              <p className="mt-1 text-xs text-red-700">{fieldError.password}</p>
-            )}
-            {password && !fieldError.password && (
-              <p className="mt-1 text-xs text-neutral-500">
-                Strength: <span className={`font-semibold ${passwordStrength(password) === 'weak' ? 'text-red-700' : passwordStrength(password) === 'fair' ? 'text-amber-600' : 'text-green-700'}`}>
-                  {passwordStrength(password)}
-                </span>
-              </p>
-            )}
-          </div>
-          {error && <p className="text-sm text-red-700">{error}</p>}
-          <button
-            type="submit"
-            disabled={pending}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition"
-          >
-            {pending ? 'Logging in…' : 'Log in'}
-          </button>
-        </form>
-        <p className="mt-4 text-sm text-neutral-600">
+    <AuthLayout
+      eyebrow="WELCOME BACK"
+      title="Log in"
+      description="Pick up where you left off. Your shared tabs and balances are waiting."
+      footer={
+        <p className="text-sm text-[#73766d]">
           No account?{' '}
           <Link
             to={next === '/' ? '/signup' : `/signup?next=${encodeURIComponent(next)}`}
-            className="font-semibold text-indigo-600 hover:underline"
+            className="font-semibold text-[#405424] underline decoration-[#b4c58a] underline-offset-4 hover:text-[#20231d]"
           >
             Sign up
           </Link>
         </p>
-      </div>
-    </main>
+      }
+    >
+      <form onSubmit={onSubmit} className="mt-7 space-y-5">
+        <div>
+          <label
+            htmlFor="login-email"
+            className="block text-xs font-semibold text-[#4c5145]"
+          >
+            Email
+          </label>
+          <div className="relative mt-1">
+            <input
+              id="login-email"
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                setFieldError((prev) => ({ ...prev, email: undefined }))
+              }}
+              className={`w-full rounded-xl border bg-white px-3.5 py-3 text-sm placeholder:text-neutral-400 ${
+                fieldError.email || error
+                  ? 'border-red-500 focus:ring-red-500 focus:ring-1'
+                  : 'border-[#d9d9d1] focus:border-[#59604f] focus:ring-2 focus:ring-[#59604f]/10'
+              }`}
+            />
+            {fieldError.email && (
+              <CircleAlert
+                size={14}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                aria-hidden="true"
+              />
+            )}
+          </div>
+          {fieldError.email && (
+            <p className="mt-1.5 text-xs text-[#8e4236]" role="alert">
+              {fieldError.email}
+            </p>
+          )}
+        </div>
+        <div>
+          <label
+            htmlFor="login-password"
+            className="block text-xs font-semibold text-[#4c5145]"
+          >
+            Password
+          </label>
+          <div className="relative mt-1">
+            <input
+              id="login-password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              required
+              minLength={6}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value)
+                setFieldError((prev) => ({ ...prev, password: undefined }))
+              }}
+              className={`w-full rounded-xl border bg-white px-3.5 py-3 pr-11 text-sm placeholder:text-neutral-400 ${
+                fieldError.password || error
+                  ? 'border-red-500 focus:ring-red-500 focus:ring-1'
+                  : 'border-[#d9d9d1] focus:border-[#59604f] focus:ring-2 focus:ring-[#59604f]/10'
+              }`}
+            />
+            {fieldError.password && (
+              <CircleAlert
+                size={14}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                aria-hidden="true"
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[#73766d] hover:text-[#20231d]"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+            >
+              {showPassword ? (
+                <EyeOff size={16} aria-hidden="true" />
+              ) : (
+                <Eye size={16} aria-hidden="true" />
+              )}
+            </button>
+          </div>
+          {fieldError.password && (
+            <p className="mt-1.5 text-xs text-[#8e4236]" role="alert">
+              {fieldError.password}
+            </p>
+          )}
+          {password && !fieldError.password && (
+            <p className="mt-1.5 text-xs text-[#73766d]">
+              Strength:{' '}
+              <span
+                className={`font-semibold ${
+                  passwordStrength(password) === 'weak'
+                    ? 'text-[#8e4236]'
+                    : passwordStrength(password) === 'fair'
+                      ? 'text-amber-700'
+                      : 'text-[#526832]'
+                }`}
+              >
+                {passwordStrength(password)}
+              </span>
+            </p>
+          )}
+        </div>
+        {error && (
+          <p className="text-sm text-[#8e4236]" role="alert">
+            {error}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={pending}
+          className="w-full rounded-xl bg-[#d7ef91] px-4 py-3 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition"
+        >
+          {pending ? 'Logging in…' : 'Log in'}
+        </button>
+      </form>
+    </AuthLayout>
   )
 }

@@ -31,9 +31,9 @@ function shareFor(expense: Expense, me: User) {
         ? (expense.otherSharePaise ?? 0)
         : Math.floor(expense.amountPaise / 2)
   if (iPaid) {
-    return { label: 'You get', amountPaise: amount, color: 'text-green-700' }
+    return { label: 'You get', amountPaise: amount, color: 'text-[#526832]' }
   }
-  return { label: 'You pay', amountPaise: amount, color: 'text-red-700' }
+  return { label: 'You pay', amountPaise: amount, color: 'text-[#8e4236]' }
 }
 
 export function ExpenseDetail() {
@@ -85,7 +85,7 @@ export function ExpenseDetail() {
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
         <Spinner />
       </main>
     )
@@ -95,11 +95,11 @@ export function ExpenseDetail() {
 
   if (error && !expense) {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
-        <p className="text-sm text-red-700">{error}</p>
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
+        <p className="rounded-xl border border-[#f0d7d0] bg-[#fae8e4] px-4 py-3 text-sm text-[#8e4236]" role="alert">{error}</p>
         <Link
           to="/"
-          className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d]"
         >
           <ArrowLeft size={16} aria-hidden="true" />
           Friends
@@ -110,7 +110,7 @@ export function ExpenseDetail() {
 
   if (!expense) {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
         <Spinner />
       </main>
     )
@@ -118,13 +118,13 @@ export function ExpenseDetail() {
 
   if (!friendship) {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
         <p className="text-sm text-red-700" role="alert">
           Expense not found or not accessible.
         </p>
         <Link
           to="/"
-          className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d]"
         >
           <ArrowLeft size={16} aria-hidden="true" />
           Friends
@@ -169,17 +169,17 @@ export function ExpenseDetail() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-6 sm:py-8 sm:px-6 pb-24">
+    <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
       <Link
         to={`/friends/${friendship.id}`}
         aria-label="Back to friend"
-        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d]"
       >
         <ArrowLeft size={16} aria-hidden="true" />
         {friend.name}
       </Link>
 
-      {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
+      {error && <p className="mt-3 rounded-xl border border-[#f0d7d0] bg-[#fae8e4] px-4 py-3 text-sm text-[#8e4236]" role="alert">{error}</p>}
 
       {editing ? (
         <div className="mt-4">
@@ -189,31 +189,35 @@ export function ExpenseDetail() {
             expense={expense}
             onSubmit={handleUpdate}
             onCancel={() => setEditing(false)}
+            tone="warm"
           />
         </div>
       ) : (
         <>
-          <section className="mt-4 rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card">
-            <p className="text-xs font-semibold text-neutral-500">
-              Expense
-            </p>
-            <h1 className="mt-1 text-xl sm:text-2xl font-bold tracking-tight">
-              {expense.title}
-            </h1>
-            <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">
-              {formatPaise(expense.amountPaise)}
-            </p>
+          <section className="mt-4 overflow-hidden rounded-[1.75rem] border border-[#e5e3db] bg-[#fffefa]">
+            <div className="bg-[#1d201b] p-5 text-white sm:p-7">
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-white/55">
+                Expense details
+              </p>
+              <h1 className="mt-2 text-2xl font-semibold tracking-[-0.04em] sm:text-3xl">
+                {expense.title}
+              </h1>
+              <p className="mt-3 font-display text-4xl font-semibold tracking-[-0.055em] tabular-nums text-[#d7ef91] sm:text-5xl">
+                {formatPaise(expense.amountPaise)}
+              </p>
+            </div>
 
-            <div className="mt-4 flex items-center gap-3 rounded-lg bg-neutral-50 px-3 py-2.5">
+            <div className="p-4 sm:p-6">
+            <div className="flex items-center gap-3 rounded-xl bg-[#f3f2eb] px-3 py-3">
               <Avatar name={expense.paidBy.name} size="sm" />
               <div className="min-w-0 flex-1">
-                <p className="text-xs text-neutral-500">Paid by</p>
-                <p className="truncate text-sm font-semibold">
+                <p className="text-xs text-[#73766d]">Paid by</p>
+                <p className="truncate text-sm font-semibold text-[#20231d]">
                   {expense.paidBy.id === user.id ? 'You' : expense.paidBy.name}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-xs text-neutral-500">
+                <p className="text-xs text-[#73766d]">
                   {share.label}
                 </p>
                 <p className={`text-sm font-bold tabular-nums ${share.color}`}>
@@ -222,24 +226,25 @@ export function ExpenseDetail() {
               </div>
             </div>
 
-            <dl className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-y-3 text-sm">
-              <dt className="text-neutral-500">Added by</dt>
-              <dd className="text-right font-semibold">
+            <dl className="mt-4 grid grid-cols-2 gap-x-4 text-sm">
+              <dt className="border-b border-[#eeece5] py-3 text-[#73766d]">Added by</dt>
+              <dd className="border-b border-[#eeece5] py-3 text-right font-semibold text-[#20231d]">
                 {expense.addedBy.id === user.id ? 'You' : expense.addedBy.name}
               </dd>
-              <dt className="text-neutral-500">Split</dt>
-              <dd className="text-right font-semibold">
+              <dt className="border-b border-[#eeece5] py-3 text-[#73766d]">Split</dt>
+              <dd className="border-b border-[#eeece5] py-3 text-right font-semibold text-[#20231d]">
                 {expense.splitMode === 'NONE'
                   ? 'No split'
                   : expense.splitMode === 'CUSTOM'
                     ? 'Custom split'
                     : 'Split equally'}
               </dd>
-              <dt className="text-neutral-500">Date</dt>
-              <dd className="text-right font-bold tabular-nums">
+              <dt className="py-3 text-[#73766d]">Date</dt>
+              <dd className="py-3 text-right font-semibold tabular-nums text-[#20231d]">
                 {shortDate(expense.createdAt)}
               </dd>
             </dl>
+            </div>
           </section>
 
           {mine && (
@@ -247,7 +252,7 @@ export function ExpenseDetail() {
               <button
                 type="button"
                 onClick={() => setEditing(true)}
-                className="flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] transition"
+                className="flex items-center gap-1.5 rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition"
               >
                 <Pencil size={15} aria-hidden="true" />
                 Edit
@@ -258,7 +263,7 @@ export function ExpenseDetail() {
                     type="button"
                     onClick={handleDelete}
                     disabled={busy}
-                    className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700 active:scale-[.98] disabled:opacity-50 transition"
+                    className="rounded-xl bg-[#8e4236] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#75362d] active:scale-[.98] disabled:opacity-50 transition"
                   >
                     {busy ? 'Deleting…' : 'Yes, delete'}
                   </button>
@@ -266,7 +271,7 @@ export function ExpenseDetail() {
                     type="button"
                     onClick={() => setConfirmingDelete(false)}
                     disabled={busy}
-                    className="rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition"
+                    className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
                   >
                     Cancel
                   </button>
@@ -275,7 +280,7 @@ export function ExpenseDetail() {
                 <button
                   type="button"
                   onClick={() => setConfirmingDelete(true)}
-                  className="flex items-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50 active:scale-[.98] transition"
+                  className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#8e4236] hover:bg-[#fae8e4] active:scale-[.98] transition"
                 >
                   <Trash2 size={15} aria-hidden="true" />
                   Delete

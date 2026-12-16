@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell, LogOut } from 'lucide-react'
+import { LogOut } from 'lucide-react'
 import { useAuth } from '../auth'
 import { Avatar } from './Avatar'
+import { NotificationBell } from './NotificationBell'
 
 export function AppHeader() {
   const { user, logout } = useAuth()
@@ -17,11 +18,11 @@ export function AppHeader() {
 
   return (
     <header
-      className={`sticky top-0 z-10 border-b border-neutral-200 bg-white transition-shadow ${
+      className={`sticky top-0 z-10 border-b border-[#e5e3db] bg-[#fffefa] transition-shadow ${
         scrolled ? 'shadow-header' : ''
       }`}
     >
-      <div className="mx-auto flex w-full max-w-xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         <Link
           to="/"
           className="flex items-center gap-2.5 text-sm font-display font-semibold tracking-tight"
@@ -29,7 +30,7 @@ export function AppHeader() {
         >
           <span
             aria-hidden="true"
-            className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-sm font-semibold text-white"
+            className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1d201b] text-sm font-semibold text-[#d7ef91]"
           >
             ₹
           </span>
@@ -41,22 +42,16 @@ export function AppHeader() {
             <Link
               to="/profile"
               aria-label="Profile"
-              className="rounded-full ring-offset-2 hover:ring-2 hover:ring-indigo-600"
+              className="rounded-full ring-offset-2 hover:ring-2 hover:ring-[#59604f]"
             >
               <Avatar name={user.name} size="sm" ariaLabel={user.name} />
             </Link>
-            <button
-              type="button"
-              aria-label="Notifications"
-              className="rounded-lg border border-neutral-300 bg-white p-2 text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900"
-            >
-              <Bell size={16} aria-hidden="true" />
-            </button>
+            <NotificationBell />
             <button
               type="button"
               onClick={logout}
               aria-label="Log out"
-              className="rounded-lg border border-neutral-300 bg-white p-2 text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 sm:ml-2"
+              className="rounded-xl border border-[#e5e3db] bg-[#fffefa] p-2 text-[#59604f] hover:bg-[#f3f2eb] hover:text-[#20231d] sm:ml-2"
             >
               <LogOut size={16} aria-hidden="true" />
             </button>
