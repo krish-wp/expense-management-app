@@ -67,7 +67,7 @@ export function UpiPaymentPanel({
   const uri = useMemo(() => {
     if (!targetUpiId || !validTargetUpi || !amountPaise) return null
     return buildUpiUri({
-      upiId: targetUpiId,
+      upiId: targetUpiId!,
       payeeName: target.name,
       amountPaise,
       note,
@@ -77,11 +77,32 @@ export function UpiPaymentPanel({
   const amountLabel = amountPaise ? formatPaise(amountPaise) : 'the balance'
   const noteSuffix = note.trim() ? ` for ${note.trim()}` : ''
 
-  async function handleCopy(kind: 'upi' | 'uri') {
-    const text = kind === 'upi' ? targetUpiId : uri
-    if (!text) return
-    const ok = await copyText(text)
-    if (ok) setCopied(kind)
+  async function handleCopyUpiId() {
+    if (!targetUpiId) return
+    const ok = await copyText(targetUpiId)
+    if (ok) setCopied('upi')
+  }
+
+  async function handleShare() {
+    const shareText = viewerIsPayer
+      ? `Pay ${friend.name} ${amountLabel}${noteSuffix} on UPI via YUNO`
+      : `Please pay me ${amountLabel}${noteSuffix} on UPI: ${targetUpiId ?? ''} via YUNO`
+    if (typeof navigator !== 'undefined' && 'share' in navigator) {
+      try {
+        await (navigator as Navigator & { share?: (data: ShareData) => Promise<void> }).share!({
+          title: 'Pay via UPI',
+          text: shareText,
+          url: uri ?? undefined,
+        })
+        return
+      } catch {
+        // User cancelled or share failed; fall through to copy fallback
+      }
+    }
+    if (targetUpiId) {
+      await copyText(targetUpiId)
+      setCopied('upi')
+    }
   }
 
   return (
@@ -168,42 +189,22 @@ export function UpiPaymentPanel({
                 {targetUpiId}
               </p>
               <p className="mt-1 text-xs leading-5 text-[#73766d]">
-                Scan the QR above, or copy the UPI ID to pay in your UPI app.
+                Scan the QR above, or share the link below to pay in your UPI app.
               </p>
             </div>
 
             <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:col-start-2">
-              {uri && (
-                <button
-                  type="button"
-                  onClick={() => void handleCopy('uri')}
-                  className={PRIMARY_ACTION}
-                >
-                  {copied === 'uri' ? (
-                    <Check size={15} aria-hidden="true" />
-                  ) : (
-                    <Copy size={15} aria-hidden="true" />
-                  )}
-                  {copied === 'uri' ? 'Link copied' : 'Copy UPI link'}
-                </button>
-              )}
-              {!viewerIsPayer && (
-                <a
-                  href={whatsappUrl(
-                    `Hi ${friend.name}, please pay me ${amountLabel}${noteSuffix} on UPI: ${targetUpiId}.`,
-                  )}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={PRIMARY_ACTION}
-                >
-                  <MessageCircle size={15} aria-hidden="true" />
-                  Share on WhatsApp
-                  <ExternalLink size={13} aria-hidden="true" />
-                </a>
-              )}
               <button
                 type="button"
-                onClick={() => void handleCopy('upi')}
+                onClick={handleShare}
+                className={PRIMARY_ACTION}
+              >
+                <ExternalLink size={15} aria-hidden="true" />
+                Share via UPI app
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyUpiId}
                 aria-label={copied === 'upi' ? 'UPI ID copied' : 'Copy UPI ID'}
                 className={SECONDARY_ACTION}
               >
