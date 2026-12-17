@@ -22,6 +22,11 @@ function generateTxnRefId(): string {
   return raw.replace(/-/g, '');
 }
 
+/** Short numeric transaction ID for UPI `tid` parameter (some apps expect digits only). */
+function generateTid(): string {
+  return `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+}
+
 export function buildUpiUri(input: {
   upiId: string
   payeeName: string
@@ -40,15 +45,17 @@ export function buildUpiUri(input: {
     .trim()
 
   const txnRefId = generateTxnRefId()
+  const tid = generateTid()
   const url = encodeURIComponent(PUBLIC_ORIGIN)
 
   // URLSearchParams encodes spaces as '+', which some UPI apps reject.
   // encodeURIComponent encodes spaces as '%20'. The UPI id (pa) is already
   // validated by isValidUpiId (only unreserved chars + '@'), so it stays raw.
   // Use standard NPCI parameters (tr/tid) so UPI risk engines accept the link.
-  let query = `pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR`
+  // mode=UPI tells the receiving app this is a UPI payment intent.
+  let query = `pa=${upiId}&pn=${encodeURIComponent(payeeName)}&am=${amount}&cu=INR&mode=UPI`
   if (note) query += `&tn=${encodeURIComponent(note)}`
-  query += `&tr=${txnRefId}&tid=${txnRefId}&url=${url}`
+  query += `&tid=${tid}&tr=${txnRefId}&url=${url}`
 
   return `upi://pay?${query}`
 }
