@@ -6,24 +6,9 @@ import {
   Copy,
   ExternalLink,
   MessageCircle,
-  Smartphone,
 } from 'lucide-react'
-import { Capacitor } from '@capacitor/core'
-import { App } from '@capacitor/app'
 import { formatPaise, type User } from '../api'
 import { buildUpiUri, isValidUpiId } from '../upi'
-
-/**
- * @capacitor/app's shipped type stubs (8.1.2) do not declare the native
- * `openUrl` method, but the Android plugin supports opening arbitrary URLs
- * (e.g. UPI deep links). Declare it here so `App.openUrl` type-checks; the
- * call is guarded by `Capacitor.isNativePlatform()` so it never runs on web.
- */
-declare module '@capacitor/app' {
-  interface AppPlugin {
-    openUrl(options: { url: string }): Promise<void>
-  }
-}
 
 type Props = {
   me: User
@@ -69,12 +54,9 @@ export function UpiPaymentPanel({
   onClose,
 }: Props) {
   const [copied, setCopied] = useState<'upi' | 'uri' | null>(null)
-  const [launchAttempted, setLaunchAttempted] = useState(false)
   const target = viewerIsPayer ? friend : me
   const targetUpiId = target.upiId
   const validTargetUpi = targetUpiId != null && isValidUpiId(targetUpiId)
-  const isNative = Capacitor.isNativePlatform()
-  const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
 
   useEffect(() => {
     if (!copied) return
@@ -100,23 +82,6 @@ export function UpiPaymentPanel({
     if (!text) return
     const ok = await copyText(text)
     if (ok) setCopied(kind)
-  }
-
-  async function handleOpenUpi() {
-    if (!uri) return
-    setLaunchAttempted(true)
-    try {
-      if (isNative) {
-        await App.openUrl({ url: uri })
-      } else {
-        // Mobile web browsers: let the OS handle the UPI deep link directly.
-        window.location.href = uri
-      }
-    } catch {
-      // No UPI app installed or the OS could not open the link.
-      // Keep the modal open; the fallback text below is shown based on
-      // launchAttempted so the user can scan the QR or copy the UPI ID.
-    }
   }
 
   return (
@@ -203,26 +168,12 @@ export function UpiPaymentPanel({
                 {targetUpiId}
               </p>
               <p className="mt-1 text-xs leading-5 text-[#73766d]">
-                {viewerIsPayer
-                  ? isNative || isMobileDevice
-                    ? 'Open your UPI app or scan the QR from another device.'
-                    : 'Scan the QR, or copy the link for your phone.'
-                  : `Share the request or let ${friend.name} scan the QR.`}
+                Scan the QR above, or copy the UPI ID to pay in your UPI app.
               </p>
             </div>
 
             <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:col-start-2">
-              {viewerIsPayer && uri && (isNative || isMobileDevice) && (
-                <button
-                  type="button"
-                  onClick={handleOpenUpi}
-                  className={PRIMARY_ACTION}
-                >
-                  <Smartphone size={15} aria-hidden="true" />
-                  Open UPI app
-                </button>
-              )}
-              {viewerIsPayer && uri && !isNative && !isMobileDevice && (
+              {uri && (
                 <button
                   type="button"
                   onClick={() => void handleCopy('uri')}
@@ -265,15 +216,6 @@ export function UpiPaymentPanel({
               </button>
             </div>
           </div>
-          {viewerIsPayer && (isNative || isMobileDevice) && launchAttempted && (
-            <p
-              className="mt-2 text-xs leading-5 text-[#73766d]"
-              role="status"
-            >
-              No UPI app opened? Scan the QR or copy the UPI ID into your
-              payment app.
-            </p>
-          )}
         </>
       )}
     </section>
