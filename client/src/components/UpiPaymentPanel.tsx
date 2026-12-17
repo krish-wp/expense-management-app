@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import {
@@ -45,6 +45,33 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
+/** Render a QR SVG element to a PNG `File` sized for sharing (~256 px). */
+async function svgElementToPngFile(svg: SVGSVGElement, size: number): Promise<File | null> {
+  const serializer = new XMLSerializer()
+  const svgString = serializer.serializeToString(svg)
+
+  const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => resolve(img)
+    img.onerror = () => reject(new Error('Failed to load QR SVG into image'))
+    img.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svgString)))}`
+  })
+
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  ctx.drawImage(image, 0, 0, size, size)
+
+  const blob = await new Promise<Blob | null>((resolve) => {
+    canvas.toBlob((b) => resolve(b), 'image/png')
+  })
+  if (!blob) return null
+
+  return new File([blob], 'yuno-upi-qr.png', { type: 'image/png' })
+}
+
 export function UpiPaymentPanel({
   me,
   friend,
@@ -64,6 +91,8 @@ export function UpiPaymentPanel({
     return () => clearTimeout(timer)
   }, [copied])
 
+  const qrRef = useRef<SVGSVGElement>(null)
+
   const uri = useMemo(() => {
     if (!targetUpiId || !validTargetUpi || !amountPaise) return null
     return buildUpiUri({
@@ -76,6 +105,9 @@ export function UpiPaymentPanel({
 
   const amountLabel = amountPaise ? formatPaise(amountPaise) : 'the balance'
   const noteSuffix = note.trim() ? ` for ${note.trim()}` : ''
+  const shareText = viewerIsPayer
+    ? `Pay ${friend.name} ${amountLabel}${noteSuffix} on UPI via YUNO`
+    : `Please pay me ${amountLabel}${noteSuffix} on UPI: ${targetUpiId ?? ''} via YUNO`
 
   async function handleCopyUpiId() {
     if (!targetUpiId) return
@@ -83,10 +115,35 @@ export function UpiPaymentPanel({
     if (ok) setCopied('upi')
   }
 
+  async function handleShareQrImage() {
+    if (!uri || !targetUpiId) return
+    const svgEl = qrRef.current
+    if (!svgEl) return
+
+    let file: File | null = null
+    try {
+      file = await svgElementToPngFile(svgEl, 256)
+    } catch {
+      // QR PNG could not be rendered; fall through to text share
+    }
+
+    if (
+      file &&
+      typeof navigator !== 'undefined' &&
+      typeof navigator.share === 'function'
+    ) {
+      try {
+        await navigator.share({ title: 'Pay via UPI', text: shareText, files: [file] })
+        return
+      } catch {
+        // `files` share not supported or user cancelled; fall through below
+      }
+    }
+
+    await handleShare()
+  }
+
   async function handleShare() {
-    const shareText = viewerIsPayer
-      ? `Pay ${friend.name} ${amountLabel}${noteSuffix} on UPI via YUNO`
-      : `Please pay me ${amountLabel}${noteSuffix} on UPI: ${targetUpiId ?? ''} via YUNO`
     if (typeof navigator !== 'undefined' && 'share' in navigator) {
       try {
         await (navigator as Navigator & { share?: (data: ShareData) => Promise<void> }).share!({
@@ -166,6 +223,7 @@ export function UpiPaymentPanel({
             {uri ? (
               <div className="w-fit shrink-0 rounded-2xl border border-[#e5e3db] bg-white p-2 sm:p-3">
                 <QRCodeSVG
+                  ref={qrRef}
                   value={uri}
                   size={144}
                   level="M"
@@ -189,18 +247,18 @@ export function UpiPaymentPanel({
                 {targetUpiId}
               </p>
               <p className="mt-1 text-xs leading-5 text-[#73766d]">
-                Scan the QR above, or share the link below to pay in your UPI app.
+                Scan the QR above, or share the QR code to request payment.
               </p>
             </div>
 
             <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:col-start-2">
               <button
                 type="button"
-                onClick={handleShare}
+                onClick={handleShareQrImage}
                 className={PRIMARY_ACTION}
               >
                 <ExternalLink size={15} aria-hidden="true" />
-                Share via UPI app
+                Share QR via UPI app
               </button>
               <button
                 type="button"
