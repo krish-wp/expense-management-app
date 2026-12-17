@@ -22,9 +22,16 @@ A focused, two-person expense-sharing app. Each friendship gets its own private 
 
 ### Balances and repayments
 - Per-friend net balance: positive means the friend owes you, negative means you owe them.
-- Record partial repayments, edit or delete them from the friend ledger, or settle up in full.
+- Record partial repayments with payer/payee direction; payer-initiated payments start as `PENDING` until the payee confirms.
+- Payee-initiated receipts are `CONFIRMED` immediately.
 - Settling up soft-archives active expenses and settlements with `clearedAt` and records a full settlement.
 - Active friend rows hide cleared entries, while Activity and balance calculations keep the complete history. Cleared rows are immutable.
+
+### UPI payments
+- Save your UPI ID in Profile (e.g. `name@bank`); friends can see it on your friend card.
+- Settle Up shows a QR code and payment link built from the outstanding balance.
+- Share the payment link via any app (Web Share API) or copy your UPI ID.
+- All money is integer paise; shares always sum to the expense total.
 
 ### Activity, notifications, and realtime
 - Read-only activity grouped by local calendar day.
@@ -40,7 +47,7 @@ A focused, two-person expense-sharing app. Each friendship gets its own private 
 
 | Layer | Tools |
 |-------|-------|
-| Client | React 19, Vite 8, TypeScript 7, Tailwind CSS v4, React Router 7, lucide-react, oxlint |
+| Client | React 19, Vite 8, TypeScript 7, Tailwind CSS v4, React Router 7, lucide-react, qrcode.react, oxlint |
 | Server | Node.js 22, Express 5, TypeScript ESM, Prisma 6, PostgreSQL 16, zod 4, JWT, bcryptjs, express-rate-limit |
 | Mobile | Capacitor 8 (Android) |
 | Local infra | Docker Compose (PostgreSQL 16) |
