@@ -258,7 +258,7 @@ export function UpiPaymentPanel({
                 className={PRIMARY_ACTION}
               >
                 <ExternalLink size={15} aria-hidden="true" />
-                Share QR via UPI app
+                Share QR code
               </button>
               <button
                 type="button"
