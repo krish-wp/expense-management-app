@@ -1,5 +1,4 @@
 import { prisma } from "../../shared/prisma.js";
-import { isValidCustomSplit } from "../../shared/money.js";
 
 export type ServiceError = { status: 400 | 403 | 404 | 409; error: string };
 export type ServiceResult<T> = { status: 200; data: T } | ServiceError;
@@ -287,3 +286,336 @@ export async function updateAdminUserRole(
     },
   };
 }
+
+/** ── listFriendships ── */
+export type AdminFriendshipList = {
+  friendships: AdminFriendship[];
+  nextCursor: string | null;
+};
+
+export async function listAdminFriendships(
+  cursor?: string,
+  limit = 50,
+  status?: string,
+): Promise<ServiceResult<AdminFriendshipList>> {
+  const take = Math.min(Math.max(Number(limit) || 50, 1), 100);
+
+  const where = status ? { status: status as "PENDING" | "ACCEPTED" | "REJECTED" } : {};
+
+  const rows = await prisma.friendship.findMany({
+    where,
+    include: {
+      user1: { select: { id: true, name: true } },
+      user2: { select: { id: true, name: true } },
+      _count: { select: { expenses: true, settlements: true } },
+    },
+    orderBy: { createdAt: "desc" },
+    ...(cursor ? { cursor: { id: cursor } } : {}),
+    take: take + 1,
+  });
+
+  const hasNextPage = rows.length > take;
+  const items = hasNextPage ? rows.slice(0, -1) : rows;
+  const nextCursor = hasNextPage && items.length > 0
+    ? items[items.length - 1].id
+    : null;
+
+  return {
+    status: 200,
+    data: {
+      friendships: (items as Array<{
+        id: string; user1Id: string; user2Id: string; status: string;
+        user1: { name: string }; user2: { name: string };
+        _count: { expenses: number; settlements: number };
+      }>).map((f) => ({
+        id: f.id,
+        user1Id: f.user1Id,
+        user2Id: f.user2Id,
+        user1Name: f.user1.name,
+        user2Name: f.user2.name,
+        status: f.status,
+        expenseCount: f._count.expenses,
+        settlementCount: f._count.settlements,
+      })),
+      nextCursor,
+    },
+  };
+}
+
+/** ── deleteFriendship ── */
+export async function deleteAdminFriendship(
+  friendshipId: string,
+): Promise<{ status: 200 } | ServiceError> {
+  const existing = await prisma.friendship.findUnique({
+    where: { id: friendshipId },
+    select: { id: true },
+  });
+  if (!existing) {
+    return { status: 404, error: "Friendship not found" };
+  }
+
+  await prisma.friendship.delete({ where: { id: friendshipId } });
+  return { status: 200 };
+}
+
+/** ── listExpenses ── */
+export type AdminExpenseList = {
+  expenses: AdminExpense[];
+  nextCursor: string | null;
+};
+
+export async function listAdminExpenses(
+  cursor?: string,
+  limit = 50,
+  cleared?: "active" | "cleared",
+): Promise<ServiceResult<AdminExpenseList>> {
+  const take = Math.min(Math.max(Number(limit) || 50, 1), 100);
+
+  const where = cleared === "active" ? { clearedAt: null }
+    : cleared === "cleared" ? { clearedAt: { not: null } }
+    : {};
+
+  const rows = await prisma.expense.findMany({
+    where,
+    include: {
+      paidBy: { select: { id: true, name: true } },
+      addedBy: { select: { id: true, name: true } },
+    },
+    orderBy: { createdAt: "desc" },
+    ...(cursor ? { cursor: { id: cursor } } : {}),
+    take: take + 1,
+  });
+
+  const hasNextPage = rows.length > take;
+  const items = hasNextPage ? rows.slice(0, -1) : rows;
+  const nextCursor = hasNextPage && items.length > 0
+    ? items[items.length - 1].id
+    : null;
+
+  return {
+    status: 200,
+    data: {
+      expenses: items.map((e) => ({
+        id: e.id,
+        friendshipId: e.friendshipId,
+        title: e.title,
+        amountPaise: e.amountPaise,
+        paidById: e.paidById,
+        paidByName: e.paidBy.name,
+        addedById: e.addedById,
+        addedByName: e.addedBy.name,
+        splitMode: e.splitMode,
+        otherSharePaise: e.otherSharePaise,
+        clearedAt: e.clearedAt?.toISOString() ?? null,
+        createdAt: e.createdAt.toISOString(),
+      })),
+      nextCursor,
+    },
+  };
+}
+
+/** ── deleteExpense ── */
+export async function deleteAdminExpense(
+  expenseId: string,
+): Promise<{ status: 200 } | ServiceError> {
+  const existing = await prisma.expense.findUnique({
+    where: { id: expenseId },
+    select: { id: true },
+  });
+  if (!existing) {
+    return { status: 404, error: "Expense not found" };
+  }
+
+  await prisma.expense.delete({ where: { id: expenseId } });
+  return { status: 200 };
+}
+
+/** ── listSettlements ── */
+export type AdminSettlementList = {
+  settlements: AdminSettlement[];
+  nextCursor: string | null;
+};
+
+export async function listAdminSettlements(
+  cursor?: string,
+  limit = 50,
+  status?: "PENDING" | "CONFIRMED" | "REJECTED",
+): Promise<ServiceResult<AdminSettlementList>> {
+  const take = Math.min(Math.max(Number(limit) || 50, 1), 100);
+
+  const where = status ? { status } : {};
+
+  const rows = await prisma.settlement.findMany({
+    where,
+    include: {
+      payer: { select: { id: true, name: true } },
+      payee: { select: { id: true, name: true } },
+    },
+    orderBy: { createdAt: "desc" },
+    ...(cursor ? { cursor: { id: cursor } } : {}),
+    take: take + 1,
+  });
+
+  const hasNextPage = rows.length > take;
+  const items = hasNextPage ? rows.slice(0, -1) : rows;
+  const nextCursor = hasNextPage && items.length > 0
+    ? items[items.length - 1].id
+    : null;
+
+  return {
+    status: 200,
+    data: {
+      settlements: items.map((s) => ({
+        id: s.id,
+        friendshipId: s.friendshipId,
+        payerId: s.payerId,
+        payerName: s.payer.name,
+        payeeId: s.payeeId,
+        payeeName: s.payee.name,
+        amountPaise: s.amountPaise,
+        method: s.method,
+        status: s.status,
+        clearedAt: s.clearedAt?.toISOString() ?? null,
+        createdAt: s.createdAt.toISOString(),
+      })),
+      nextCursor,
+    },
+  };
+}
+
+/** ── deleteSettlement ── */
+export async function deleteAdminSettlement(
+  settlementId: string,
+): Promise<{ status: 200 } | ServiceError> {
+  const existing = await prisma.settlement.findUnique({
+    where: { id: settlementId },
+    select: { id: true },
+  });
+  if (!existing) {
+    return { status: 404, error: "Settlement not found" };
+  }
+
+  await prisma.settlement.delete({ where: { id: settlementId } });
+  return { status: 200 };
+}
+
+/** ── listInvitations ── */
+export type AdminInvitationList = {
+  invitations: AdminInvitation[];
+  nextCursor: string | null;
+};
+
+export async function listAdminInvitations(
+  cursor?: string,
+  limit = 50,
+): Promise<ServiceResult<AdminInvitationList>> {
+  const take = Math.min(Math.max(Number(limit) || 50, 1), 100);
+
+  const rows = await prisma.invitation.findMany({
+    include: {
+      inviter: { select: { id: true, name: true } },
+    },
+    orderBy: { createdAt: "desc" },
+    ...(cursor ? { cursor: { id: cursor } } : {}),
+    take: take + 1,
+  });
+
+  const now = new Date();
+  const hasNextPage = rows.length > take;
+  const items = hasNextPage ? rows.slice(0, -1) : rows;
+  const nextCursor = hasNextPage && items.length > 0
+    ? items[items.length - 1].id
+    : null;
+
+  return {
+    status: 200,
+    data: {
+      invitations: items.map((i) => ({
+        id: i.id,
+        token: i.token,
+        inviterId: i.inviterId,
+        inviterName: i.inviter.name,
+        expiresAt: i.expiresAt.toISOString(),
+        revokedAt: i.revokedAt?.toISOString() ?? null,
+        expired: i.revokedAt !== null || i.expiresAt <= now,
+      })),
+      nextCursor,
+    },
+  };
+}
+
+/** ── revokeInvitation ── */
+export async function revokeAdminInvitation(
+  invitationId: string,
+): Promise<{ status: 200 } | ServiceError> {
+  const existing = await prisma.invitation.findUnique({
+    where: { id: invitationId },
+    select: { id: true, revokedAt: true },
+  });
+  if (!existing) {
+    return { status: 404, error: "Invitation not found" };
+  }
+  if (existing.revokedAt) {
+    return { status: 409, error: "Invitation already revoked" };
+  }
+
+  await prisma.invitation.update({
+    where: { id: invitationId },
+    data: { revokedAt: new Date() },
+  });
+  return { status: 200 };
+}
+
+/** ── listNotifications ── */
+export type AdminNotificationList = {
+  notifications: AdminNotification[];
+  nextCursor: string | null;
+};
+
+export async function listAdminNotifications(
+  cursor?: string,
+  limit = 50,
+  read?: "read" | "unread",
+): Promise<ServiceResult<AdminNotificationList>> {
+  const take = Math.min(Math.max(Number(limit) || 50, 1), 100);
+
+  const where = read === "read" ? { readAt: { not: null } }
+    : read === "unread" ? { readAt: null }
+    : {};
+
+  const rows = await prisma.notification.findMany({
+    where,
+    include: {
+      user: { select: { id: true, name: true } },
+      actor: { select: { id: true, name: true } },
+    },
+    orderBy: { createdAt: "desc" },
+    ...(cursor ? { cursor: { id: cursor } } : {}),
+    take: take + 1,
+  });
+
+  const hasNextPage = rows.length > take;
+  const items = hasNextPage ? rows.slice(0, -1) : rows;
+  const nextCursor = hasNextPage && items.length > 0
+    ? items[items.length - 1].id
+    : null;
+
+  return {
+    status: 200,
+    data: {
+      notifications: items.map((n) => ({
+        id: n.id,
+        userId: n.userId,
+        userName: n.user.name,
+        actorId: n.actorId,
+        actorName: n.actor.name,
+        type: n.type,
+        friendshipId: n.friendshipId,
+        readAt: n.readAt?.toISOString() ?? null,
+        createdAt: n.createdAt.toISOString(),
+      })),
+      nextCursor,
+    },
+  };
+}
+
