@@ -60,4 +60,4 @@ jobs:
           PORT: 3001
           CLIENT_ORIGIN: "http://localhost:5173"
           JWT_SECRET: "ci-test-secret-do-not-use-in-production"
-        run: npm run test:api
+        run: npm run build --prefix server && node server/scripts/api-smoke.mjs
