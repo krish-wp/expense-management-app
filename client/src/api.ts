@@ -1,7 +1,10 @@
 const TOKEN_KEY = 'expense_token'
 
 /** API base: '/api' in dev (Vite proxy strips it); absolute URL in APK/production builds via VITE_API_URL. */
-const API_BASE = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/+$/, '')
+const API_BASE = (
+  (import.meta.env as { VITE_API_URL?: string } | undefined)?.VITE_API_URL ??
+  "/api"
+).replace(/\/+$/, "");
 
 /**
  * Public origin for shareable links (invite URLs).
@@ -9,8 +12,9 @@ const API_BASE = (import.meta.env.VITE_API_URL ?? '/api').replace(/\/+$/, '')
  * nobody can open — so production builds set VITE_PUBLIC_URL to the hosted web app.
  */
 export const PUBLIC_ORIGIN = (
-  import.meta.env.VITE_PUBLIC_URL ?? window.location.origin
-).replace(/\/+$/, '')
+  (import.meta.env as { VITE_PUBLIC_URL?: string } | undefined)?.VITE_PUBLIC_URL ??
+  window.location.origin
+).replace(/\/+$/, "");
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY)
