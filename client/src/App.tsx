@@ -21,6 +21,14 @@ import { Notifications } from './pages/Notifications'
 import { Profile } from './pages/Profile'
 import { Requests } from './pages/Requests'
 import { Signup } from './pages/Signup'
+import { AdminDashboard } from './pages/admin/Dashboard'
+import { AdminUsers } from './pages/admin/Users'
+import { AdminFriendships } from './pages/admin/Friendships'
+import { AdminExpenses } from './pages/admin/Expenses'
+import { AdminSettlements } from './pages/admin/Settlements'
+import { AdminInvitations } from './pages/admin/Invitations'
+import { AdminNotifications } from './pages/admin/Notifications'
+import { useAuth } from './auth'
 
 function AppLayout() {
   useBackButton()
@@ -28,17 +36,25 @@ function AppLayout() {
     <ToastProvider>
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-indigo-600 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-card"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#526832] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-card"
       >
         Skip to content
       </a>
       <AppHeader />
-      <div id="main" tabIndex={-1} className="outline-none">
+      <div id="main" tabIndex={-1} className="outline-none mobile-shell">
         <Outlet />
       </div>
       <BottomNav />
     </ToastProvider>
   )
+}
+
+function AdminLayoutRoute() {
+  const { user } = useAuth()
+  if (!user || user.role !== "ADMIN") {
+    return <Navigate to="/" replace />
+  }
+  return null
 }
 
 export default function App() {
@@ -61,6 +77,15 @@ export default function App() {
             <Route path="/expenses/:expenseId" element={<ExpenseDetail />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
+          </Route>
+          <Route element={<AdminLayoutRoute />}>
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin/users" element={<AdminUsers />} />
+            <Route path="/admin/friendships" element={<AdminFriendships />} />
+            <Route path="/admin/expenses" element={<AdminExpenses />} />
+            <Route path="/admin/settlements" element={<AdminSettlements />} />
+            <Route path="/admin/invitations" element={<AdminInvitations />} />
+            <Route path="/admin/notifications" element={<AdminNotifications />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

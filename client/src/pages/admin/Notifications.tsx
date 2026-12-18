@@ -1,0 +1,81 @@
+import { requireAdminUser } from "../../hooks/useAdmin"
+import { useAuth } from "../../auth"
+import { AdminLayout } from "./Layout"
+
+export function AdminNotifications() {
+  const { user } = useAuth()
+  const notifications: any[] = []
+
+  if (!requireAdminUser(user, () => {})) {
+    return null
+  }
+
+  return (
+    <AdminLayout>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.2em] text-[#73766d]">
+            Notification Management
+          </p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-[-0.04em] text-[#1d201b]">
+            All Notifications
+          </h1>
+        </div>
+        <p className="text-sm text-[#59604f]">
+          View all system notifications across every user.
+        </p>
+      </div>
+
+      <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] overflow-hidden">
+        <table className="w-full text-left">
+          <thead>
+            <tr>
+              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
+                Notification ID
+              </th>
+              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
+                User
+              </th>
+              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
+                Actor
+              </th>
+              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
+                Type
+              </th>
+              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
+                Status
+              </th>
+              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
+                Created At
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#eeece5]">
+            {notifications.map((n) => (
+              <tr key={n.id} className="hover:bg-[#f8f7f1]">
+                <td className="px-4 py-3">
+                  <span className="text-sm tabular-nums text-[#59604f] font-mono">{n.id}</span>
+                </td>
+                <td className="px-4 py-3 text-sm text-[#59604f]">{n.userName}</td>
+                <td className="px-4 py-3 text-sm text-[#59604f]">{n.actorName}</td>
+                <td className="px-4 py-3 text-sm text-[#59604f] font-mono">{n.type}</td>
+                <td className="px-4 py-3">
+                  <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${
+                    n.readAt
+                      ? "bg-[#edf6da] text-[#405424]"
+                      : "bg-[#f2a99c] text-[#8e4236]"
+                  }`}>
+                    {n.readAt ? "Read" : "Unread"}
+                  </span>
+                </td>
+                <td className="px-4 py-3 text-sm text-[#59604f]">
+                  {new Date(n.createdAt).toLocaleString()}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </AdminLayout>
+  )
+}
