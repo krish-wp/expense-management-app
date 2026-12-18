@@ -6,6 +6,7 @@ import { AdminPageHeader } from "../../components/admin/AdminPageHeader"
 import { AdminConfirm } from "../../components/admin/AdminConfirm"
 import { EmptyState } from "../../components/EmptyState"
 import { Skeleton } from "../../components/Skeleton"
+import { useToast } from "../../components/Toast"
 import { UserRound } from "lucide-react"
 
 type Friendship = {
@@ -22,6 +23,7 @@ export function AdminFriendships() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<Friendship | null>(null)
+  const { showToast } = useToast()
 
   useEffect(() => {
     let cancelled = false
@@ -48,7 +50,8 @@ export function AdminFriendships() {
       await api.adminDeleteFriendship(confirmDelete.id)
       setFriendships((prev) => prev.filter((x) => x.id !== confirmDelete.id))
       setConfirmDelete(null)
-    } catch {
+    } catch (err) {
+      showToast("error", err instanceof Error ? err.message : "Action failed")
       setConfirmDelete(null)
     }
   }

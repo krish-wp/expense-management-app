@@ -63,7 +63,7 @@ function AdminLayoutRoute() {
   if (user.role !== "ADMIN") {
     return <Navigate to="/" replace />
   }
-  return <Outlet />
+  return <ToastProvider><Outlet /></ToastProvider>
 }
 
 export default function App() {

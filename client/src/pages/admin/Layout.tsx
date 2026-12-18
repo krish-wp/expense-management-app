@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { NavLink } from "react-router-dom"
 import { useAuth } from "../../auth"
+import { ToastProvider } from "../../components/Toast"
 import {
   LogOut,
   LayoutDashboard,
@@ -159,7 +160,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
               </div>
             )}
           </header>
-          {children}
+          <ToastProvider>{children}</ToastProvider>
         </main>
       </div>
     </div>

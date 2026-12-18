@@ -6,12 +6,14 @@ import { AdminTable, AdminTh, AdminId, AdminBadge } from "../../components/admin
 import { AdminPageHeader } from "../../components/admin/AdminPageHeader"
 import { EmptyState } from "../../components/EmptyState"
 import { Skeleton } from "../../components/Skeleton"
+import { useToast } from "../../components/Toast"
 import { Users } from "lucide-react"
 
 type ModalUser = { id: string; name: string; email: string; role: string }
 
 export function AdminUsers() {
   const { stats, users, loading, error } = useAdmin()
+  const { showToast } = useToast()
   const [roleModal, setRoleModal] = useState<{
     open: boolean
     user: ModalUser | null
@@ -57,8 +59,8 @@ export function AdminUsers() {
     try {
       await api.adminUpdateUserRole(roleModal.user.id, role)
       setRoleModal({ open: false, user: null })
-    } catch {
-      // Error handled by roleModal staying open
+    } catch (err) {
+      showToast("error", err instanceof Error ? err.message : "Action failed")
     } finally {
       setSaving(false)
     }
