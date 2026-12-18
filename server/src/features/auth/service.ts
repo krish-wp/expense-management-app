@@ -5,7 +5,7 @@ import { signToken } from "../../shared/jwt.js";
 
 export const credentialsSchema = z.object({
   email: z.string().email().transform((e) => e.trim().toLowerCase()),
-  password: z.string().min(6),
+  password: z.string().min(8),
   name: z.string().trim().min(1).max(80).optional(),
   phone: z.string().trim().min(1).max(20).optional(),
 });
@@ -63,16 +63,9 @@ export async function signup(
   }
 
   const existingEmail = await prisma.user.findUnique({ where: { email } });
-  if (existingEmail) {
-    return { status: 409, error: "Email already registered" };
-  }
-
   const existingPhone = await prisma.user.findUnique({ where: { phone } });
-  if (existingPhone) {
-    return {
-      status: 409,
-      error: "Mobile number already registered — one account per number",
-    };
+  if (existingEmail || existingPhone) {
+    return { status: 409, error: "Account already exists" };
   }
 
   const passwordHash = await bcrypt.hash(password, 12);

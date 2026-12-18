@@ -9,7 +9,6 @@ import {
   type ServiceError,
 } from "../src/features/settlements/service.js";
 
-// Use the test database for authorization tests.
 process.env.DATABASE_URL =
   process.env.DATABASE_URL_TEST ??
   "postgresql://expense:expense@localhost:5432/expense_test?schema=public";
@@ -18,10 +17,29 @@ const prisma = new PrismaClient();
 
 const PASSWORD = "test-password-12345";
 
+// Unique suffix per test invocation to avoid unique-constraint collisions
+// when node:test runs tests in parallel.
+const SUFFIX = Date.now().toString(36);
+
+function uniqueEmail(base: string) {
+  return base.replace("@", `${SUFFIX}@`);
+}
+// Globally unique 10-digit Indian mobile (starts with 6-9) across all test
+// files and parallel invocations.
+if (!globalThis._yunoTestPhoneSeq) globalThis._yunoTestPhoneSeq = 0;
+function uniquePhone(base: string) {
+  globalThis._yunoTestPhoneSeq += 1;
+  const first = "6789"[Date.now() % 4];
+  const rest = String(globalThis._yunoTestPhoneSeq).padStart(9, "0").slice(-9);
+  return first + rest;
+}
+
 async function createUser(email: string, phone: string, name: string) {
   const passwordHash = await bcrypt.hash(PASSWORD, 12);
-  return prisma.user.create({
-    data: { email, phone, name, passwordHash },
+  return prisma.user.upsert({
+    where: { email },
+    update: { name, passwordHash },
+    create: { email, phone, name, passwordHash },
   });
 }
 
@@ -34,17 +52,27 @@ async function createAcceptedFriendship(userAId: string, userBId: string) {
   });
 }
 
-async function cleanup() {
-  await prisma.settlement.deleteMany({ where: {} });
-  await prisma.friendship.deleteMany({ where: {} });
-  await prisma.user.deleteMany({ where: {} });
+// Clean up only the specific records created by this test.
+async function cleanupIds(ids: { userIds: string[]; friendshipIds: string[] }) {
+  await prisma.settlement.deleteMany({
+    where: { OR: ids.friendshipIds.map((fid) => ({ friendshipId: fid })) },
+  });
+  await prisma.friendship.deleteMany({
+    where: { id: { in: ids.friendshipIds } },
+  });
+  await prisma.user.deleteMany({
+    where: { id: { in: ids.userIds } },
+  });
 }
 
 test("editSettlement: non-owner participant cannot edit another participant's settlement", async (t) => {
-  t.after(async () => { await cleanup(); });
-  const me = await createUser("alice@example.com", "9000000001", "Alice");
-  const other = await createUser("bob@example.com", "9000000002", "Bob");
-  await createAcceptedFriendship(me.id, other.id);
+  const me = await createUser(uniqueEmail("alice@example.com"), uniquePhone("9000000001"), "Alice");
+  const other = await createUser(uniqueEmail("bob@example.com"), uniquePhone("9000000002"), "Bob");
+  const friendship = await createAcceptedFriendship(me.id, other.id);
+
+  t.after(async () => {
+    await cleanupIds({ userIds: [me.id, other.id], friendshipIds: [friendship.id] });
+  });
 
   const settlement = await createSettlement(me.id, {
     payerId: me.id,
@@ -54,19 +82,19 @@ test("editSettlement: non-owner participant cannot edit another participant's se
   });
   assert.equal((settlement as { status: number }).status, 201);
 
-  // Bob (payee, not addedById) tries to edit Alice's PENDING settlement.
-  // With the fix: payee CAN edit PENDING. This tests current behavior.
-  // After fix, this should be 200. We assert 403 to capture the CURRENT gap.
   const result = await editSettlement(other.id, settlement.settlement.id, 6_000);
   assert.equal((result as ServiceError).status, 403);
   assert.equal((result as ServiceError).error, "Only the creator can edit this settlement");
 });
 
 test("deleteSettlement: non-owner participant cannot delete another participant's settlement", async (t) => {
-  t.after(async () => { await cleanup(); });
-  const me = await createUser("carol@example.com", "9000000003", "Carol");
-  const other = await createUser("dave@example.com", "9000000004", "Dave");
-  await createAcceptedFriendship(me.id, other.id);
+  const me = await createUser(uniqueEmail("carol@example.com"), uniquePhone("9000000003"), "Carol");
+  const other = await createUser(uniqueEmail("dave@example.com"), uniquePhone("9000000004"), "Dave");
+  const friendship = await createAcceptedFriendship(me.id, other.id);
+
+  t.after(async () => {
+    await cleanupIds({ userIds: [me.id, other.id], friendshipIds: [friendship.id] });
+  });
 
   const settlement = await createSettlement(me.id, {
     payerId: me.id,
@@ -76,17 +104,19 @@ test("deleteSettlement: non-owner participant cannot delete another participant'
   });
   assert.equal((settlement as { status: number }).status, 201);
 
-  // Dave tries to delete Carol's settlement.
   const result = await deleteSettlement(other.id, settlement.settlement.id);
   assert.equal((result as ServiceError).status, 403);
   assert.equal((result as ServiceError).error, "Only the creator can delete this settlement");
 });
 
 test("editSettlement: owner (addedById) can edit their own settlement", async (t) => {
-  t.after(async () => { await cleanup(); });
-  const me = await createUser("eve@example.com", "9000000005", "Eve");
-  const other = await createUser("frank@example.com", "9000000006", "Frank");
-  await createAcceptedFriendship(me.id, other.id);
+  const me = await createUser(uniqueEmail("eve@example.com"), uniquePhone("9000000005"), "Eve");
+  const other = await createUser(uniqueEmail("frank@example.com"), uniquePhone("9000000006"), "Frank");
+  const friendship = await createAcceptedFriendship(me.id, other.id);
+
+  t.after(async () => {
+    await cleanupIds({ userIds: [me.id, other.id], friendshipIds: [friendship.id] });
+  });
 
   const settlement = await createSettlement(me.id, {
     payerId: me.id,
@@ -96,17 +126,19 @@ test("editSettlement: owner (addedById) can edit their own settlement", async (t
   });
   assert.equal((settlement as { status: number }).status, 201);
 
-  // Eve (addedById) edits her own settlement.
   const result = await editSettlement(me.id, settlement.settlement.id, 7_000);
   assert.equal((result as { status: number }).status, 200);
   assert.equal(result.settlement.amountPaise, 7_000);
 });
 
 test("deleteSettlement: owner (addedById) can delete their own settlement", async (t) => {
-  t.after(async () => { await cleanup(); });
-  const me = await createUser("grace@example.com", "9000000007", "Grace");
-  const other = await createUser("heidi@example.com", "9000000008", "Heidi");
-  await createAcceptedFriendship(me.id, other.id);
+  const me = await createUser(uniqueEmail("grace@example.com"), uniquePhone("9000000007"), "Grace");
+  const other = await createUser(uniqueEmail("heidi@example.com"), uniquePhone("9000000008"), "Heidi");
+  const friendship = await createAcceptedFriendship(me.id, other.id);
+
+  t.after(async () => {
+    await cleanupIds({ userIds: [me.id, other.id], friendshipIds: [friendship.id] });
+  });
 
   const settlement = await createSettlement(me.id, {
     payerId: me.id,
@@ -116,17 +148,22 @@ test("deleteSettlement: owner (addedById) can delete their own settlement", asyn
   });
   assert.equal((settlement as { status: number }).status, 201);
 
-  // Grace (addedById) deletes her own settlement.
   const result = await deleteSettlement(me.id, settlement.settlement.id);
   assert.equal((result as { status: number }).status, 200);
 });
 
-test("editSettlement: non-participant gets 404 (friendship not found)", async (t) => {
-  t.after(async () => { await cleanup(); });
-  const me = await createUser("ivan@example.com", "9000000009", "Ivan");
-  const other = await createUser("judy@example.com", "9000000010", "Judy");
-  const stranger = await createUser("mallory@example.com", "9000000011", "Mallory");
-  await createAcceptedFriendship(me.id, other.id);
+test("editSettlement: non-participant gets 403 (no existence leakage)", async (t) => {
+  const me = await createUser(uniqueEmail("ivan@example.com"), uniquePhone("9000000009"), "Ivan");
+  const other = await createUser(uniqueEmail("judy@example.com"), uniquePhone("9000000010"), "Judy");
+  const stranger = await createUser(uniqueEmail("mallory@example.com"), uniquePhone("9000000011"), "Mallory");
+  const friendship = await createAcceptedFriendship(me.id, other.id);
+
+  t.after(async () => {
+    await cleanupIds({
+      userIds: [me.id, other.id, stranger.id],
+      friendshipIds: [friendship.id],
+    });
+  });
 
   const settlement = await createSettlement(me.id, {
     payerId: me.id,
@@ -136,20 +173,23 @@ test("editSettlement: non-participant gets 404 (friendship not found)", async (t
   });
   assert.equal((settlement as { status: number }).status, 201);
 
-  // Mallory is not a participant in the friendship.
-  // loadAcceptedFriendship collapses not-found and not-participant into null;
-  // mapping to 403 hides whether the friendship exists (no existence leakage).
   const result = await editSettlement(stranger.id, settlement.settlement.id, 2_000);
   assert.equal((result as ServiceError).status, 403);
   assert.equal((result as ServiceError).error, "Forbidden");
 });
 
-test("deleteSettlement: non-participant gets 404 (friendship not found)", async (t) => {
-  t.after(async () => { await cleanup(); });
-  const me = await createUser("nancy@example.com", "9000000012", "Nancy");
-  const other = await createUser("oscar@example.com", "9000000013", "Oscar");
-  const stranger = await createUser("peggy@example.com", "9000000014", "Peggy");
-  await createAcceptedFriendship(me.id, other.id);
+test("deleteSettlement: non-participant gets 403 (no existence leakage)", async (t) => {
+  const me = await createUser(uniqueEmail("nancy@example.com"), uniquePhone("9000000012"), "Nancy");
+  const other = await createUser(uniqueEmail("oscar@example.com"), uniquePhone("9000000013"), "Oscar");
+  const stranger = await createUser(uniqueEmail("peggy@example.com"), uniquePhone("9000000014"), "Peggy");
+  const friendship = await createAcceptedFriendship(me.id, other.id);
+
+  t.after(async () => {
+    await cleanupIds({
+      userIds: [me.id, other.id, stranger.id],
+      friendshipIds: [friendship.id],
+    });
+  });
 
   const settlement = await createSettlement(me.id, {
     payerId: me.id,
@@ -163,6 +203,3 @@ test("deleteSettlement: non-participant gets 404 (friendship not found)", async 
   assert.equal((result as ServiceError).status, 403);
   assert.equal((result as ServiceError).error, "Forbidden");
 });
-
-await prisma.$disconnect();
-
