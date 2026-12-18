@@ -24,6 +24,8 @@ export function AdminSettlements() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<Settlement | null>(null)
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
   const { showToast } = useToast()
 
   useEffect(() => {
@@ -33,7 +35,10 @@ export function AdminSettlements() {
         setLoading(true)
         setError(null)
         const res = await api.adminGetSettlements(undefined, 50)
-        if (!cancelled) setSettlements(res.settlements)
+        if (!cancelled) {
+          setSettlements(res.settlements)
+          setNextCursor(res.nextCursor)
+        }
       } catch (err) {
         if (!cancelled)
           setError(err instanceof Error ? err.message : "Failed to load settlements")
@@ -54,6 +59,18 @@ export function AdminSettlements() {
     } catch (err) {
       showToast("error", err instanceof Error ? err.message : "Action failed")
       setConfirmDelete(null)
+    }
+  }
+
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return
+    setLoadingMore(true)
+    try {
+      const res = await api.adminGetSettlements(nextCursor, 50)
+      setSettlements((prev) => [...prev, ...res.settlements])
+      setNextCursor(res.nextCursor)
+    } finally {
+      setLoadingMore(false)
     }
   }
 
@@ -106,6 +123,7 @@ export function AdminSettlements() {
           />
         </div>
       ) : (
+        <>
         <AdminTable minWidth="780px">
           <thead>
             <tr>
@@ -152,6 +170,18 @@ export function AdminSettlements() {
             ))}
           </tbody>
         </AdminTable>
+        {nextCursor && (
+          <div className="mt-4 flex justify-center">
+            <button
+              onClick={loadMore}
+              disabled={loadingMore}
+              className="rounded-xl border border-[#d9d9d1] bg-white px-6 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition disabled:opacity-50"
+            >
+              {loadingMore ? "Loading…" : "Load more"}
+            </button>
+          </div>
+        )}
+      </>
       )}
 
       <AdminConfirm

@@ -20,6 +20,8 @@ export function AdminNotifications() {
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -28,7 +30,10 @@ export function AdminNotifications() {
         setLoading(true)
         setError(null)
         const res = await api.adminGetNotifications(undefined, 50)
-        if (!cancelled) setNotifications(res.notifications)
+        if (!cancelled) {
+          setNotifications(res.notifications)
+          setNextCursor(res.nextCursor)
+        }
       } catch (err) {
         if (!cancelled)
           setError(err instanceof Error ? err.message : "Failed to load notifications")
@@ -39,6 +44,18 @@ export function AdminNotifications() {
     load()
     return () => { cancelled = true }
   }, [])
+
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return
+    setLoadingMore(true)
+    try {
+      const res = await api.adminGetNotifications(nextCursor, 50)
+      setNotifications((prev) => [...prev, ...res.notifications])
+      setNextCursor(res.nextCursor)
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   if (loading) {
     return (
@@ -86,6 +103,7 @@ export function AdminNotifications() {
           />
         </div>
       ) : (
+        <>
         <AdminTable minWidth="700px">
           <thead>
             <tr>
@@ -121,6 +139,18 @@ export function AdminNotifications() {
             ))}
           </tbody>
         </AdminTable>
+        {nextCursor && (
+          <div className="mt-4 flex justify-center">
+            <button
+              onClick={loadMore}
+              disabled={loadingMore}
+              className="rounded-xl border border-[#d9d9d1] bg-white px-6 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition disabled:opacity-50"
+            >
+              {loadingMore ? "Loading…" : "Load more"}
+            </button>
+          </div>
+        )}
+      </>
       )}
     </AdminLayout>
   )

@@ -12,13 +12,14 @@ import { Users } from "lucide-react"
 type ModalUser = { id: string; name: string; email: string; role: string }
 
 export function AdminUsers() {
-  const { stats, users, loading, error } = useAdmin()
+  const { stats, users, nextCursor, loadMoreUsers, loading, error } = useAdmin()
   const { showToast } = useToast()
   const [roleModal, setRoleModal] = useState<{
     open: boolean
     user: ModalUser | null
   }>({ open: false, user: null })
   const [saving, setSaving] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
 
   if (loading) {
     return (
@@ -66,6 +67,16 @@ export function AdminUsers() {
     }
   }
 
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return
+    setLoadingMore(true)
+    try {
+      await loadMoreUsers()
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
   return (
     <AdminLayout>
       <AdminPageHeader
@@ -79,6 +90,7 @@ export function AdminUsers() {
           <EmptyState icon={Users} title="No users yet" hint="Users will appear here once they sign up." />
         </div>
       ) : (
+        <>
         <AdminTable minWidth="720px">
           <thead>
             <tr>
@@ -120,6 +132,18 @@ export function AdminUsers() {
             ))}
           </tbody>
         </AdminTable>
+        {nextCursor && (
+          <div className="mt-4 flex justify-center">
+            <button
+              onClick={loadMore}
+              disabled={loadingMore}
+              className="rounded-xl border border-[#d9d9d1] bg-white px-6 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition disabled:opacity-50"
+            >
+              {loadingMore ? "Loading…" : "Load more"}
+            </button>
+          </div>
+        )}
+      </>
       )}
 
       {/* Role change modal */}

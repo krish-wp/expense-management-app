@@ -25,6 +25,8 @@ export function AdminExpenses() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<Expense | null>(null)
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
   const { showToast } = useToast()
 
   useEffect(() => {
@@ -34,7 +36,10 @@ export function AdminExpenses() {
         setLoading(true)
         setError(null)
         const res = await api.adminGetExpenses(undefined, 50)
-        if (!cancelled) setExpenses(res.expenses)
+        if (!cancelled) {
+          setExpenses(res.expenses)
+          setNextCursor(res.nextCursor)
+        }
       } catch (err) {
         if (!cancelled)
           setError(err instanceof Error ? err.message : "Failed to load expenses")
@@ -55,6 +60,18 @@ export function AdminExpenses() {
     } catch (err) {
       showToast("error", err instanceof Error ? err.message : "Action failed")
       setConfirmDelete(null)
+    }
+  }
+
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return
+    setLoadingMore(true)
+    try {
+      const res = await api.adminGetExpenses(nextCursor, 50)
+      setExpenses((prev) => [...prev, ...res.expenses])
+      setNextCursor(res.nextCursor)
+    } finally {
+      setLoadingMore(false)
     }
   }
 
@@ -107,6 +124,7 @@ export function AdminExpenses() {
           />
         </div>
       ) : (
+        <>
         <AdminTable minWidth="860px">
           <thead>
             <tr>
@@ -157,6 +175,18 @@ export function AdminExpenses() {
             ))}
           </tbody>
         </AdminTable>
+        {nextCursor && (
+          <div className="mt-4 flex justify-center">
+            <button
+              onClick={loadMore}
+              disabled={loadingMore}
+              className="rounded-xl border border-[#d9d9d1] bg-white px-6 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition disabled:opacity-50"
+            >
+              {loadingMore ? "Loading…" : "Load more"}
+            </button>
+          </div>
+        )}
+      </>
       )}
 
       <AdminConfirm
