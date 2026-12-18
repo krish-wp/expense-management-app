@@ -1,4 +1,5 @@
 import test from "node:test";
+import type { TestContext } from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
 import type { AddressInfo } from "node:net";
@@ -125,20 +126,7 @@ test("requireAdmin: does not trust JWT role claim — DB lookup is authoritative
   assert.equal((res.body as { error: string }).error, "Forbidden: admin access required");
 });
 
-test("admin router authenticates tokens and enforces the database role", async (t) => {
-  const admin = await createUser(
-    "admin-route-test@example.com",
-    "9000000096",
-    "Admin Route User",
-    "ADMIN",
-  );
-  const regularUser = await createUser(
-    "user-route-test@example.com",
-    "9000000095",
-    "Regular Route User",
-  );
-  t.after(async () => { await cleanup([admin.id, regularUser.id]); });
-
+async function startAdminServer(t: TestContext): Promise<string> {
   const app = express();
   app.use("/admin", adminRouter);
   const server = app.listen(0);
@@ -154,7 +142,32 @@ test("admin router authenticates tokens and enforces the database role", async (
   });
 
   const address = server.address() as AddressInfo;
-  const url = `http://127.0.0.1:${address.port}/admin/stats`;
+  return `http://127.0.0.1:${address.port}/admin/stats`;
+}
+
+test("admin router: no token returns 401", async (t) => {
+  const url = await startAdminServer(t);
+
+  const response = await fetch(url);
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "Unauthorized" });
+});
+
+test("admin router authenticates tokens and enforces the database role", async (t) => {
+  const admin = await createUser(
+    "admin-route-test@example.com",
+    "9000000096",
+    "Admin Route User",
+    "ADMIN",
+  );
+  const regularUser = await createUser(
+    "user-route-test@example.com",
+    "9000000095",
+    "Regular Route User",
+  );
+  t.after(async () => { await cleanup([admin.id, regularUser.id]); });
+
+  const url = await startAdminServer(t);
   const adminResponse = await fetch(url, {
     headers: { Authorization: `Bearer ${signToken(admin.id, admin.role)}` },
   });
@@ -164,4 +177,26 @@ test("admin router authenticates tokens and enforces the database role", async (
 
   assert.equal(adminResponse.status, 200);
   assert.equal(regularUserResponse.status, 403);
+});
+
+test("admin router: forged JWT role=ADMIN for a DB USER returns 403 (DB lookup wins)", async (t) => {
+  const user = await createUser(
+    "admin-forged-role@example.com",
+    "9000000094",
+    "Forged Role User",
+    "USER",
+  );
+  t.after(async () => { await cleanup([user.id]); });
+
+  const url = await startAdminServer(t);
+  // Sign a token that claims role=ADMIN while the database says USER.
+  const forgedToken = signToken(user.id, "ADMIN");
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${forgedToken}` },
+  });
+
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), {
+    error: "Forbidden: admin access required",
+  });
 });
