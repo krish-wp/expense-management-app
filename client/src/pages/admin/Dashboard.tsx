@@ -1,5 +1,7 @@
-import { useAdmin } from "../../hooks/useAdmin"
+import { useAdmin, requireAdminUser } from "../../hooks/useAdmin"
+import { useAuth } from "../../auth"
 import { AdminLayout } from "./Layout"
+import { formatPaise } from "../../api"
 
 const statCards = [
   { label: "Total Users", key: "totalUsers", color: "text-[#1d201b]" },
@@ -11,7 +13,12 @@ const statCards = [
 ] as const
 
 export function AdminDashboard() {
+  const { user } = useAuth()
   const { stats, loading, error } = useAdmin()
+
+  if (!requireAdminUser(user, () => {})) {
+    return null
+  }
 
   if (loading) {
     return (
@@ -47,7 +54,9 @@ export function AdminDashboard() {
                 {card.label}
               </p>
               <p className="mt-2 font-display text-3xl font-semibold tracking-[-0.04em] tabular-nums {card.color}">
-                {value.toLocaleString()}
+                {card.label === "Total Users" || card.label === "Total Friendships"
+                  ? value
+                  : formatPaise(value)}
               </p>
             </div>
           )
@@ -66,7 +75,7 @@ export function AdminDashboard() {
         </p>
 
         <div className="mt-6">
-          <table className="w-full text-left divide-y divide-[#eeece5]">
+          <table className="w-full text-left">
             <thead>
               <tr>
                 <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
@@ -87,13 +96,13 @@ export function AdminDashboard() {
               <tr>
                 <td className="px-4 py-3 text-sm text-[#59604f]">Active Friendships</td>
                 <td className="px-4 py-3 text-sm tabular-nums font-semibold text-[#1d201b] text-right">
-                  {stats?.friendshipsByStatus?.find((f) => f.status === "ACCEPTED")?.count?.toLocaleString() ?? 0}
+                  {stats?.friendshipsByStatus?.find((f: any) => f.status === "ACCEPTED")?.count?.toLocaleString() ?? 0}
                 </td>
               </tr>
               <tr>
                 <td className="px-4 py-3 text-sm text-[#59604f]">Pending Requests</td>
                 <td className="px-4 py-3 text-sm tabular-nums font-semibold text-[#1d201b] text-right">
-                  {stats?.friendshipsByStatus?.find((f) => f.status === "PENDING")?.count?.toLocaleString() ?? 0}
+                  {stats?.friendshipsByStatus?.find((f: any) => f.status === "PENDING")?.count?.toLocaleString() ?? 0}
                 </td>
               </tr>
               <tr>

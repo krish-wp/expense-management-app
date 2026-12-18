@@ -1,13 +1,59 @@
+import { useState, useEffect } from "react"
 import { requireAdminUser } from "../../hooks/useAdmin"
 import { useAuth } from "../../auth"
 import { AdminLayout } from "./Layout"
+import { api } from "../../api"
 
 export function AdminNotifications() {
   const { user } = useAuth()
-  const notifications: any[] = []
+  const [notifications, setNotifications] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   if (!requireAdminUser(user, () => {})) {
     return null
+  }
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        setLoading(true)
+        setError(null)
+        const res = await api.adminGetNotifications(undefined, 50)
+        if (!cancelled) {
+          setNotifications(res.notifications)
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : "Failed to load notifications")
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    load()
+    return () => { cancelled = true }
+  }, [])
+
+  if (loading) {
+    return (
+      <AdminLayout>
+        <div className="flex items-center justify-center h-64">
+          <span className="text-[#59604f]">Loading notifications…</span>
+        </div>
+      </AdminLayout>
+    )
+  }
+
+  if (error) {
+    return (
+      <AdminLayout>
+        <div className="p-6 rounded-lg border border-[#fecaca] bg-[#fef2f2] text-[#991b1b]">
+          {error}
+        </div>
+      </AdminLayout>
+    )
   }
 
   return (
