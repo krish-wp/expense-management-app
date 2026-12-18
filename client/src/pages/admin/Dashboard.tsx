@@ -3,7 +3,6 @@ import { AdminLayout } from "./Layout"
 import { AdminPageHeader } from "../../components/admin/AdminPageHeader"
 import { Skeleton } from "../../components/Skeleton"
 import {
-  Users,
   UserRound,
   Receipt,
   Wallet,
