@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../../shared/http.js";
+import { mutationLimiter } from "../../shared/rateLimit.js";
 import {
   createHandler,
   deleteHandler,
@@ -13,7 +14,7 @@ export const expensesRouter = Router();
 expensesRouter.use(requireAuth);
 
 expensesRouter.get("/", listHandler);
-expensesRouter.post("/", createHandler);
+expensesRouter.post("/", mutationLimiter, createHandler);
 expensesRouter.get("/:id", getHandler);
 expensesRouter.patch("/:id", updateHandler);
 expensesRouter.delete("/:id", deleteHandler);

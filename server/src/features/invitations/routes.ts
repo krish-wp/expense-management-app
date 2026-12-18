@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../../shared/http.js";
+import { mutationLimiter } from "../../shared/rateLimit.js";
 import {
   listHandler,
   generateHandler,
@@ -17,6 +18,6 @@ invitationsRouter.get("/:token/resolve", resolveHandler);
 invitationsRouter.use(requireAuth);
 
 invitationsRouter.get("/", listHandler);
-invitationsRouter.post("/", generateHandler);
+invitationsRouter.post("/", mutationLimiter, generateHandler);
 invitationsRouter.delete("/", revokeHandler);
 invitationsRouter.post("/:token/accept", acceptHandler);
