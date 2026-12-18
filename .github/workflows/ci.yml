@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: expense
+          POSTGRES_PASSWORD: expense
+          POSTGRES_DB: expense
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U expense -d expense"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies (root)
+        run: npm install
+
+      - name: Install server dependencies
+        run: npm install
+        working-directory: ./server
+
+      - name: Install client dependencies
+        run: npm install
+        working-directory: ./client
+
+      - name: Run quality gates (tsc + lint)
+        run: npm run check:fast
+
+      - name: Run full build (client + server)
+        run: npm run check:build
+
+      - name: Run API smoke integration tests
+        env:
+          DATABASE_URL: "postgresql://expense:expense@localhost:5432/expense?schema=public"
+          DATABASE_URL_TEST: "postgresql://expense:expense@localhost:5432/expense_test?schema=public"
+          PORT: 3001
+          CLIENT_ORIGIN: "http://localhost:5173"
+          JWT_SECRET: "ci-test-secret-do-not-use-in-production"
+        run: npm run test:api

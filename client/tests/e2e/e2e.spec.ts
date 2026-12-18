@@ -146,7 +146,7 @@ test.describe("Security: authorization boundaries", () => {
     const accepted = (aliceFriendships as { friendships?: any[] }).friendships?.find(
       (f: any) => f.status === "ACCEPTED",
     );
-    const friendshipId = accepted.id;
+    expect(accepted).toBeTruthy();
 
     // Alice creates an expense
     const expRes = await page.request.post(`${API}/expenses`, {
