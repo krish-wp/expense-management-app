@@ -25,6 +25,11 @@ import {
   serializeAdminStats,
   serializeAdminUser,
 } from "./serializer.js";
+import { logAdminAction } from "./audit.js";
+
+function actorIdOf(req: Request): string | null {
+  return (req as { userId?: string }).userId ?? null;
+}
 
 const listQuerySchema = z.object({
   cursor: z.string().optional(),
@@ -100,7 +105,7 @@ export async function updateUserRoleHandler(req: Request, res: Response) {
     return;
   }
   // actorId comes from requireAdmin middleware (set on req.userId)
-  const actorId = (req as { userId?: string }).userId;
+  const actorId = actorIdOf(req);
   if (!actorId) {
     res.status(401).json({ error: "Unauthorized" });
     return;
@@ -110,7 +115,12 @@ export async function updateUserRoleHandler(req: Request, res: Response) {
     res.status(result.status).json({ error: result.error });
     return;
   }
-  res.json(serializeAdminUser(result.data));
+  const { previousRole, ...user } = result.data;
+  logAdminAction(actorId, "user.role_change", parsed.data.id, {
+    from: previousRole,
+    to: user.role,
+  });
+  res.json(serializeAdminUser(user));
 }
 
 export async function listFriendshipsHandler(req: Request, res: Response) {
@@ -140,11 +150,17 @@ export async function deleteFriendshipHandler(req: Request, res: Response) {
     badRequest(res, "Invalid friendship id");
     return;
   }
+  const actorId = actorIdOf(req);
+  if (!actorId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
   const result = await deleteAdminFriendship(parsed.data.id);
   if (isServiceError(result)) {
     res.status(result.status).json({ error: result.error });
     return;
   }
+  logAdminAction(actorId, "friendship.delete", parsed.data.id);
   res.json({ ok: true });
 }
 
@@ -175,11 +191,17 @@ export async function deleteExpenseHandler(req: Request, res: Response) {
     badRequest(res, "Invalid expense id");
     return;
   }
+  const actorId = actorIdOf(req);
+  if (!actorId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
   const result = await deleteAdminExpense(parsed.data.id);
   if (isServiceError(result)) {
     res.status(result.status).json({ error: result.error });
     return;
   }
+  logAdminAction(actorId, "expense.delete", parsed.data.id);
   res.json({ ok: true });
 }
 
@@ -216,11 +238,17 @@ export async function deleteSettlementHandler(req: Request, res: Response) {
     badRequest(res, "Invalid settlement id");
     return;
   }
+  const actorId = actorIdOf(req);
+  if (!actorId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
   const result = await deleteAdminSettlement(parsed.data.id);
   if (isServiceError(result)) {
     res.status(result.status).json({ error: result.error });
     return;
   }
+  logAdminAction(actorId, "settlement.delete", parsed.data.id);
   res.json({ ok: true });
 }
 
@@ -250,11 +278,17 @@ export async function revokeInvitationHandler(req: Request, res: Response) {
     badRequest(res, "Invalid invitation id");
     return;
   }
+  const actorId = actorIdOf(req);
+  if (!actorId) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
   const result = await revokeAdminInvitation(parsed.data.id);
   if (isServiceError(result)) {
     res.status(result.status).json({ error: result.error });
     return;
   }
+  logAdminAction(actorId, "invitation.revoke", parsed.data.id);
   res.json({ ok: true });
 }
 

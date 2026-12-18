@@ -239,7 +239,7 @@ export async function updateAdminUserRole(
   targetUserId: string,
   newRole: "ADMIN" | "USER",
   actorId: string,
-): Promise<ServiceResult<AdminUser>> {
+): Promise<ServiceResult<AdminUser & { previousRole: string }>> {
   // Prevent self-demotion: actor cannot demote themselves if they are the last admin
   if (actorId === targetUserId && newRole !== "ADMIN") {
     const adminCount = await prisma.user.count({ where: { role: "ADMIN" } });
@@ -283,6 +283,8 @@ export async function updateAdminUserRole(
       role: updated.role,
       upiId: updated.upiId,
       createdAt: updated.createdAt.toISOString(),
+      // Role the target held before this update — used for the audit trail.
+      previousRole: target.role,
     },
   };
 }
