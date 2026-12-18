@@ -37,3 +37,6 @@ nohup.out
 .opencode
 
 ./docs/upi-pay-plan.md
+
+# Task report artifacts (local only)
+task-*-report.md
