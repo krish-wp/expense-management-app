@@ -126,7 +126,7 @@ export function InviteFriend() {
   const inviteUrl = token ? formatInviteUrl(token) : null
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
+    <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
       <header className="mb-6 flex items-end justify-between gap-3">
         <div>
           <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">

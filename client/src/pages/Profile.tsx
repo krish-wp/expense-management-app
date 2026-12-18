@@ -46,7 +46,7 @@ export function Profile() {
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-5xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
+      <main className="px-4 pt-4 sm:px-6 sm:py-6">
         <Spinner />
       </main>
     )
@@ -128,18 +128,18 @@ export function Profile() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
+    <main className="mx-auto w-full max-w-5xl px-4 pt-4 sm:px-6 sm:py-6">
       <Link
         to="/"
         aria-label="Back to friends"
-        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d]"
+        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d] touch-active"
       >
         <ArrowLeft size={16} aria-hidden="true" />
         Friends
       </Link>
 
-      <header className="mt-4 flex items-center gap-4 rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5">
-        <Avatar name={user.name} size="lg" />
+      <header className="mt-3 sm:mt-4 flex items-center gap-3 sm:gap-4 rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-3 sm:p-4">
+        <Avatar name={user.name} size="md" />
         <div className="min-w-0">
           <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
             Account settings
@@ -151,8 +151,8 @@ export function Profile() {
         </div>
       </header>
 
-      <div className="mt-6 grid gap-5 lg:grid-cols-2 lg:items-start">
-      <div className="space-y-6">
+      <div className="mt-5 sm:mt-6 grid gap-4 sm:gap-5 lg:grid-cols-2 lg:items-start">
+      <div className="space-y-5 sm:space-y-6">
       <section>
         <div className="mb-3">
           <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
@@ -199,10 +199,10 @@ export function Profile() {
                     aria-hidden="true"
                   />
                 )}
+                {fieldError.name && (
+                  <p className="mt-1 text-xs text-red-700">{fieldError.name}</p>
+                )}
               </div>
-              {fieldError.name && (
-                <p className="mt-1 text-xs text-red-700">{fieldError.name}</p>
-              )}
             </div>
             <div>
               <label
@@ -237,13 +237,13 @@ export function Profile() {
                     aria-hidden="true"
                   />
                 )}
+                {fieldError.phone && (
+                  <p className="mt-1 text-xs text-red-700">{fieldError.phone}</p>
+                )}
+                <p className="mt-1 text-xs text-neutral-500">
+                  One account per mobile number.
+                </p>
               </div>
-              {fieldError.phone && (
-                <p className="mt-1 text-xs text-red-700">{fieldError.phone}</p>
-              )}
-              <p className="mt-1 text-xs text-neutral-500">
-                One account per mobile number.
-              </p>
             </div>
             <div>
               <label
@@ -275,7 +275,7 @@ export function Profile() {
             <button
               type="submit"
               disabled={detailsBusy}
-              className="rounded-xl bg-[#d7ef91] w-full sm:w-auto px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition"
+              className="rounded-xl bg-[#d7ef91] w-full px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition touch-active"
             >
               {detailsBusy ? 'Saving…' : 'Save'}
             </button>
@@ -296,7 +296,7 @@ export function Profile() {
       </section>
       </div>
 
-      <section>
+      <section className="mt-5 sm:mt-6">
         <div className="mb-3">
           <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
             Keep your account secure
@@ -386,7 +386,7 @@ export function Profile() {
                 <button
                   type="button"
                   onClick={() => setShowNew((v) => !v)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-neutral-500 hover:text-neutral-700"
+                  className="touch-target absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-neutral-500 hover:text-neutral-700 active:scale-[.95] transition"
                   aria-label={showNew ? 'Hide password' : 'Show password'}
                 >
                   {showNew ? (
@@ -445,7 +445,7 @@ export function Profile() {
             <button
               type="submit"
               disabled={pwBusy}
-              className="rounded-xl bg-[#d7ef91] w-full sm:w-auto px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition"
+              className="rounded-xl bg-[#d7ef91] w-full px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition touch-active"
             >
               {pwBusy ? 'Saving…' : 'Change password'}
             </button>

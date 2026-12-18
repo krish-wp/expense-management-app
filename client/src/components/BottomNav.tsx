@@ -14,6 +14,12 @@ const tabs: Tab[] = [
   { href: '/profile', label: 'Profile', icon: User },
 ]
 
+function haptic(style: 'light' | 'medium' | 'heavy' = 'light') {
+  // Capacitor haptics on native; no-op on web.
+  if (typeof window !== 'undefined' && !(window as any).Capacitor) return
+  ;(window as any).Capacitor?.Plugins?.Haptics?.impact?.({ style })
+}
+
 export function BottomNav() {
   const { pathname } = useLocation()
   const { user } = useAuth()
@@ -60,6 +66,7 @@ export function BottomNav() {
           <Link
             key={tab.href}
             to={tab.href}
+            onClick={() => haptic('light')}
             className={`nav-item ${active ? 'nav-item--active' : ''}`}
             aria-current={active ? 'page' : undefined}
           >

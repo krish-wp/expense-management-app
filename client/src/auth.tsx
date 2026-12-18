@@ -11,7 +11,7 @@ import { api, getToken, setToken, type User } from './api'
 type AuthState = {
   user: User | null
   loading: boolean
-  login: (email: string, password: string) => Promise<void>
+  login: (email: string, password: string) => Promise<User>
   signup: (
     name: string,
     email: string,
@@ -44,6 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { token, user } = await api.login({ email, password })
     setToken(token)
     setUser(user)
+    return user
   }, [])
 
   const signup = useCallback(

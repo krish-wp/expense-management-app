@@ -1,31 +1,37 @@
 import { useState } from "react"
-import { useAdmin, requireAdminUser } from "../../hooks/useAdmin"
-import { useAuth } from "../../auth"
+import { useAdmin } from "../../hooks/useAdmin"
 import { AdminLayout } from "./Layout"
 import { api } from "../../api"
+import { AdminTable, AdminTh, AdminId, AdminBadge } from "../../components/admin/AdminTable"
+import { AdminPageHeader } from "../../components/admin/AdminPageHeader"
+import { AdminConfirm } from "../../components/admin/AdminConfirm"
+import { EmptyState } from "../../components/EmptyState"
+import { Skeleton } from "../../components/Skeleton"
+import { Users } from "lucide-react"
 
 type ModalUser = { id: string; name: string; email: string; role: string }
 
 export function AdminUsers() {
-  const { user } = useAuth()
   const { stats, users, loading, error } = useAdmin()
-
-  // All hooks must be called before any early return
   const [roleModal, setRoleModal] = useState<{
     open: boolean
     user: ModalUser | null
   }>({ open: false, user: null })
   const [saving, setSaving] = useState(false)
 
-  if (!requireAdminUser(user, () => {})) {
-    return null
-  }
-
   if (loading) {
     return (
       <AdminLayout>
-        <div className="flex items-center justify-center h-64">
-          <span className="text-[#59604f]">Loading users…</span>
+        <AdminPageHeader eyebrow="User management" title="All users" />
+        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 space-y-3">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="flex gap-4">
+              <Skeleton className="w-20 h-4" />
+              <Skeleton className="w-32 h-4" />
+              <Skeleton className="flex-1 h-4" />
+              <Skeleton className="w-16 h-4" />
+            </div>
+          ))}
         </div>
       </AdminLayout>
     )
@@ -34,28 +40,26 @@ export function AdminUsers() {
   if (error) {
     return (
       <AdminLayout>
-        <div className="p-6 rounded-lg border border-[#fecaca] bg-[#fef2f2] text-[#991b1b]">
-          {error}
+        <AdminPageHeader eyebrow="User management" title="All users" />
+        <div className="rounded-[1.5rem] border border-[#fecaca] bg-[#fef2f2] p-6 text-[#991b1b]">
+          <p className="font-semibold">Couldn't load users</p>
+          <p className="mt-1 text-sm">{error}</p>
         </div>
       </AdminLayout>
     )
   }
 
-  const handleEditRole = (u: typeof users[number]) => {
-    setRoleModal({ open: true, user: u })
-  }
-
   const handleSaveRole = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!roleModal.user) return
-    const formData = new FormData(e.currentTarget as HTMLFormElement)
+    const formData = new FormData(e.currentTarget)
     const role = formData.get("role") as "ADMIN" | "USER"
     setSaving(true)
     try {
       await api.adminUpdateUserRole(roleModal.user.id, role)
       setRoleModal({ open: false, user: null })
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to update role")
+    } catch {
+      // Error handled by roleModal staying open
     } finally {
       setSaving(false)
     }
@@ -63,49 +67,33 @@ export function AdminUsers() {
 
   return (
     <AdminLayout>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <p className="text-[0.68rem] font-bold uppercase tracking-[0.2em] text-[#73766d]">
-            User Management
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-[-0.04em] text-[#1d201b]">
-            All Users
-          </h1>
-        </div>
-        <p className="text-sm text-[#59604f]">
-          {stats?.totalUsers} total users
-        </p>
-      </div>
+      <AdminPageHeader
+        eyebrow="User management"
+        title="All users"
+        description={`${stats?.totalUsers ?? users.length} total users`}
+      />
 
-      <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] overflow-hidden">
-        <table className="w-full text-left">
+      {users.length === 0 ? (
+        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
+          <EmptyState icon={Users} title="No users yet" hint="Users will appear here once they sign up." />
+        </div>
+      ) : (
+        <AdminTable minWidth="720px">
           <thead>
             <tr>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                ID
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Name
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Email
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Phone
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Role
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Actions
-              </th>
+              <AdminTh>ID</AdminTh>
+              <AdminTh>Name</AdminTh>
+              <AdminTh>Email</AdminTh>
+              <AdminTh>Phone</AdminTh>
+              <AdminTh>Role</AdminTh>
+              <AdminTh>Actions</AdminTh>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#eeece5]">
             {users.map((u) => (
-              <tr key={u.id} className="hover:bg-[#f8f7f1]">
+              <tr key={u.id} className="hover:bg-[#f8f7f1] transition-colors">
                 <td className="px-4 py-3">
-                  <span className="text-sm tabular-nums text-[#59604f] font-mono">{u.id}</span>
+                  <AdminId id={u.id} />
                 </td>
                 <td className="px-4 py-3">
                   <span className="font-semibold text-[#20231d]">{u.name}</span>
@@ -115,71 +103,71 @@ export function AdminUsers() {
                   {u.phone}
                 </td>
                 <td className="px-4 py-3">
-                  <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${
-                    u.role === "ADMIN"
-                      ? "bg-[#f2a99c] text-[#8e4236]"
-                      : "bg-[#edf6da] text-[#405424]"
-                  }`}>
+                  <AdminBadge variant={u.role === "ADMIN" ? "negative" : "positive"}>
                     {u.role}
-                  </span>
+                  </AdminBadge>
                 </td>
                 <td className="px-4 py-3">
                   <button
-                    onClick={() => handleEditRole(u)}
-                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-[#405424] hover:bg-[#edf6da] active:scale-[.98] transition"
+                    onClick={() => setRoleModal({ open: true, user: u })}
+                    className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#405424] hover:bg-[#edf6da] active:scale-[.98] transition"
                   >
-                    Edit Role
+                    Edit role
                   </button>
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
+        </AdminTable>
+      )}
 
+      {/* Role change modal */}
       {roleModal.open && roleModal.user && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-6 w-full max-w-md">
-            <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
-              Change Role
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Change role"
+        >
+          <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-6 w-full max-w-md shadow-xl">
+            <p className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-[#73766d]">
+              Change role
             </p>
-            <h2 className="mt-1 text-xl font-semibold tracking-[-0.04em] text-[#1d201b]">
+            <h2 className="mt-1 text-xl font-bold tracking-[-0.03em] text-[#1d201b]">
               {roleModal.user.name}
             </h2>
             <p className="mt-1 text-sm text-[#59604f]">{roleModal.user.email}</p>
             <form onSubmit={handleSaveRole} className="mt-5 space-y-3">
-              <label className="block text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
-                New Role
+              <label
+                htmlFor="role-select"
+                className="block text-[0.65rem] font-bold uppercase tracking-[0.14em] text-[#73766d]"
+              >
+                New role
               </label>
               <select
+                id="role-select"
                 name="role"
-                value={roleModal.user?.role ?? "USER"}
-                onChange={(e) => {
-                  const u = roleModal.user
-                  if (u) {
-                    setRoleModal({ open: true, user: { ...u, role: e.target.value as "ADMIN" | "USER" } })
-                  }
-                }}
-                className="rounded-lg border border-[#d9d9d1] bg-white px-3 py-2.5 text-sm focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10 w-full"
+                defaultValue={roleModal.user.role}
+                className="rounded-xl border border-[#d9d9d1] bg-white px-3 py-2.5 text-sm focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10 w-full"
               >
                 <option value="USER">User</option>
                 <option value="ADMIN">Admin</option>
               </select>
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setRoleModal({ open: false, user: null })}
                   disabled={saving}
-                  className="rounded-lg border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition disabled:opacity-50"
+                  className="rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-lg bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition disabled:opacity-50"
+                  className="rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition disabled:opacity-50"
                 >
-                  {saving ? "Saving…" : "Save Role"}
+                  {saving ? "Saving…" : "Save role"}
                 </button>
               </div>
             </form>

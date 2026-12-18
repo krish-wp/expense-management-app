@@ -107,7 +107,7 @@ export { isFailure };
 export async function me(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, email: true, name: true, phone: true, upiId: true },
+    select: { id: true, email: true, name: true, phone: true, role: true, upiId: true },
   });
   if (!user) return null;
   return user;

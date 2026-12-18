@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import express from "express";
+import type { AddressInfo } from "node:net";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { adminRouter } from "../src/features/admin/routes.js";
+import { signToken } from "../src/shared/jwt.js";
 import { requireAdmin, hasRole } from "../src/shared/roleAccess.js";
 
 process.env.DATABASE_URL =
@@ -119,4 +123,45 @@ test("requireAdmin: does not trust JWT role claim — DB lookup is authoritative
   await requireAdmin(mockReq(user.id), res, () => {});
   assert.equal(res.statusCode, 403);
   assert.equal((res.body as { error: string }).error, "Forbidden: admin access required");
+});
+
+test("admin router authenticates tokens and enforces the database role", async (t) => {
+  const admin = await createUser(
+    "admin-route-test@example.com",
+    "9000000096",
+    "Admin Route User",
+    "ADMIN",
+  );
+  const regularUser = await createUser(
+    "user-route-test@example.com",
+    "9000000095",
+    "Regular Route User",
+  );
+  t.after(async () => { await cleanup([admin.id, regularUser.id]); });
+
+  const app = express();
+  app.use("/admin", adminRouter);
+  const server = app.listen(0);
+  t.after(async () => {
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    });
+  });
+
+  await new Promise<void>((resolve, reject) => {
+    server.once("listening", resolve);
+    server.once("error", reject);
+  });
+
+  const address = server.address() as AddressInfo;
+  const url = `http://127.0.0.1:${address.port}/admin/stats`;
+  const adminResponse = await fetch(url, {
+    headers: { Authorization: `Bearer ${signToken(admin.id, admin.role)}` },
+  });
+  const regularUserResponse = await fetch(url, {
+    headers: { Authorization: `Bearer ${signToken(regularUser.id, regularUser.role)}` },
+  });
+
+  assert.equal(adminResponse.status, 200);
+  assert.equal(regularUserResponse.status, 403);
 });

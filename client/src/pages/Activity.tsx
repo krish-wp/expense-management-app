@@ -96,7 +96,7 @@ export function Activity() {
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
         <div className="space-y-6">
           <Skeleton width="30%" height="32px" />
           <div className="flex items-center gap-3">
@@ -121,7 +121,7 @@ export function Activity() {
   if (!friendship) {
     if (friendshipLoading) {
       return (
-        <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10" aria-hidden="true">
+        <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10" aria-hidden="true">
           <div className="space-y-6">
             <Skeleton width="120px" height="32px" />
             <div className="flex items-center gap-3">
@@ -141,7 +141,7 @@ export function Activity() {
       )
     }
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
         <p className="text-sm text-red-700" role="alert">
           Friendship not found or not accessible.
         </p>
@@ -159,7 +159,7 @@ export function Activity() {
   const friend = friendship.friend
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
+    <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
       <Link
         to={`/friends/${friendshipId}`}
         aria-label="Back to friend"

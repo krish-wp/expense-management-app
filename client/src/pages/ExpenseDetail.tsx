@@ -85,7 +85,7 @@ export function ExpenseDetail() {
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
         <Spinner />
       </main>
     )
@@ -95,7 +95,7 @@ export function ExpenseDetail() {
 
   if (error && !expense) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
         <p className="rounded-xl border border-[#f0d7d0] bg-[#fae8e4] px-4 py-3 text-sm text-[#8e4236]" role="alert">{error}</p>
         <Link
           to="/"
@@ -110,7 +110,7 @@ export function ExpenseDetail() {
 
   if (!expense) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
         <Spinner />
       </main>
     )
@@ -118,7 +118,7 @@ export function ExpenseDetail() {
 
   if (!friendship) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
         <p className="text-sm text-red-700" role="alert">
           Expense not found or not accessible.
         </p>
@@ -169,7 +169,7 @@ export function ExpenseDetail() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
+    <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
       <Link
         to={`/friends/${friendship.id}`}
         aria-label="Back to friend"

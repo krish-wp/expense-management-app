@@ -1,18 +1,28 @@
 import { useState, useEffect } from "react"
-import { requireAdminUser } from "../../hooks/useAdmin"
-import { useAuth } from "../../auth"
 import { AdminLayout } from "./Layout"
 import { api, formatPaise } from "../../api"
+import { AdminTable, AdminTh, AdminId, AdminBadge, AdminDate } from "../../components/admin/AdminTable"
+import { AdminPageHeader } from "../../components/admin/AdminPageHeader"
+import { AdminConfirm } from "../../components/admin/AdminConfirm"
+import { EmptyState } from "../../components/EmptyState"
+import { Skeleton } from "../../components/Skeleton"
+import { Wallet } from "lucide-react"
+
+type Settlement = {
+  id: string
+  payerName: string
+  payeeName: string
+  amountPaise: number
+  method: string
+  status: string
+  createdAt: string
+}
 
 export function AdminSettlements() {
-  const { user } = useAuth()
-  const [settlements, setSettlements] = useState<any[]>([])
+  const [settlements, setSettlements] = useState<Settlement[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-
-  if (!requireAdminUser(user, () => {})) {
-    return null
-  }
+  const [confirmDelete, setConfirmDelete] = useState<Settlement | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -21,13 +31,10 @@ export function AdminSettlements() {
         setLoading(true)
         setError(null)
         const res = await api.adminGetSettlements(undefined, 50)
-        if (!cancelled) {
-          setSettlements(res.settlements)
-        }
+        if (!cancelled) setSettlements(res.settlements)
       } catch (err) {
-        if (!cancelled) {
+        if (!cancelled)
           setError(err instanceof Error ? err.message : "Failed to load settlements")
-        }
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -36,11 +43,29 @@ export function AdminSettlements() {
     return () => { cancelled = true }
   }, [])
 
+  const handleDelete = async () => {
+    if (!confirmDelete) return
+    try {
+      await api.adminDeleteSettlement(confirmDelete.id)
+      setSettlements((prev) => prev.filter((x) => x.id !== confirmDelete.id))
+      setConfirmDelete(null)
+    } catch {
+      setConfirmDelete(null)
+    }
+  }
+
   if (loading) {
     return (
       <AdminLayout>
-        <div className="flex items-center justify-center h-64">
-          <span className="text-[#59604f]">Loading settlements…</span>
+        <AdminPageHeader eyebrow="Settlement management" title="All settlements" />
+        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 space-y-3">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="flex gap-4">
+              <Skeleton className="w-24 h-4" />
+              <Skeleton className="flex-1 h-4" />
+              <Skeleton className="w-20 h-4" />
+            </div>
+          ))}
         </div>
       </AdminLayout>
     )
@@ -49,93 +74,73 @@ export function AdminSettlements() {
   if (error) {
     return (
       <AdminLayout>
-        <div className="p-6 rounded-lg border border-[#fecaca] bg-[#fef2f2] text-[#991b1b]">
-          {error}
+        <AdminPageHeader eyebrow="Settlement management" title="All settlements" />
+        <div className="rounded-[1.5rem] border border-[#fecaca] bg-[#fef2f2] p-6 text-[#991b1b]">
+          <p className="font-semibold">Couldn't load settlements</p>
+          <p className="mt-1 text-sm">{error}</p>
         </div>
       </AdminLayout>
     )
   }
 
+  const statusVariant = (s: string) =>
+    s === "CONFIRMED" ? "positive" : s === "PENDING" ? "negative" : "neutral"
+
   return (
     <AdminLayout>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <p className="text-[0.68rem] font-bold uppercase tracking-[0.2em] text-[#73766d]">
-            Settlement Management
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-[-0.04em] text-[#1d201b]">
-            All Settlements
-          </h1>
-        </div>
-        <p className="text-sm text-[#59604f]">
-          View and manage all repayments across every friendship.
-        </p>
-      </div>
+      <AdminPageHeader
+        eyebrow="Settlement management"
+        title="All settlements"
+        description="View and manage all repayments across every friendship."
+      />
 
-      <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] overflow-hidden">
-        <table className="w-full text-left">
+      {settlements.length === 0 ? (
+        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
+          <EmptyState
+            icon={Wallet}
+            title="No settlements yet"
+            hint="Settlements will appear here when users settle up."
+          />
+        </div>
+      ) : (
+        <AdminTable minWidth="780px">
           <thead>
             <tr>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Settlement ID
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Payer
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Payee
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Amount
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Method
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Status
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Actions
-              </th>
+              <AdminTh>Payer</AdminTh>
+              <AdminTh>Payee</AdminTh>
+              <AdminTh align="right">Amount</AdminTh>
+              <AdminTh>Method</AdminTh>
+              <AdminTh>Status</AdminTh>
+              <AdminTh>Date</AdminTh>
+              <AdminTh>Actions</AdminTh>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#eeece5]">
             {settlements.map((s) => (
-              <tr key={s.id} className="hover:bg-[#f8f7f1]">
+              <tr key={s.id} className="hover:bg-[#f8f7f1] transition-colors">
                 <td className="px-4 py-3">
-                  <span className="text-sm tabular-nums text-[#59604f] font-mono">{s.id}</span>
+                  <span className="font-semibold text-[#20231d]">{s.payerName}</span>
+                  <div className="mt-0.5">
+                    <AdminId id={s.id} />
+                  </div>
                 </td>
-                <td className="px-4 py-3 text-sm text-[#59604f]">{s.payerName}</td>
-                <td className="px-4 py-3 text-sm text-[#59604f]">{s.payeeName}</td>
-                <td className="px-4 py-3 text-sm tabular-nums text-[#20231d]">
+                <td className="px-4 py-3">
+                  <span className="font-semibold text-[#20231d]">{s.payeeName}</span>
+                </td>
+                <td className="px-4 py-3 text-sm font-semibold tabular-nums text-[#1d201b] text-right whitespace-nowrap">
                   {formatPaise(s.amountPaise)}
                 </td>
                 <td className="px-4 py-3 text-sm text-[#59604f]">{s.method}</td>
                 <td className="px-4 py-3">
-                  <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${
-                    s.status === "CONFIRMED"
-                      ? "bg-[#edf6da] text-[#405424]"
-                      : s.status === "PENDING"
-                        ? "bg-[#f2a99c] text-[#8e4236]"
-                        : "bg-[#e5e3db] text-[#73766d]"
-                  }`}>
-                    {s.status}
-                  </span>
+                  <AdminBadge variant={statusVariant(s.status)}>{s.status}</AdminBadge>
+                </td>
+                <td className="px-4 py-3">
+                  <AdminDate value={s.createdAt} />
                 </td>
                 <td className="px-4 py-3">
                   <button
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          `Delete settlement of ${formatPaise(s.amountPaise)} from ${s.payerName} to ${s.payeeName}?`
-                        )
-                      ) {
-                        api.adminDeleteSettlement(s.id).then(() => {
-                          setSettlements(settlements.filter((x) => x.id !== s.id))
-                        })
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-[#8e4236] hover:bg-[#f2a99c] active:scale-[.98] transition"
+                    onClick={() => setConfirmDelete(s)}
+                    className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#8e4236] hover:bg-[#fae8e4] active:scale-[.98] transition"
                   >
                     Delete
                   </button>
@@ -143,8 +148,20 @@ export function AdminSettlements() {
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
+        </AdminTable>
+      )}
+
+      <AdminConfirm
+        open={confirmDelete !== null}
+        title="Delete settlement"
+        description={
+          confirmDelete
+            ? `Delete the settlement of ${formatPaise(confirmDelete.amountPaise)} from ${confirmDelete.payerName} to ${confirmDelete.payeeName}? This cannot be undone.`
+            : ""
+        }
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </AdminLayout>
   )
 }

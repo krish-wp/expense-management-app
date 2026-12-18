@@ -4,6 +4,7 @@ import {
   Outlet,
   Route,
   Routes,
+  useLocation,
 } from 'react-router-dom'
 import { AuthProvider } from './auth'
 import { AppHeader } from './components/AppHeader'
@@ -21,6 +22,7 @@ import { Notifications } from './pages/Notifications'
 import { Profile } from './pages/Profile'
 import { Requests } from './pages/Requests'
 import { Signup } from './pages/Signup'
+import { Spinner } from './components/Spinner'
 import { AdminDashboard } from './pages/admin/Dashboard'
 import { AdminUsers } from './pages/admin/Users'
 import { AdminFriendships } from './pages/admin/Friendships'
@@ -50,11 +52,18 @@ function AppLayout() {
 }
 
 function AdminLayoutRoute() {
-  const { user } = useAuth()
-  if (!user || user.role !== "ADMIN") {
+  const { user, loading } = useAuth()
+  const location = useLocation()
+
+  if (loading) return <Spinner label="Checking admin access…" />
+  if (!user) {
+    const next = `${location.pathname}${location.search}`
+    return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />
+  }
+  if (user.role !== "ADMIN") {
     return <Navigate to="/" replace />
   }
-  return null
+  return <Outlet />
 }
 
 export default function App() {

@@ -25,6 +25,7 @@ export function Login() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const next = safeNext(searchParams.get('next'))
+  const hasNext = searchParams.has('next')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -32,7 +33,14 @@ export function Login() {
   const [fieldError, setFieldError] = useState<{ email?: string; password?: string }>({})
   const [pending, setPending] = useState(false)
 
-  if (user) return <Navigate to={next} replace />
+  if (user) {
+    return (
+      <Navigate
+        to={!hasNext && user.role === 'ADMIN' ? '/admin' : next}
+        replace
+      />
+    )
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -52,8 +60,8 @@ export function Login() {
 
     setPending(true)
     try {
-      await login(email, password)
-      navigate(next)
+      const authenticatedUser = await login(email, password)
+      navigate(!hasNext && authenticatedUser.role === 'ADMIN' ? '/admin' : next)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed')
     } finally {
@@ -154,7 +162,7 @@ export function Login() {
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[#73766d] hover:text-[#20231d]"
+              className="touch-target absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#73766d] hover:text-[#20231d] active:scale-[.95] transition"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
               {showPassword ? (
@@ -194,7 +202,7 @@ export function Login() {
         <button
           type="submit"
           disabled={pending}
-          className="w-full rounded-xl bg-[#d7ef91] px-4 py-3 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition"
+          className="w-full rounded-xl bg-[#d7ef91] px-4 py-3 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition touch-active"
         >
           {pending ? 'Logging in…' : 'Log in'}
         </button>

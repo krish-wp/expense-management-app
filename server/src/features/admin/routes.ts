@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { requireAuth } from "../../shared/http.js";
 import { requireAdmin } from "../../shared/roleAccess.js";
 import {
   deleteExpenseHandler,
@@ -17,8 +18,8 @@ import {
 
 export const adminRouter = Router();
 
-// All admin routes require admin role (verified from database, not JWT trust)
-adminRouter.use(requireAdmin);
+// Authenticate first, then verify the role from the database.
+adminRouter.use(requireAuth, requireAdmin);
 
 adminRouter.get("/stats", statsHandler);
 

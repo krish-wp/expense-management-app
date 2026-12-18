@@ -102,7 +102,7 @@ export function Invite() {
 
   if (status === 'loading') {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 pb-24 sm:px-6 sm:py-12">
+      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 sm:py-12">
         <div className="flex items-center justify-center min-h-[200px]">
           <div className="w-8 h-8 border-4 border-neutral-200 border-t-indigo-600 rounded-full animate-spin" />
         </div>
@@ -112,7 +112,7 @@ export function Invite() {
 
   if (!user && status === 'ready') {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 pb-24 sm:px-6 sm:py-12">
+      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 sm:py-12">
         <div className="w-full rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-7">
           <div className="flex items-center gap-2.5">
             <span
@@ -163,7 +163,7 @@ export function Invite() {
 
   if (status === 'self') {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 pb-24 sm:px-6 sm:py-12">
+      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 sm:py-12">
         <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 text-center sm:p-7">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight">This is your invite link</h1>
           <p className="mt-2 text-sm text-neutral-500">
@@ -190,7 +190,7 @@ export function Invite() {
 
   if (status === 'connected') {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 pb-24 sm:px-6 sm:py-12">
+      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 sm:py-12">
         <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 text-center sm:p-7">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Already connected</h1>
           <p className="mt-2 text-sm text-neutral-500">
@@ -209,7 +209,7 @@ export function Invite() {
 
   if (status === 'expired') {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 pb-24 sm:px-6 sm:py-12">
+      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 sm:py-12">
         <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 text-center sm:p-7">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Invite link expired</h1>
           <p className="mt-2 text-sm text-neutral-500">
@@ -229,7 +229,7 @@ export function Invite() {
 
   if (status === 'invalid') {
     return (
-      <main className="mx-auto w-full max-w-xl px-4 py-8 pb-24 sm:px-6 sm:py-12">
+      <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 sm:py-12">
         <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 text-center sm:p-7">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Invalid invite link</h1>
           <p className="mt-2 text-sm text-neutral-500">
@@ -249,7 +249,7 @@ export function Invite() {
 
   // status === 'ready' && user is logged in
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-8 pb-24 sm:px-6 sm:py-12">
+    <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 sm:py-12">
       <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-7">
         <div className="flex flex-col items-center text-center">
           {inviter && (

@@ -1,18 +1,29 @@
 import { useState, useEffect } from "react"
-import { requireAdminUser } from "../../hooks/useAdmin"
-import { useAuth } from "../../auth"
 import { AdminLayout } from "./Layout"
 import { api, formatPaise } from "../../api"
+import { AdminTable, AdminTh, AdminId, AdminBadge, AdminDate } from "../../components/admin/AdminTable"
+import { AdminPageHeader } from "../../components/admin/AdminPageHeader"
+import { AdminConfirm } from "../../components/admin/AdminConfirm"
+import { EmptyState } from "../../components/EmptyState"
+import { Skeleton } from "../../components/Skeleton"
+import { Receipt } from "lucide-react"
+
+type Expense = {
+  id: string
+  title: string
+  amountPaise: number
+  splitMode: string
+  paidByName: string
+  addedByName: string
+  clearedAt: string | null
+  createdAt: string
+}
 
 export function AdminExpenses() {
-  const { user } = useAuth()
-  const [expenses, setExpenses] = useState<any[]>([])
+  const [expenses, setExpenses] = useState<Expense[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-
-  if (!requireAdminUser(user, () => {})) {
-    return null
-  }
+  const [confirmDelete, setConfirmDelete] = useState<Expense | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -21,13 +32,10 @@ export function AdminExpenses() {
         setLoading(true)
         setError(null)
         const res = await api.adminGetExpenses(undefined, 50)
-        if (!cancelled) {
-          setExpenses(res.expenses)
-        }
+        if (!cancelled) setExpenses(res.expenses)
       } catch (err) {
-        if (!cancelled) {
+        if (!cancelled)
           setError(err instanceof Error ? err.message : "Failed to load expenses")
-        }
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -36,11 +44,29 @@ export function AdminExpenses() {
     return () => { cancelled = true }
   }, [])
 
+  const handleDelete = async () => {
+    if (!confirmDelete) return
+    try {
+      await api.adminDeleteExpense(confirmDelete.id)
+      setExpenses((prev) => prev.filter((x) => x.id !== confirmDelete.id))
+      setConfirmDelete(null)
+    } catch {
+      setConfirmDelete(null)
+    }
+  }
+
   if (loading) {
     return (
       <AdminLayout>
-        <div className="flex items-center justify-center h-64">
-          <span className="text-[#59604f]">Loading expenses…</span>
+        <AdminPageHeader eyebrow="Expense management" title="All expenses" />
+        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 space-y-3">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="flex gap-4">
+              <Skeleton className="w-20 h-4" />
+              <Skeleton className="flex-1 h-4" />
+              <Skeleton className="w-20 h-4" />
+            </div>
+          ))}
         </div>
       </AdminLayout>
     )
@@ -49,107 +75,77 @@ export function AdminExpenses() {
   if (error) {
     return (
       <AdminLayout>
-        <div className="p-6 rounded-lg border border-[#fecaca] bg-[#fef2f2] text-[#991b1b]">
-          {error}
+        <AdminPageHeader eyebrow="Expense management" title="All expenses" />
+        <div className="rounded-[1.5rem] border border-[#fecaca] bg-[#fef2f2] p-6 text-[#991b1b]">
+          <p className="font-semibold">Couldn't load expenses</p>
+          <p className="mt-1 text-sm">{error}</p>
         </div>
       </AdminLayout>
     )
   }
 
+  const splitVariant = (m: string) =>
+    m === "EQUAL" ? "positive" : m === "CUSTOM" ? "negative" : "neutral"
+
   return (
     <AdminLayout>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <p className="text-[0.68rem] font-bold uppercase tracking-[0.2em] text-[#73766d]">
-            Expense Management
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-[-0.04em] text-[#1d201b]">
-            All Expenses
-          </h1>
-        </div>
-        <p className="text-sm text-[#59604f]">
-          View and manage all expenses across every friendship.
-        </p>
-      </div>
+      <AdminPageHeader
+        eyebrow="Expense management"
+        title="All expenses"
+        description="View and manage all expenses across every friendship."
+      />
 
-      <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] overflow-hidden">
-        <table className="w-full text-left">
+      {expenses.length === 0 ? (
+        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
+          <EmptyState
+            icon={Receipt}
+            title="No expenses yet"
+            hint="Expenses will appear here when users add them."
+          />
+        </div>
+      ) : (
+        <AdminTable minWidth="860px">
           <thead>
             <tr>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Expense ID
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Title
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Amount
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Split Mode
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Paid By
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Added By
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Status
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Actions
-              </th>
+              <AdminTh>Title</AdminTh>
+              <AdminTh align="right">Amount</AdminTh>
+              <AdminTh>Split</AdminTh>
+              <AdminTh>Paid by</AdminTh>
+              <AdminTh>Added by</AdminTh>
+              <AdminTh>Status</AdminTh>
+              <AdminTh>Date</AdminTh>
+              <AdminTh>Actions</AdminTh>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#eeece5]">
             {expenses.map((e) => (
-              <tr key={e.id} className="hover:bg-[#f8f7f1]">
-                <td className="px-4 py-3">
-                  <span className="text-sm tabular-nums text-[#59604f] font-mono">{e.id}</span>
-                </td>
+              <tr key={e.id} className="hover:bg-[#f8f7f1] transition-colors">
                 <td className="px-4 py-3">
                   <span className="font-semibold text-[#20231d]">{e.title}</span>
+                  <div className="mt-0.5">
+                    <AdminId id={e.id} />
+                  </div>
                 </td>
-                <td className="px-4 py-3 text-sm tabular-nums text-[#20231d]">
+                <td className="px-4 py-3 text-sm font-semibold tabular-nums text-[#1d201b] text-right whitespace-nowrap">
                   {formatPaise(e.amountPaise)}
                 </td>
                 <td className="px-4 py-3">
-                  <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${
-                    e.splitMode === "EQUAL"
-                      ? "bg-[#edf6da] text-[#405424]"
-                      : e.splitMode === "CUSTOM"
-                        ? "bg-[#f2a99c] text-[#8e4236]"
-                        : "bg-[#e5e3db] text-[#73766d]"
-                  }`}>
-                    {e.splitMode}
-                  </span>
+                  <AdminBadge variant={splitVariant(e.splitMode)}>{e.splitMode}</AdminBadge>
                 </td>
                 <td className="px-4 py-3 text-sm text-[#59604f]">{e.paidByName}</td>
                 <td className="px-4 py-3 text-sm text-[#59604f]">{e.addedByName}</td>
                 <td className="px-4 py-3">
-                  <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${
-                    e.clearedAt
-                      ? "bg-[#e5e3db] text-[#73766d]"
-                      : "bg-[#edf6da] text-[#405424]"
-                  }`}>
+                  <AdminBadge variant={e.clearedAt ? "neutral" : "positive"}>
                     {e.clearedAt ? "Cleared" : "Active"}
-                  </span>
+                  </AdminBadge>
+                </td>
+                <td className="px-4 py-3">
+                  <AdminDate value={e.createdAt} />
                 </td>
                 <td className="px-4 py-3">
                   <button
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          `Delete expense "${e.title}" (${formatPaise(e.amountPaise)})?`
-                        )
-                      ) {
-                        api.adminDeleteExpense(e.id).then(() => {
-                          setExpenses(expenses.filter((x) => x.id !== e.id))
-                        })
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-[#8e4236] hover:bg-[#f2a99c] active:scale-[.98] transition"
+                    onClick={() => setConfirmDelete(e)}
+                    className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#8e4236] hover:bg-[#fae8e4] active:scale-[.98] transition"
                   >
                     Delete
                   </button>
@@ -157,8 +153,20 @@ export function AdminExpenses() {
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
+        </AdminTable>
+      )}
+
+      <AdminConfirm
+        open={confirmDelete !== null}
+        title="Delete expense"
+        description={
+          confirmDelete
+            ? `Delete "${confirmDelete.title}" (${formatPaise(confirmDelete.amountPaise)})? This cannot be undone.`
+            : ""
+        }
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(null)}
+      />
     </AdminLayout>
   )
 }

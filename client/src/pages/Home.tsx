@@ -109,7 +109,7 @@ export function Home() {
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-6xl px-4 py-7 pb-24 sm:px-6 sm:py-10 lg:px-8">
+      <main className="px-4 pt-4 sm:px-6 sm:py-6 lg:px-8">
         <div className="space-y-6">
           <Skeleton width="30%" height="32px" />
           <div className="grid gap-4 lg:grid-cols-12">
@@ -200,8 +200,8 @@ export function Home() {
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-7 pb-24 sm:px-6 sm:py-10 lg:px-8">
-      <header className="mb-7 sm:mb-9">
+    <main className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 sm:py-6 lg:px-8">
+      <header className="mb-6 sm:mb-8">
         <p className="text-[0.68rem] font-bold uppercase tracking-[0.2em] text-[#73766d]">
           Your shared ledger
         </p>
@@ -310,7 +310,7 @@ export function Home() {
           Add a friend by email or send them an invite.
         </p>
 
-        <form onSubmit={onAdd} className="mt-5 flex gap-2">
+        <form onSubmit={onAdd} className="mt-5 flex flex-col sm:flex-row gap-3">
           <label htmlFor="friend-email" className="sr-only">
             Friend&apos;s email
           </label>
@@ -343,7 +343,7 @@ export function Home() {
             type="submit"
             disabled={busy}
             aria-label="Send friend request"
-            className="flex shrink-0 items-center gap-1.5 rounded-xl bg-[#d7ef91] px-4 py-3 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50"
+            className="w-full sm:w-auto flex items-center gap-1.5 rounded-xl bg-[#d7ef91] px-4 py-3 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50"
           >
             <UserPlus size={16} aria-hidden="true" />
             Add
@@ -443,7 +443,7 @@ export function Home() {
               <li key={f.id}>
                 <Link
                   to={`/friends/${f.id}`}
-                  className="group flex items-center gap-3 px-4 py-4 transition-colors hover:bg-[#f8f7f1] sm:px-5"
+                  className="group flex items-center gap-3 px-4 py-4 transition-colors hover:bg-[#f8f7f1] sm:px-5 touch-active"
                 >
                     <Avatar name={f.friend.name} size="md" ariaLabel={f.friend.name} />
                     <div className="min-w-0 flex-1">

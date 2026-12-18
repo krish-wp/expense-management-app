@@ -1,18 +1,25 @@
 import { useState, useEffect } from "react"
-import { requireAdminUser } from "../../hooks/useAdmin"
-import { useAuth } from "../../auth"
 import { AdminLayout } from "./Layout"
 import { api } from "../../api"
+import { AdminTable, AdminTh, AdminId, AdminBadge, AdminDate } from "../../components/admin/AdminTable"
+import { AdminPageHeader } from "../../components/admin/AdminPageHeader"
+import { EmptyState } from "../../components/EmptyState"
+import { Skeleton } from "../../components/Skeleton"
+import { Bell } from "lucide-react"
+
+type Notification = {
+  id: string
+  userName: string
+  actorName: string
+  type: string
+  readAt: string | null
+  createdAt: string
+}
 
 export function AdminNotifications() {
-  const { user } = useAuth()
-  const [notifications, setNotifications] = useState<any[]>([])
+  const [notifications, setNotifications] = useState<Notification[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-
-  if (!requireAdminUser(user, () => {})) {
-    return null
-  }
 
   useEffect(() => {
     let cancelled = false
@@ -21,13 +28,10 @@ export function AdminNotifications() {
         setLoading(true)
         setError(null)
         const res = await api.adminGetNotifications(undefined, 50)
-        if (!cancelled) {
-          setNotifications(res.notifications)
-        }
+        if (!cancelled) setNotifications(res.notifications)
       } catch (err) {
-        if (!cancelled) {
+        if (!cancelled)
           setError(err instanceof Error ? err.message : "Failed to load notifications")
-        }
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -39,8 +43,15 @@ export function AdminNotifications() {
   if (loading) {
     return (
       <AdminLayout>
-        <div className="flex items-center justify-center h-64">
-          <span className="text-[#59604f]">Loading notifications…</span>
+        <AdminPageHeader eyebrow="Notification management" title="All notifications" />
+        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 space-y-3">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="flex gap-4">
+              <Skeleton className="w-24 h-4" />
+              <Skeleton className="flex-1 h-4" />
+              <Skeleton className="w-16 h-4" />
+            </div>
+          ))}
         </div>
       </AdminLayout>
     )
@@ -49,8 +60,10 @@ export function AdminNotifications() {
   if (error) {
     return (
       <AdminLayout>
-        <div className="p-6 rounded-lg border border-[#fecaca] bg-[#fef2f2] text-[#991b1b]">
-          {error}
+        <AdminPageHeader eyebrow="Notification management" title="All notifications" />
+        <div className="rounded-[1.5rem] border border-[#fecaca] bg-[#fef2f2] p-6 text-[#991b1b]">
+          <p className="font-semibold">Couldn't load notifications</p>
+          <p className="mt-1 text-sm">{error}</p>
         </div>
       </AdminLayout>
     )
@@ -58,70 +71,57 @@ export function AdminNotifications() {
 
   return (
     <AdminLayout>
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <p className="text-[0.68rem] font-bold uppercase tracking-[0.2em] text-[#73766d]">
-            Notification Management
-          </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-[-0.04em] text-[#1d201b]">
-            All Notifications
-          </h1>
-        </div>
-        <p className="text-sm text-[#59604f]">
-          View all system notifications across every user.
-        </p>
-      </div>
+      <AdminPageHeader
+        eyebrow="Notification management"
+        title="All notifications"
+        description="View all system notifications across every user."
+      />
 
-      <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] overflow-hidden">
-        <table className="w-full text-left">
+      {notifications.length === 0 ? (
+        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
+          <EmptyState
+            icon={Bell}
+            title="No notifications yet"
+            hint="Notifications will appear here when users interact."
+          />
+        </div>
+      ) : (
+        <AdminTable minWidth="700px">
           <thead>
             <tr>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Notification ID
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                User
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Actor
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Type
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Status
-              </th>
-              <th className="px-4 py-3 text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d] border-b border-[#e5e3db]">
-                Created At
-              </th>
+              <AdminTh>User</AdminTh>
+              <AdminTh>Actor</AdminTh>
+              <AdminTh>Type</AdminTh>
+              <AdminTh>Status</AdminTh>
+              <AdminTh>Date</AdminTh>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#eeece5]">
             {notifications.map((n) => (
-              <tr key={n.id} className="hover:bg-[#f8f7f1]">
+              <tr key={n.id} className="hover:bg-[#f8f7f1] transition-colors">
                 <td className="px-4 py-3">
-                  <span className="text-sm tabular-nums text-[#59604f] font-mono">{n.id}</span>
+                  <span className="font-semibold text-[#20231d]">{n.userName}</span>
+                  <div className="mt-0.5">
+                    <AdminId id={n.id} />
+                  </div>
                 </td>
-                <td className="px-4 py-3 text-sm text-[#59604f]">{n.userName}</td>
                 <td className="px-4 py-3 text-sm text-[#59604f]">{n.actorName}</td>
-                <td className="px-4 py-3 text-sm text-[#59604f] font-mono">{n.type}</td>
                 <td className="px-4 py-3">
-                  <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${
-                    n.readAt
-                      ? "bg-[#edf6da] text-[#405424]"
-                      : "bg-[#f2a99c] text-[#8e4236]"
-                  }`}>
-                    {n.readAt ? "Read" : "Unread"}
-                  </span>
+                  <span className="text-xs font-mono text-[#59604f]">{n.type}</span>
                 </td>
-                <td className="px-4 py-3 text-sm text-[#59604f]">
-                  {new Date(n.createdAt).toLocaleString()}
+                <td className="px-4 py-3">
+                  <AdminBadge variant={n.readAt ? "positive" : "negative"}>
+                    {n.readAt ? "Read" : "Unread"}
+                  </AdminBadge>
+                </td>
+                <td className="px-4 py-3">
+                  <AdminDate value={n.createdAt} />
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
+        </AdminTable>
+      )}
     </AdminLayout>
   )
 }

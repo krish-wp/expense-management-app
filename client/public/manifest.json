@@ -1,0 +1,39 @@
+{
+  "name": "YUNO",
+  "short_name": "YUNO",
+  "description": "Expense sharing with friends — track shared costs, split bills, and settle up.",
+  "start_url": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "portrait",
+  "theme_color": "#f3f2eb",
+  "background_color": "#f3f2eb",
+  "scope": "/",
+  "lang": "en",
+  "categories": ["finance", "productivity", "lifestyle"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Add Expense",
+      "short_name": "Add Expense",
+      "description": "Quickly add a new shared expense",
+      "url": "/friends",
+      "icons": [{ "src": "/favicon.svg", "sizes": "any" }]
+    },
+    {
+      "name": "View Balances",
+      "short_name": "Balances",
+      "description": "See who owes you and who you owe",
+      "url": "/",
+      "icons": [{ "src": "/favicon.svg", "sizes": "any" }]
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import { computeNet } from "../balances/service.js";
 import { createNotification } from "../notifications/service.js";
 import { publishFriendshipUpdate } from "../events/service.js";
 import { orderedPair } from "../friendships/pair.js";
-import { serializeSettlement, type SerializedSettlement } from "./serializer.js";
+import { serializeSettlement, type SerializedSettlement, type SettlementRecord } from "./serializer.js";
 
 const settlementInclude = {
   payer: { select: { id: true, email: true, name: true } },
@@ -14,7 +14,11 @@ const settlementInclude = {
 
 export type ServiceError = { status: 400 | 403 | 404 | 409; error: string };
 export type SettlementResult = { status: 201; settlement: SerializedSettlement };
-export type ListResult = { status: 200; settlements: SerializedSettlement[] };
+export type ListResult = {
+  status: 200;
+  settlements: SerializedSettlement[];
+  nextCursor: string | null;
+};
 export type EditResult = { status: 200; settlement: SerializedSettlement };
 export type DeleteResult = { status: 200 };
 export type TransitionResult = { status: 200; settlement: SerializedSettlement };
@@ -48,6 +52,8 @@ async function loadAcceptedFriendshipBetween(
 export async function listSettlements(
   me: string,
   target: { friendId?: string; friendshipId?: string },
+  cursor?: string,
+  limit = 50,
 ): Promise<ListResult | ServiceError> {
   let friendshipId: string;
 
@@ -66,13 +72,27 @@ export async function listSettlements(
     return { status: 400, error: "friendId query required" };
   }
 
+  const take = Math.min(Math.max(Number(limit) || 50, 1), 100);
+
   const rows = await prisma.settlement.findMany({
     where: { friendshipId, clearedAt: null },
     include: settlementInclude,
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    ...(cursor ? { cursor: { id: cursor } } : {}),
+    take: take + 1,
   });
 
-  return { status: 200, settlements: rows.map(serializeSettlement) };
+  const hasNextPage = rows.length > take;
+  const items = hasNextPage ? rows.slice(0, -1) : rows;
+  const nextCursor = hasNextPage && items.length > 0
+    ? items[items.length - 1].id
+    : null;
+
+  return {
+    status: 200,
+    settlements: (items as SettlementRecord[]).map(serializeSettlement),
+    nextCursor,
+  };
 }
 
 export async function settleFull(

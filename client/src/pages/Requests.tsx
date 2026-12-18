@@ -83,7 +83,7 @@ export function Requests() {
 
   if (loading) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
         <Spinner />
       </main>
     )
@@ -132,7 +132,7 @@ export function Requests() {
   const outgoing = items.filter((f) => f.direction === 'outgoing')
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-24 sm:px-6 sm:py-10">
+    <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
       <header className="mb-7">
         <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
           Your circle
