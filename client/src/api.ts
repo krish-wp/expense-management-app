@@ -433,7 +433,7 @@ export const api = {
 
   /** ── Admin API methods ── */
   adminGetStats: () =>
-    request<{ stats: AdminStats }>('/admin/stats', { cache: 'no-store' }),
+    request<AdminStats>('/admin/stats', { cache: 'no-store' }),
 
   adminGetUsers: (
     cursor?: string,

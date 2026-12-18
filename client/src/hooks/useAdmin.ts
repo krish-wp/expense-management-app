@@ -27,7 +27,7 @@ export function useAdmin(): {
           api.adminGetUsers(undefined, 50),
         ])
         if (!cancelled) {
-          setStats(statsRes.stats)
+          setStats(statsRes)
           setUsers(usersRes.users)
           setNextCursor(usersRes.nextCursor)
         }
