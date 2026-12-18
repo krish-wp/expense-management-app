@@ -54,6 +54,7 @@ export type User = {
   email: string
   name: string
   phone: string
+  role: string
   upiId: string | null
 }
 
@@ -429,6 +430,195 @@ export const api = {
       reader.releaseLock()
     }
   },
+
+  /** ── Admin API methods ── */
+  adminGetStats: () =>
+    request<{ stats: AdminStats }>('/admin/stats', { cache: 'no-store' }),
+
+  adminGetUsers: (
+    cursor?: string,
+    limit = 50,
+    search?: string,
+  ) =>
+    request<{ users: AdminUser[]; nextCursor: string | null }>(
+      `/admin/users?cursor=${encodeURIComponent(cursor ?? '')}&limit=${limit}${
+        search ? `&search=${encodeURIComponent(search)}` : ''
+      }`,
+      { cache: 'no-store' },
+    ),
+
+  adminUpdateUserRole: (id: string, role: 'ADMIN' | 'USER') =>
+    request<{ user: AdminUser }>(`/admin/users/${encodeURIComponent(id)}/role`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role }),
+    }),
+
+  adminGetFriendships: (
+    cursor?: string,
+    limit = 50,
+    status?: string,
+  ) =>
+    request<{ friendships: AdminFriendship[]; nextCursor: string | null }>(
+      `/admin/friendships?cursor=${encodeURIComponent(cursor ?? '')}&limit=${limit}${
+        status ? `&status=${encodeURIComponent(status)}` : ''
+      }`,
+      { cache: 'no-store' },
+    ),
+
+  adminDeleteFriendship: (id: string) =>
+    request<{ ok: boolean }>(`/admin/friendships/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+
+  adminGetExpenses: (
+    cursor?: string,
+    limit = 50,
+    cleared?: 'active' | 'cleared',
+  ) =>
+    request<{ expenses: AdminExpense[]; nextCursor: string | null }>(
+      `/admin/expenses?cursor=${encodeURIComponent(cursor ?? '')}&limit=${limit}${
+        cleared ? `&cleared=${encodeURIComponent(cleared)}` : ''
+      }`,
+      { cache: 'no-store' },
+    ),
+
+  adminDeleteExpense: (id: string) =>
+    request<{ ok: boolean }>(`/admin/expenses/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+
+  adminGetSettlements: (
+    cursor?: string,
+    limit = 50,
+    status?: 'PENDING' | 'CONFIRMED' | 'REJECTED',
+  ) =>
+    request<{ settlements: AdminSettlement[]; nextCursor: string | null }>(
+      `/admin/settlements?cursor=${encodeURIComponent(cursor ?? '')}&limit=${limit}${
+        status ? `&status=${encodeURIComponent(status)}` : ''
+      }`,
+      { cache: 'no-store' },
+    ),
+
+  adminDeleteSettlement: (id: string) =>
+    request<{ ok: boolean }>(`/admin/settlements/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+
+  adminGetInvitations: (cursor?: string, limit = 50) =>
+    request<{ invitations: AdminInvitation[]; nextCursor: string | null }>(
+      `/admin/invitations?cursor=${encodeURIComponent(cursor ?? '')}&limit=${limit}`,
+      { cache: 'no-store' },
+    ),
+
+  adminRevokeInvitation: (id: string) =>
+    request<{ ok: boolean }>(`/admin/invitations/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+
+  adminGetNotifications: (
+    cursor?: string,
+    limit = 50,
+    read?: 'read' | 'unread',
+  ) =>
+    request<{ notifications: AdminNotification[]; nextCursor: string | null }>(
+      `/admin/notifications?cursor=${encodeURIComponent(cursor ?? '')}&limit=${limit}${
+        read ? `&read=${encodeURIComponent(read)}` : ''
+      }`,
+      { cache: 'no-store' },
+    ),
+}
+
+/** ── Admin types ── */
+
+export type AdminUser = {
+  id: string
+  email: string
+  name: string
+  phone: string
+  role: string
+  upiId: string | null
+  createdAt: string
+}
+
+export type AdminStats = {
+  totalUsers: number
+  totalFriendships: number
+  friendshipsByStatus: { status: string; count: number }[]
+  totalExpenses: number
+  activeExpenses: number
+  clearedExpenses: number
+  totalSettlements: number
+  settledSettlements: number
+  pendingSettlements: number
+  rejectedSettlements: number
+  totalInvitations: number
+  activeInvitations: number
+  expiredInvitations: number
+  revokedInvitations: number
+  totalNotifications: number
+  unreadNotifications: number
+}
+
+export type AdminFriendship = {
+  id: string
+  user1Id: string
+  user2Id: string
+  user1Name: string
+  user2Name: string
+  status: string
+  expenseCount: number
+  settlementCount: number
+}
+
+export type AdminExpense = {
+  id: string
+  friendshipId: string
+  title: string
+  amountPaise: number
+  paidById: string
+  paidByName: string
+  addedById: string
+  addedByName: string
+  splitMode: string
+  otherSharePaise: number | null
+  clearedAt: string | null
+  createdAt: string
+}
+
+export type AdminSettlement = {
+  id: string
+  friendshipId: string
+  payerId: string
+  payerName: string
+  payeeId: string
+  payeeName: string
+  amountPaise: number
+  method: string
+  status: string
+  clearedAt: string | null
+  createdAt: string
+}
+
+export type AdminInvitation = {
+  id: string
+  token: string
+  inviterId: string
+  inviterName: string
+  expiresAt: string
+  revokedAt: string | null
+  expired: boolean
+}
+
+export type AdminNotification = {
+  id: string
+  userId: string
+  userName: string
+  actorId: string
+  actorName: string
+  type: string
+  friendshipId: string | null
+  readAt: string | null
+  createdAt: string
 }
 
 /** Parse a rupee string like "123.45" into integer paise without float math. Returns null on invalid input. Pass allowZero for split shares, where ₹0 is valid. */
