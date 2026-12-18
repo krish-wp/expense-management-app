@@ -1,3 +1,4 @@
+import { randomBytes } from "crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
@@ -16,13 +17,12 @@ const SUFFIX = Date.now().toString(36);
 function uniqueEmail(base: string) {
   return base.replace("@", `${SUFFIX}@`);
 }
-// Globally unique 10-digit Indian mobile (starts with 6-9) across all test
-// files and parallel invocations.
-if (!globalThis._yunoTestPhoneSeq) globalThis._yunoTestPhoneSeq = 0;
+// Cryptographically random 10-digit Indian mobile (starts with 6-9).
 function uniquePhone(base: string) {
-  globalThis._yunoTestPhoneSeq += 1;
-  const first = "6789"[Date.now() % 4];
-  const rest = String(globalThis._yunoTestPhoneSeq).padStart(9, "0").slice(-9);
+  const first = "6789"[Math.floor(Math.random() * 4)];
+  const buf = randomBytes(4);
+  const val = buf.readUInt32BE(0) % 1_000_000_000;
+  const rest = String(val).padStart(9, "0");
   return first + rest;
 }
 
