@@ -1,9 +1,18 @@
 import { useEffect, useState } from "react"
 import { api, type AdminStats, type AdminUser, type User } from "../api"
 
-export function useAdmin() {
+export function useAdmin(): {
+  stats: AdminStats | null
+  users: AdminUser[]
+  nextCursor: string | null
+  loadMoreUsers: () => Promise<void>
+  loading: boolean
+  error: string | null
+  isAdmin: (user: User | null | undefined) => boolean
+} {
   const [stats, setStats] = useState<AdminStats | null>(null)
   const [users, setUsers] = useState<AdminUser[]>([])
+  const [nextCursor, setNextCursor] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -20,6 +29,7 @@ export function useAdmin() {
         if (!cancelled) {
           setStats(statsRes.stats)
           setUsers(usersRes.users)
+          setNextCursor(usersRes.nextCursor)
         }
       } catch (err) {
         if (!cancelled) {
@@ -36,9 +46,16 @@ export function useAdmin() {
     }
   }, [])
 
+  const loadMoreUsers = async () => {
+    if (!nextCursor) return
+    const res = await api.adminGetUsers(nextCursor, 50)
+    setUsers((prev) => [...prev, ...res.users])
+    setNextCursor(res.nextCursor)
+  }
+
   const isAdmin = (user: User | null | undefined) => user?.role === "ADMIN"
 
-  return { stats, users, loading, error, isAdmin }
+  return { stats, users, nextCursor, loadMoreUsers, loading, error, isAdmin }
 }
 
 export function requireAdminUser(user: User | null | undefined, navigate: (to: string) => void) {
