@@ -278,7 +278,7 @@ export async function editSettlement(
 ): Promise<EditResult | ServiceError> {
   const settlement = await prisma.settlement.findUnique({
     where: { id: settlementId },
-    select: { id: true, friendshipId: true, clearedAt: true },
+    select: { id: true, friendshipId: true, addedById: true, clearedAt: true },
   });
   if (!settlement || settlement.clearedAt) {
     return { status: 404, error: "Settlement not found" };
@@ -286,6 +286,11 @@ export async function editSettlement(
 
   const friendship = await loadAcceptedFriendship(settlement.friendshipId, me);
   if (!friendship) return { status: 403, error: "Forbidden" };
+
+  // Only the creator (addedById) may edit a settlement.
+  if (settlement.addedById !== me) {
+    return { status: 403, error: "Only the creator can edit this settlement" };
+  }
 
   const updated = await prisma.settlement.update({
     where: { id: settlementId },
@@ -303,7 +308,7 @@ export async function deleteSettlement(
 ): Promise<DeleteResult | ServiceError> {
   const settlement = await prisma.settlement.findUnique({
     where: { id: settlementId },
-    select: { id: true, friendshipId: true, clearedAt: true },
+    select: { id: true, friendshipId: true, addedById: true, clearedAt: true },
   });
   if (!settlement || settlement.clearedAt) {
     return { status: 404, error: "Settlement not found" };
@@ -311,6 +316,11 @@ export async function deleteSettlement(
 
   const friendship = await loadAcceptedFriendship(settlement.friendshipId, me);
   if (!friendship) return { status: 403, error: "Forbidden" };
+
+  // Only the creator (addedById) may delete a settlement.
+  if (settlement.addedById !== me) {
+    return { status: 403, error: "Only the creator can delete this settlement" };
+  }
 
   await prisma.settlement.delete({ where: { id: settlementId } });
   publishFriendshipUpdate(friendship.id);
