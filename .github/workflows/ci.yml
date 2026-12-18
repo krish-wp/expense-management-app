@@ -32,6 +32,9 @@ jobs:
         with:
           node-version: "22"
           cache: "npm"
+          cache-dependency-path: |
+            client/package-lock.json
+            server/package-lock.json
 
       - name: Install dependencies (root)
         run: npm install
