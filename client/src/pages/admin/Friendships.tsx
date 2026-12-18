@@ -123,7 +123,7 @@ export function AdminFriendships() {
         </div>
       ) : (
         <>
-        <AdminTable minWidth="720px">
+        <AdminTable minWidth="720px" label="Friendships list">
           <thead>
             <tr>
               <AdminTh>ID</AdminTh>

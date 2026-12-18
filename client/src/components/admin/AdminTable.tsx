@@ -4,14 +4,16 @@ type Props = {
   children: ReactNode
   /** Minimum width before horizontal scroll kicks in on mobile. */
   minWidth?: string
+  /** Accessible label for the table. */
+  label?: string
 }
 
 /** Responsive table wrapper — scrolls horizontally on narrow screens. */
-export function AdminTable({ children, minWidth = "640px" }: Props) {
+export function AdminTable({ children, minWidth = "640px", label }: Props) {
   return (
     <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="w-full text-left" style={{ minWidth }}>
+        <table className="w-full text-left" style={{ minWidth }} aria-label={label}>
           {children}
         </table>
       </div>

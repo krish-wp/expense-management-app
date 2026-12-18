@@ -104,7 +104,7 @@ export function AdminNotifications() {
         </div>
       ) : (
         <>
-        <AdminTable minWidth="700px">
+        <AdminTable minWidth="700px" label="Notifications list">
           <thead>
             <tr>
               <AdminTh>User</AdminTh>

@@ -124,7 +124,7 @@ export function AdminSettlements() {
         </div>
       ) : (
         <>
-        <AdminTable minWidth="780px">
+        <AdminTable minWidth="780px" label="Settlements list">
           <thead>
             <tr>
               <AdminTh>Payer</AdminTh>

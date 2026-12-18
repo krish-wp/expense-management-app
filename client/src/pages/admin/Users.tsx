@@ -91,7 +91,7 @@ export function AdminUsers() {
         </div>
       ) : (
         <>
-        <AdminTable minWidth="720px">
+        <AdminTable minWidth="720px" label="Users list">
           <thead>
             <tr>
               <AdminTh>ID</AdminTh>

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, useEffect, useRef } from "react"
 import { AlertTriangle } from "lucide-react"
 
 type Props = {
@@ -20,6 +20,39 @@ export function AdminConfirm({
   onCancel,
 }: Props) {
   const [busy, setBusy] = useState(false)
+  const cancelRef = useRef<HTMLButtonElement>(null)
+  const confirmRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    cancelRef.current?.focus()
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault()
+        onCancel()
+      }
+      if (e.key === "Tab") {
+        e.preventDefault()
+        if (e.shiftKey) {
+          if (document.activeElement === cancelRef.current) {
+            confirmRef.current?.focus()
+          } else {
+            cancelRef.current?.focus()
+          }
+        } else {
+          if (document.activeElement === confirmRef.current) {
+            cancelRef.current?.focus()
+          } else {
+            confirmRef.current?.focus()
+          }
+        }
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown)
+    return () => document.removeEventListener("keydown", handleKeyDown)
+  }, [open, onCancel])
 
   if (!open) return null
 
@@ -53,6 +86,7 @@ export function AdminConfirm({
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <button
+            ref={cancelRef}
             type="button"
             onClick={onCancel}
             disabled={busy}
@@ -61,6 +95,7 @@ export function AdminConfirm({
             Cancel
           </button>
           <button
+            ref={confirmRef}
             type="button"
             onClick={handleConfirm}
             disabled={busy}

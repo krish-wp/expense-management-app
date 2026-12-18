@@ -130,7 +130,7 @@ export function AdminInvitations() {
         </div>
       ) : (
         <>
-        <AdminTable minWidth="720px">
+        <AdminTable minWidth="720px" label="Invitations list">
           <thead>
             <tr>
               <AdminTh>Token</AdminTh>
