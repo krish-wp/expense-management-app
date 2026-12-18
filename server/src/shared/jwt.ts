@@ -21,10 +21,12 @@ if (!rawSecret || rawSecret === DEFAULT_SECRET) {
   secret = rawSecret;
 }
 
-export type JwtPayload = { userId: string };
+export type JwtPayload = { userId: string; role?: string };
 
-export function signToken(userId: string): string {
-  return jwt.sign({ userId } satisfies JwtPayload, secret, { expiresIn: "7d" });
+export function signToken(userId: string, role?: string): string {
+  return jwt.sign({ userId, role } satisfies JwtPayload, secret, {
+    expiresIn: "7d",
+  });
 }
 
 export function verifyToken(token: string): JwtPayload {

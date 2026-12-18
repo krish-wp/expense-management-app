@@ -30,6 +30,7 @@ type AuthSuccess = {
     email: string;
     name: string;
     phone: string;
+    role: string;
     upiId: string | null;
   };
 };
@@ -71,10 +72,10 @@ export async function signup(
   const passwordHash = await bcrypt.hash(password, 12);
   const user = await prisma.user.create({
     data: { email, phone, passwordHash, name },
-    select: { id: true, email: true, name: true, phone: true, upiId: true },
+    select: { id: true, email: true, name: true, phone: true, role: true, upiId: true },
   });
 
-  return { status: 201, token: signToken(user.id), user };
+  return { status: 201, token: signToken(user.id, user.role), user };
 }
 
 export async function login(input: {
@@ -89,12 +90,13 @@ export async function login(input: {
 
   return {
     status: 200,
-    token: signToken(user.id),
+    token: signToken(user.id, user.role),
     user: {
       id: user.id,
       email: user.email,
       name: user.name,
       phone: user.phone,
+      role: user.role,
       upiId: user.upiId,
     },
   };

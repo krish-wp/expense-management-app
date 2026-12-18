@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import { verifyToken } from "./jwt.js";
 
-export type AuthedRequest = Request & { userId?: string };
+export type AuthedRequest = Request & { userId?: string; role?: string };
 
 export function requireAuth(req: Request, res: Response, next: NextFunction) {
   const header = req.headers.authorization;
