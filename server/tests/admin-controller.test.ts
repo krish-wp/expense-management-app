@@ -50,7 +50,7 @@ function mockRes() {
   return res as { statusCode: number; body: unknown; headers: Record<string, string>; headersSent: boolean };
 }
 
-function mockReq(query: Record<string, string | string[] | undefined> = {}, params: Record<string, string> = {}, body: unknown = {}, userId?: string) {
+function mockReq(query: Record<string, unknown> = {}, params: Record<string, string> = {}, body: unknown = {}, userId?: string) {
   return {
     query,
     params,
@@ -167,10 +167,69 @@ test("revokeInvitationHandler: invalid id returns 400", async (t) => {
   assert.equal((res.body as { error: string }).error, "Invalid invitation id");
 });
 
+test("listUsersHandler: search array returns 400", async (t) => {
+  t.after(async () => { /* no cleanup needed */ });
+  const res = mockRes();
+  await listUsersHandler(mockReq({ search: ["foo"] }), res, () => {});
+  assert.equal(res.statusCode, 400);
+  assert.equal((res.body as { error: string }).error, "Invalid query parameters");
+});
+
+test("listUsersHandler: search object returns 400", async (t) => {
+  t.after(async () => { /* no cleanup needed */ });
+  const res = mockRes();
+  await listUsersHandler(mockReq({ search: { foo: "bar" } }), res, () => {});
+  assert.equal(res.statusCode, 400);
+  assert.equal((res.body as { error: string }).error, "Invalid query parameters");
+});
+
+test("listUsersHandler: search over 200 chars returns 400", async (t) => {
+  t.after(async () => { /* no cleanup needed */ });
+  const res = mockRes();
+  await listUsersHandler(mockReq({ search: "x".repeat(201) }), res, () => {});
+  assert.equal(res.statusCode, 400);
+  assert.equal((res.body as { error: string }).error, "Invalid query parameters");
+});
+
+test("listUsersHandler: valid search string returns 200", async (t) => {
+  t.after(async () => { /* no cleanup needed */ });
+  const res = mockRes();
+  await listUsersHandler(mockReq({ search: "krish" }), res, () => {});
+  assert.equal(res.statusCode, 200);
+  const body = res.body as { users: unknown[] };
+  assert.ok(Array.isArray(body.users));
+});
+
 test("listNotificationsHandler: invalid read returns 400", async (t) => {
   t.after(async () => { /* no cleanup needed */ });
   const res = mockRes();
   await listNotificationsHandler(mockReq({ read: "maybe" }), res, () => {});
   assert.equal(res.statusCode, 400);
   assert.equal((res.body as { error: string }).error, "Invalid query parameters");
+});
+
+test("listNotificationsHandler: read array returns 400", async (t) => {
+  t.after(async () => { /* no cleanup needed */ });
+  const res = mockRes();
+  await listNotificationsHandler(mockReq({ read: ["read"] }), res, () => {});
+  assert.equal(res.statusCode, 400);
+  assert.equal((res.body as { error: string }).error, "Invalid query parameters");
+});
+
+test("listNotificationsHandler: parsed read value reaches service (read → 200)", async (t) => {
+  t.after(async () => { /* no cleanup needed */ });
+  const res = mockRes();
+  await listNotificationsHandler(mockReq({ read: "read" }), res, () => {});
+  assert.equal(res.statusCode, 200);
+  const body = res.body as { notifications: unknown[] };
+  assert.ok(Array.isArray(body.notifications));
+});
+
+test("listNotificationsHandler: parsed unread value reaches service (unread → 200)", async (t) => {
+  t.after(async () => { /* no cleanup needed */ });
+  const res = mockRes();
+  await listNotificationsHandler(mockReq({ read: "unread" }), res, () => {});
+  assert.equal(res.statusCode, 200);
+  const body = res.body as { notifications: unknown[] };
+  assert.ok(Array.isArray(body.notifications));
 });

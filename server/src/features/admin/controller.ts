@@ -29,6 +29,7 @@ import {
 const listQuerySchema = z.object({
   cursor: z.string().optional(),
   limit: z.string().regex(/^\d+$/).optional(),
+  search: z.string().max(200).optional(),
 });
 
 const statusQuerySchema = z.object({
@@ -75,7 +76,7 @@ export async function listUsersHandler(req: Request, res: Response) {
   const result = await listAdminUsers(
     parsed.data.cursor,
     parsed.data.limit ? Number(parsed.data.limit) : undefined,
-    req.query.search as string | undefined,
+    parsed.data.search,
   );
   if (isServiceError(result)) {
     res.status(result.status).json({ error: result.error });
@@ -266,7 +267,7 @@ export async function listNotificationsHandler(req: Request, res: Response) {
   const result = await listAdminNotifications(
     parsed.data.cursor,
     parsed.data.limit ? Number(parsed.data.limit) : undefined,
-    parsed.data.read as "read" | "unread" | undefined,
+    parsed.data.read,
   );
   if (isServiceError(result)) {
     res.status(result.status).json({ error: result.error });
