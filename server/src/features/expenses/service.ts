@@ -12,7 +12,11 @@ const expenseInclude = {
 
 export type ServiceError = { status: 400 | 403 | 404; error: string };
 export type ExpenseResult = { status: 200 | 201; expense: SerializedExpense };
-export type ListResult = { status: 200; expenses: SerializedExpense[] };
+export type ListResult = {
+  status: 200;
+  expenses: SerializedExpense[];
+  nextCursor: string | null;
+};
 export type DeleteResult = { status: 200 };
 
 export function isServiceError(
@@ -24,17 +28,36 @@ export function isServiceError(
 export async function listExpenses(
   me: string,
   friendshipId: string,
+  cursor?: string,
+  limit = 50,
 ): Promise<ListResult | ServiceError> {
   const friendship = await loadAcceptedFriendship(friendshipId, me);
   if (!friendship) return { status: 404, error: "Friendship not found" };
 
+  const take = Math.min(Math.max(Number(limit) || 50, 1), 100);
+
   const rows = await prisma.expense.findMany({
-    where: { friendshipId: friendship.id, clearedAt: null },
+    where: {
+      friendshipId: friendship.id,
+      clearedAt: null,
+      ...(cursor ? { createdAt: { lt: new Date(cursor) } } : {}),
+    },
     include: expenseInclude,
     orderBy: { createdAt: "desc" },
+    take: take + 1, // fetch one extra to detect next page
   });
 
-  return { status: 200, expenses: rows.map(serializeExpense) };
+  const hasNextPage = rows.length > take;
+  const items = hasNextPage ? rows.slice(0, -1) : rows;
+  const nextCursor = hasNextPage && items.length > 0
+    ? items[items.length - 1].createdAt.toISOString()
+    : null;
+
+  return {
+    status: 200,
+    expenses: items.map(serializeExpense),
+    nextCursor,
+  };
 }
 
 export async function getExpense(

@@ -33,19 +33,30 @@ const updateSchema = z
   })
   .refine((v) => Object.keys(v).length > 0, { message: "No fields to update" });
 
+const listSchema = z.object({
+  friendshipId: z.string().min(1),
+  cursor: z.string().optional(),
+  limit: z.string().regex(/^\d+$/).optional(),
+});
+
 export async function listHandler(req: Request, res: Response) {
-  const friendshipId = typeof req.query.friendshipId === "string" ? req.query.friendshipId : "";
-  if (!friendshipId) {
+  const parsed = listSchema.safeParse(req.query);
+  if (!parsed.success) {
     badRequest(res, "friendshipId query required");
     return;
   }
 
-  const result = await listExpenses(userId(req), friendshipId);
+  const result = await listExpenses(
+    userId(req),
+    parsed.data.friendshipId,
+    parsed.data.cursor,
+    parsed.data.limit ? Number(parsed.data.limit) : undefined,
+  );
   if (isServiceError(result)) {
     res.status(result.status).json({ error: result.error });
     return;
   }
-  res.json({ expenses: result.expenses });
+  res.json({ expenses: result.expenses, nextCursor: result.nextCursor });
 }
 
 export async function getHandler(req: Request, res: Response) {

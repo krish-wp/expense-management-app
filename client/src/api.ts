@@ -237,9 +237,16 @@ export const api = {
       `/friendships/${encodeURIComponent(friendshipId)}`,
     ),
 
-  listExpenses: (friendshipId: string, fresh = false) =>
-    request<{ expenses: Expense[] }>(
-      `/expenses?friendshipId=${encodeURIComponent(friendshipId)}`,
+  listExpenses: (
+    friendshipId: string,
+    cursor?: string,
+    limit = 50,
+    fresh = false,
+  ) =>
+    request<{ expenses: Expense[]; nextCursor: string | null }>(
+      `/expenses?friendshipId=${encodeURIComponent(friendshipId)}${
+        cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""
+      }&limit=${limit}`,
       fresh ? { cache: 'no-store' } : {},
     ),
   getExpense: (id: string) =>

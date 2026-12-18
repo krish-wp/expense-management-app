@@ -47,6 +47,7 @@ export function Friend() {
   const [balanceLoading, setBalanceLoading] = useState(true)
   const [expensesLoading, setExpensesLoading] = useState(true)
   const [settlementsLoading, setSettlementsLoading] = useState(true)
+  const [nextExpenseCursor, setNextExpenseCursor] = useState<string | null>(null)
   const [confirmingRemove, setConfirmingRemove] = useState(false)
   const [removeBusy, setRemoveBusy] = useState(false)
   const [settleOpen, setSettleOpen] = useState(false)
@@ -111,13 +112,18 @@ export function Friend() {
     }
   }, [friendshipId, showToast])
 
-  const loadExpenses = useCallback(async () => {
+  const loadExpenses = useCallback(async (cursor?: string, append = false) => {
     const id = friendshipId
     try {
-      setExpensesLoading(true)
-      const exp = await api.listExpenses(id, true)
+      if (!append) setExpensesLoading(true)
+      const exp = await api.listExpenses(id, cursor, 50, !append)
       if (idRef.current !== id) return
-      setExpenses(exp.expenses)
+      if (append) {
+        setExpenses((prev) => [...prev, ...exp.expenses])
+      } else {
+        setExpenses(exp.expenses)
+      }
+      setNextExpenseCursor(exp.nextCursor)
     } catch (err) {
       if (idRef.current !== id) return
       showToast('error', err instanceof Error ? err.message : 'Failed to load expenses')
@@ -155,7 +161,7 @@ export function Friend() {
     const startedAt = Date.now()
     void Promise.allSettled([
       api.getBalance(id, true),
-      api.listExpenses(id, true),
+      api.listExpenses(id, undefined, 50, true),
       api.listSettlements(id, true),
     ]).then(
       ([bal, exp, setl]) => {
@@ -165,7 +171,10 @@ export function Friend() {
           setBalance(bal.value)
           if (bal.value.netPaise === 0) setSettleOpen(false)
         }
-        if (exp.status === 'fulfilled') setExpenses(exp.value.expenses)
+        if (exp.status === 'fulfilled') {
+          setExpenses(exp.value.expenses)
+          setNextExpenseCursor(exp.value.nextCursor)
+        }
         if (setl.status === 'fulfilled') setSettlements(setl.value.settlements)
       },
     )
@@ -497,14 +506,26 @@ export function Friend() {
                   />
                 </div>
               ) : (
-                <ExpenseList
-                  expenses={expenses}
-                  settlements={confirmedSettlements}
-                  me={me}
-                  friend={friend!}
-                  onSettlementEdit={handleSettlementEdit}
-                  onSettlementDelete={handleSettlementDelete}
-                />
+                <>
+                  <ExpenseList
+                    expenses={expenses}
+                    settlements={confirmedSettlements}
+                    me={me}
+                    friend={friend!}
+                    onSettlementEdit={handleSettlementEdit}
+                    onSettlementDelete={handleSettlementDelete}
+                  />
+                  {nextExpenseCursor && !expensesLoading && (
+                    <button
+                      type="button"
+                      onClick={() => void loadExpenses(nextExpenseCursor, true)}
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold text-[#405424] hover:bg-[#edf6da] active:scale-[.98] transition"
+                    >
+                      Load more expenses
+                      <ChevronDown size={14} aria-hidden="true" />
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </section>
