@@ -54,9 +54,12 @@ async function createAcceptedFriendship(userAId: string, userBId: string) {
 }
 
 // Clean up only the specific records created by this test.
-async function cleanupIds(ids: { userIds: string[]; friendshipIds: string[] }) {
+async function cleanupIds(ids: { userIds: string[]; friendshipIds: string[]; expenseIds?: string[] }) {
   await prisma.settlement.deleteMany({
     where: { OR: ids.friendshipIds.map((fid) => ({ friendshipId: fid })) },
+  });
+  await prisma.expense.deleteMany({
+    where: { id: { in: ids.expenseIds ?? [] } },
   });
   await prisma.friendship.deleteMany({
     where: { id: { in: ids.friendshipIds } },
@@ -70,9 +73,20 @@ test("editSettlement: non-owner participant cannot edit another participant's se
   const me = await createUser(uniqueEmail("alice@example.com"), uniquePhone("9000000001"), "Alice");
   const other = await createUser(uniqueEmail("bob@example.com"), uniquePhone("9000000002"), "Bob");
   const friendship = await createAcceptedFriendship(me.id, other.id);
+  // Other paid ₹10000 EQUAL → me owes other ₹5000
+  const expense = await prisma.expense.create({
+    data: {
+      friendshipId: friendship.id,
+      title: "Dinner",
+      amountPaise: 10_000,
+      paidById: other.id,
+      addedById: other.id,
+      splitMode: "EQUAL",
+    },
+  });
 
   t.after(async () => {
-    await cleanupIds({ userIds: [me.id, other.id], friendshipIds: [friendship.id] });
+    await cleanupIds({ userIds: [me.id, other.id], friendshipIds: [friendship.id], expenseIds: [expense.id] });
   });
 
   const settlement = await createSettlement(me.id, {
@@ -92,9 +106,19 @@ test("deleteSettlement: non-owner participant cannot delete another participant'
   const me = await createUser(uniqueEmail("carol@example.com"), uniquePhone("9000000003"), "Carol");
   const other = await createUser(uniqueEmail("dave@example.com"), uniquePhone("9000000004"), "Dave");
   const friendship = await createAcceptedFriendship(me.id, other.id);
+  const expense = await prisma.expense.create({
+    data: {
+      friendshipId: friendship.id,
+      title: "Lunch",
+      amountPaise: 6_000,
+      paidById: other.id,
+      addedById: other.id,
+      splitMode: "EQUAL",
+    },
+  });
 
   t.after(async () => {
-    await cleanupIds({ userIds: [me.id, other.id], friendshipIds: [friendship.id] });
+    await cleanupIds({ userIds: [me.id, other.id], friendshipIds: [friendship.id], expenseIds: [expense.id] });
   });
 
   const settlement = await createSettlement(me.id, {
@@ -114,9 +138,19 @@ test("editSettlement: owner (addedById) can edit their own settlement", async (t
   const me = await createUser(uniqueEmail("eve@example.com"), uniquePhone("9000000005"), "Eve");
   const other = await createUser(uniqueEmail("frank@example.com"), uniquePhone("9000000006"), "Frank");
   const friendship = await createAcceptedFriendship(me.id, other.id);
+  const expense = await prisma.expense.create({
+    data: {
+      friendshipId: friendship.id,
+      title: "Dinner",
+      amountPaise: 10_000,
+      paidById: other.id,
+      addedById: other.id,
+      splitMode: "EQUAL",
+    },
+  });
 
   t.after(async () => {
-    await cleanupIds({ userIds: [me.id, other.id], friendshipIds: [friendship.id] });
+    await cleanupIds({ userIds: [me.id, other.id], friendshipIds: [friendship.id], expenseIds: [expense.id] });
   });
 
   const settlement = await createSettlement(me.id, {
@@ -136,9 +170,19 @@ test("deleteSettlement: owner (addedById) can delete their own settlement", asyn
   const me = await createUser(uniqueEmail("grace@example.com"), uniquePhone("9000000007"), "Grace");
   const other = await createUser(uniqueEmail("heidi@example.com"), uniquePhone("9000000008"), "Heidi");
   const friendship = await createAcceptedFriendship(me.id, other.id);
+  const expense = await prisma.expense.create({
+    data: {
+      friendshipId: friendship.id,
+      title: "Lunch",
+      amountPaise: 6_000,
+      paidById: other.id,
+      addedById: other.id,
+      splitMode: "EQUAL",
+    },
+  });
 
   t.after(async () => {
-    await cleanupIds({ userIds: [me.id, other.id], friendshipIds: [friendship.id] });
+    await cleanupIds({ userIds: [me.id, other.id], friendshipIds: [friendship.id], expenseIds: [expense.id] });
   });
 
   const settlement = await createSettlement(me.id, {
@@ -158,11 +202,22 @@ test("editSettlement: non-participant gets 403 (no existence leakage)", async (t
   const other = await createUser(uniqueEmail("judy@example.com"), uniquePhone("9000000010"), "Judy");
   const stranger = await createUser(uniqueEmail("mallory@example.com"), uniquePhone("9000000011"), "Mallory");
   const friendship = await createAcceptedFriendship(me.id, other.id);
+  const expense = await prisma.expense.create({
+    data: {
+      friendshipId: friendship.id,
+      title: "Dinner",
+      amountPaise: 2_000,
+      paidById: other.id,
+      addedById: other.id,
+      splitMode: "EQUAL",
+    },
+  });
 
   t.after(async () => {
     await cleanupIds({
       userIds: [me.id, other.id, stranger.id],
       friendshipIds: [friendship.id],
+      expenseIds: [expense.id],
     });
   });
 
@@ -184,11 +239,22 @@ test("deleteSettlement: non-participant gets 403 (no existence leakage)", async 
   const other = await createUser(uniqueEmail("oscar@example.com"), uniquePhone("9000000013"), "Oscar");
   const stranger = await createUser(uniqueEmail("peggy@example.com"), uniquePhone("9000000014"), "Peggy");
   const friendship = await createAcceptedFriendship(me.id, other.id);
+  const expense = await prisma.expense.create({
+    data: {
+      friendshipId: friendship.id,
+      title: "Lunch",
+      amountPaise: 2_000,
+      paidById: other.id,
+      addedById: other.id,
+      splitMode: "EQUAL",
+    },
+  });
 
   t.after(async () => {
     await cleanupIds({
       userIds: [me.id, other.id, stranger.id],
       friendshipIds: [friendship.id],
+      expenseIds: [expense.id],
     });
   });
 

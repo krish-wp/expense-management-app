@@ -77,8 +77,6 @@ export function Friend() {
     setPendingBusyId(null)
   }
 
-  const me = user!
-
   const loadFriendship = useCallback(async () => {
     const id = friendshipId
     try {
@@ -185,6 +183,7 @@ export function Friend() {
   if (loading) return <Spinner />
   if (!user) return <Navigate to="/login" replace />
 
+  const me = user
   const friend = friendship?.friend
   const pendingSettlements = settlements.filter((s) => s.status === 'PENDING')
   const confirmedSettlements = settlements.filter(

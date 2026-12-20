@@ -158,10 +158,11 @@ export function ExpenseDetail() {
   }
 
   async function handleDelete() {
+    if (!friendship) return
     setBusy(true)
     try {
       await api.deleteExpense(expenseId)
-      navigate(`/friends/${friendship!.id}`)
+      navigate(`/friends/${friendship.id}`)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete')
       setBusy(false)

@@ -35,6 +35,15 @@ export function buildUpiUri(input: {
 }): string {
   const upiId = input.upiId.trim()
   const payeeName = input.payeeName.trim()
+  if (
+    payeeName.length > 100 ||
+    payeeName.split('').some((c) => {
+      const code = c.charCodeAt(0)
+      return code <= 0x1f || (code >= 0x7f && code <= 0x9f)
+    })
+  ) {
+    throw new Error('Invalid payee name')
+  }
   const amount = formatAmountPaise(input.amountPaise)
 
   const note = (input.note ?? '')

@@ -1,192 +1,136 @@
-# YUNO
+# YUNO — Expense Sharing App
 
-A focused, two-person expense-sharing app. Each friendship gets its own private ledger — no groups, no shared group clutter — with clear balances, flexible splits, repayments, and history that stays intact after settling up.
+[Live Demo] • [60-sec Demo Video] • [Screenshot/GIF]
 
-- Web app: https://expense-management-app-topaz.vercel.app
-- API health: https://expense-management-app-jiiv.onrender.com/health
-- Android debug APK: https://github.com/krish-wp/expense-management-app/releases/latest
+Two-person expense tracking. Every friendship is an isolated ledger of expenses, settlements, and activity. Core technical focus: exact integer money (paise), canonical friendship pairing, and real-time ledger updates over SSE.
 
-## Features
+## The Problem & Core Flow
 
-### Shared ledgers for two
-- One isolated ledger per accepted friendship: expenses, settlements, activity, and balance.
-- Add friends by email request or share an expiring, revocable invite link (`/invite/:token`).
-- Accept, reject, or cancel requests; remove a friend with inline confirmation (cascades that ledger).
-- Accounts use a normalized 10-digit Indian mobile number and unique email; auth uses JWT and rate-limited login/signup.
+- Two people split expenses (dinner, cab, rent) and need a shared record of who owes whom, without a "group" abstraction.
+- One person adds an expense with a split mode (`NONE` / `EQUAL` / `CUSTOM`); the balance updates immediately and the other person is notified.
+- Either person records a settlement (UPI / CASH / OTHER). It starts `PENDING` until the payee confirms, then reduces the debt.
+- `settle-full` closes the active ledger: archives expenses/settlements via `clearedAt` and records one confirmed settlement for the net, while `/activity` keeps full history.
 
-### Expenses and splits
-- Track title, amount, who paid, and who added the expense.
-- Split modes: `NONE` (non-payer owes the full amount), `EQUAL` (remainder paise goes to the payer), and `CUSTOM` (non-payer's exact share; payer absorbs the remainder).
-- View expense details and edit or delete only as the creator (`addedById`).
-- All money is integer paise; shares always sum to the expense total.
+## Engineering Highlights & Trade-offs
 
-### Balances and repayments
-- Per-friend net balance: positive means the friend owes you, negative means you owe them.
-- Record partial repayments with payer/payee direction; payer-initiated payments start as `PENDING` until the payee confirms.
-- Payee-initiated receipts are `CONFIRMED` immediately.
-- Settling up soft-archives active expenses and settlements with `clearedAt` and records a full settlement.
-- Active friend rows hide cleared entries, while Activity and balance calculations keep the complete history. Cleared rows are immutable.
+**1. Integer money, never floats.** All money is stored and computed as integer paise in PostgreSQL `Int` columns (max 2,147,483,647 ≈ ₹2.14 crore). Server arithmetic lives in a single module (`server/src/shared/money.ts`: `splitEqual`, `splitCustom`, `isValidCustomSplit`); client parsing/formatting lives in `client/src/api.ts` (`parseRupeesToPaise`, `formatPaise`). `splitEqual` gives the remainder paise to the payer so shares always sum to the total. This avoids floating-point drift entirely; the trade-off is callers must pass whole-paise values and the UI parses rupee strings manually.
 
-### UPI payments
-- Save your UPI ID in Profile (e.g. `name@bank`); friends can see it on your friend card.
-- Settle Up shows a QR code and payment link built from the outstanding balance.
-- Share the payment link via any app (Web Share API) or copy your UPI ID.
-- All money is integer paise; shares always sum to the expense total.
+**2. Canonical ordered friendship pair.** Friendships use `(user1Id, user2Id)` sorted lexicographically with `@@unique([user1Id, user2Id])` (see `server/src/features/friendships/pair.ts`). `(A,B)` and `(B,A)` resolve to one row, so duplicate friendships cannot be created and invite acceptance re-opens rejected rows instead of inserting duplicates. Naive unordered pairs would allow duplicate ledgers for the same two people.
 
-### Activity, notifications, and realtime
-- Read-only activity grouped by local calendar day.
-- In-app notifications with unread counts and a bottom-navigation badge.
-- Authenticated server-sent events (`/events`) push friendship updates; periodic polling remains as a fallback.
+**3. Ledger clearing instead of deletion.** `settle-full` soft-archives active `Expense`/`Settlement` rows by setting `clearedAt` and records one confirmed settlement for the net amount. Active list endpoints filter `clearedAt: null`; `/activity` and balance calculations include all rows, so history survives clearing and cleared rows are immutable. A naive hard-delete would destroy audit history.
 
-### Design and mobile
-- Warm editorial-fintech UI: cream surfaces, olive accents, lime highlights, and a dark net-position card on Home.
-- Responsive mobile/desktop layout, accessibility-focused controls, reduced-motion support, and self-hosted Plus Jakarta Sans.
-- Android wrapper via Capacitor 8 (`com.krish.yuno`), with debug APKs built by GitHub Actions.
+**4. Split modes with a single source of truth.** `NONE` (non-payer owes full), `EQUAL` (remainder to payer), `CUSTOM` (non-payer's exact share; payer absorbs remainder). The balance service (`computeNet`) only counts `CONFIRMED` settlements; `PENDING` rows are tracked separately as `pendingToPayPaise` / `pendingToGetPaise` so a claimed payment doesn't change the balance until confirmed.
 
-## Tech stack
+**5. Access control maps IDs to 404/403, never leaks existence.** `loadAcceptedFriendship` and `loadFriendshipAccess` validate membership and status; routes return 404 for not-found/non-participant where appropriate so IDs can't be probed. Only `addedById` (expense creator) may edit/delete expenses and settlements; `paidById` is tracked separately. Failed checks map to existing 404/403 responses.
 
-| Layer | Tools |
-|-------|-------|
-| Client | React 19, Vite 8, TypeScript 7, Tailwind CSS v4, React Router 7, lucide-react, qrcode.react, oxlint |
-| Server | Node.js 22, Express 5, TypeScript ESM, Prisma 6, PostgreSQL 16, zod 4, JWT, bcryptjs, express-rate-limit |
-| Mobile | Capacitor 8 (Android) |
-| Local infra | Docker Compose (PostgreSQL 16) |
-| Hosting / CI | Vercel (web), Render (API), GitHub Actions (Android APK) |
+**6. Real-time over SSE with polling fallback.** After mutations the server calls `publishFriendshipUpdate(friendshipId)` to push to in-memory SSE subscribers (`GET /events`). Clients use `useFriendshipEvents` plus `useAutoRefresh` polling fallback. Trade-off: the broker is in-memory, so horizontal scaling requires a shared pub/sub adapter.
 
-## Project structure
+**7. Auth and error hygiene.** Phone (normalized 10-digit Indian mobile via `normalizePhone`) is required at signup; email is unique. JWTs expire in 7 days; production rejects the default secret. `POST /auth/signup` and `/auth/login` are rate-limited (10 requests / 15 min). A central `errorHandler` maps P2002 → 409, transient DB errors → 503 with `Retry-After`, unknown → 500, and never leaks raw Prisma errors.
 
-```text
-client/                     React SPA + Capacitor Android project
-  src/pages/                Route pages (Home, Friend, Activity, Auth, ...)
-  src/components/           UI components (cards, forms, rows, navigation)
-  src/hooks/                Realtime, polling, count-up, back-button hooks
-  src/api.ts                Typed API client, money parsing/formatting, cache
-  src/auth.tsx              Auth context
-  src/index.css             Design tokens, fonts, custom utilities
-server/
-  prisma/                   Schema and committed migrations
-  src/features/<name>/      routes → controller → service (+ serializer)
-  src/shared/               Prisma, HTTP/auth helpers, money, access control
-  scripts/api-smoke.mjs     End-to-end API smoke test
-docker-compose.yml          Local PostgreSQL 16
-.github/workflows/          Android APK workflow
-agents.md                   Architecture, invariants, and agent conventions
-CONSTRAINTS.md              Quality floor
+## Architecture & Data Model
+
+```mermaid
+erDiagram
+    User ||--o{ Friendship : user1 side
+    User ||--o{ Friendship : user2 side
+    User ||--o{ Expense : paid by
+    User ||--o{ Expense : added by
+    User ||--o{ Settlement : payer
+    User ||--o{ Settlement : payee
+    User ||--o{ Settlement : added by
+    User ||--o{ Notification : receives
+    User ||--o{ Notification : acted by
+    User ||--o{ Invitation : sends
+    Friendship ||--|{ Expense : contains
+    Friendship ||--|{ Settlement : contains
+    Friendship ||--o{ Notification : related
 ```
 
-## Getting started
+Server: Express 5 (TypeScript ESM) → feature modules (`routes.ts` → `controller.ts` → `service.ts` + `serializer.ts`) → Prisma 6 → PostgreSQL 16. Clients (React 19 SPA + Capacitor Android WebView) call the API; SSE `/events` pushes ledger updates.
 
-### Prerequisites
-
-- Node.js 22+
-- npm
-- PostgreSQL 16, or Docker Desktop for the bundled local database
-- Optional Android builds: JDK 21 and Android SDK 36 (normally run in CI)
-
-### Local setup
-
-Install dependencies for each package:
-
-```bash
-npm install --prefix server
-npm install --prefix client
+```
+Client (React Router, Vite) ──HTTP/JSON──→ Express API ──Prisma──→ PostgreSQL
+      ▲                                              │
+      └──────────────── SSE /events ─────────────────┘
 ```
 
-Create the server environment file if you do not already have one:
+## Tech Stack
+
+| Tool | Role / Why |
+|------|-----------|
+| Express 5 | HTTP server; minimal, unopinionated, native ESM |
+| TypeScript 7 | Static types across server and client |
+| Prisma 6 + PostgreSQL 16 | Typed ORM; relational integrity, cascade deletes, canonical-pair unique index |
+| zod 4 | Runtime request validation at the controller boundary |
+| bcryptjs | Password hashing (12 rounds) |
+| jsonwebtoken | Stateless 7-day session tokens |
+| express-rate-limit | Brute-force protection on auth and mutation endpoints |
+| React 19 + React Router 7 | SPA with nested routes and data APIs |
+| Vite 8 | Dev server with HMR and production build |
+| Tailwind v4 | CSS-first design system (tokens in `index.css`) |
+| lucide-react | Consistent icon set |
+| Capacitor 8 | Wraps the Vite build into an Android APK |
+| tsx | Run TypeScript directly in dev (no compile step) |
+| oxlint | Linting |
+
+## Local Setup
+
+Requirements: Node 22, Docker, PostgreSQL 16 (via Docker Compose).
 
 ```bash
+# 1. Start Postgres
+npm run db:up
+
+# 2. Configure the server
 cp server/.env.example server/.env
+# Edit server/.env and set a strong JWT_SECRET (required in production):
+#   DATABASE_URL="postgresql://expense:expense@localhost:5432/expense?schema=public"
+#   PORT=3001
+#   CLIENT_ORIGIN=http://localhost:5173
+#   JWT_SECRET=<replace with a strong random value>
+
+# 3. Generate the Prisma client and apply migrations
+cd server && npx prisma generate && npx prisma migrate dev --name init && cd ..
+
+# 4. Start the API (terminal A) — :3001
+npm run dev:server
+
+# 5. Start the client (terminal B) — :5173, proxies /api → :3001
+npm run dev:client
 ```
 
-Start PostgreSQL, apply the committed migrations, and run the apps:
+Client env (optional): copy `client/.env.example` and set `VITE_API_URL`/`VITE_PUBLIC_URL` only if calling the API outside the Vite proxy or from the Capacitor APK.
 
-```bash
-npm run db:up          # starts PostgreSQL 16 via Docker Compose
-npm run db:migrate     # applies Prisma migrations and generates the client
-
-npm run dev:server     # API on http://localhost:3001
-npm run dev:client     # Vite on http://localhost:5173
-```
-
-Open http://localhost:5173. The Vite dev server proxies `/api/*` to
-`http://localhost:3001/*`, so `VITE_API_URL` is not needed for normal local web
-development. API health is available at http://localhost:3001/health.
-
-### Environment variables
-
-**Server (`server/.env`)**
-
-| Variable | Purpose |
-|----------|---------|
-| `DATABASE_URL` | PostgreSQL connection string |
-| `PORT` | API port (default `3001`) |
-| `CLIENT_ORIGIN` | Comma-separated allowed web origins |
-| `JWT_SECRET` | Signing secret; production must set a non-default value |
-
-**Client (`client/.env`, optional locally)**
-
-| Variable | Purpose |
-|----------|---------|
-| `VITE_API_URL` | Direct API base URL when not using the Vite proxy, or the hosted API for the Android app |
-| `VITE_PUBLIC_URL` | Public web origin used to build shareable invite links; required in the Android APK |
-
-`client/.env.production` points the hosted build at the Render API and Vercel
-web origin.
-
-## Verification
-
-Run checks from the repo root:
-
-```bash
-npm run check:fast     # client TypeScript + oxlint
-npm run check:build    # client production build + server TypeScript
-npm run check:task     # both verification gates
-```
-
-API smoke test (requires Docker / PostgreSQL):
-
+Run the full API smoke test (builds server, boots on :3101, migrates local Postgres, exercises auth, friendships, expenses, custom splits, settlements, SSE, invitations):
 ```bash
 npm run test:api
 ```
 
-This builds the server, starts it on port `3101`, applies migrations, and
-exercises auth, friendships, expenses, custom splits, settlements, SSE, and
-invitations. It creates persistent test rows in the local database.
+## Testing & Quality
 
-Playwright E2E scaffolding is available with `cd client && npx playwright test`;
-it requires the API and PostgreSQL to be running. There is currently no unit-test
-runner configured.
+Commands (run from repo root):
+- `npm run check:fast` — client `tsc -b` + oxlint
+- `npm run check:build` — client `tsc -b && vite build`, then server `tsc --noEmit`
+- `npm run check:task` — both; the verification gate before claiming work done
+- `npm run test:api` — full-stack smoke test against real Postgres via Docker
 
-## Architecture and invariants
+Edge cases exercised by `server/scripts/api-smoke.mjs`:
+- `EQUAL` split gives the remainder paise to the payer (₹100 → friend owes ₹50)
+- `PENDING` settlement does not change the balance until the payee confirms; payer attempting to confirm → 403; reconfirm → 409
+- `CUSTOM` split: share required, must be whole paise in `[0, amount]`; share above total → 400; switching to `EQUAL` clears `otherSharePaise`
+- `settle-full` archives active rows via `clearedAt`, rejects pending claims, nets to zero, and keeps cleared rows immutable (editing a cleared settlement → 404); `/activity` retains history
+- Invite acceptance uses the canonical ordered pair — no duplicate friendship; a previously `REJECTED` row re-opens to `ACCEPTED`
+- Non-participant on SSE → 404; invalid JWT → 401
+- Expense above `Int` max (2,147,483,648 paise) → 400
 
-- **Money is integer paise everywhere.** Server arithmetic lives in
-  `server/src/shared/money.ts` (`splitEqual`, `splitCustom`,
-  `isValidCustomSplit`); client parsing/formatting uses `parseRupeesToPaise()` /
-  `formatPaise()` in `client/src/api.ts`.
-- **Each expense belongs to one friendship.** Access is always verified through
-  `server/src/shared/friendshipAccess.ts`; clients never supply a trusted
-  `friendshipId`.
-- **`addedById` and `paidById` are separate.** Only the creator can edit or
-  delete an expense.
-- **Errors are JSON `{ error }`.** Prisma details never reach the client; the
-  central error handler maps known cases to 409/503/500.
-- **Realtime is single-process by default.** The SSE broker in
-  `server/src/features/events/service.ts` is in-memory; run one API process or
-  add a shared pub/sub adapter before scaling horizontally.
-- **API surface:** `/auth`, `/users`, `/friendships`, `/expenses`,
-  `/settlements`, `/balances`, `/activity`, `/notifications`, `/invitations`,
-  `/events`, and `/health`. Routes are registered in `server/src/index.ts`.
+Quality floor (`CONSTRAINTS.md`): zero `@ts-ignore`/`eslint-disable`, zero unimplemented stubs, zero stripped assertions, LCP ≤ 2500 ms, CLS ≤ 0.1, 0 accessibility criticals, 0 float money, 0 unguarded motion.
 
-See [agents.md](./agents.md) for full domain rules and
-[CONSTRAINTS.md](./CONSTRAINTS.md) for the enforced quality floor.
+Server unit tests live in `server/tests/*.test.ts` (`npm test --prefix server`). Playwright E2E exists (`cd client && npx playwright test`); only the signup/logout flow is active, other flows are `test.skip` and require API + Postgres running.
 
-## Deployment and Android
+## Known Limitations / Next Steps
 
-- **Web:** Vercel serves `client/` and rewrites all paths to `index.html` so
-  `/invite/:token` deep links work.
-- **API:** Render runs `npm run render:build` then `npm run render:start` from
-  `server/`; `CLIENT_ORIGIN` must include the Vercel origin.
-- **Android:** after a Capacitor config or package change, run
-  `cd client && npm run build && npx cap sync android`. Pushing to `main` with
-  `client/**` changes builds a debug APK, uploads the `yuno-debug-apk` artifact,
-  and publishes the GitHub Release tag `latest`.
+- In-memory SSE broker — safe only with one API process; horizontal scaling needs a shared pub/sub adapter.
+- Two-person only by design — no groups; each expense belongs to exactly one friendship.
+- `settle-full` clears the entire ledger at once — no partial settlement or cross-friendship debt simplification.
+- Money capped at PostgreSQL `Int` max (~₹2.14 crore); amounts above are rejected at validation.
+- Client GET cache has a 30 s TTL; use `fresh = true` / `cache: 'no-store'` where freshness matters (balances after a mutation).

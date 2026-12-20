@@ -40,40 +40,42 @@ export type AcceptResult =
 export async function generateInvitation(
   inviterId: string,
 ): Promise<InvitationResult> {
-  // Revoke any existing active (unrevoked, unexpired) invitation
-  await prisma.invitation.updateMany({
-    where: {
-      inviterId,
-      revokedAt: null,
-      expiresAt: { gt: new Date() },
-    },
-    data: { revokedAt: new Date() },
-  });
+  return prisma.$transaction(async (tx) => {
+    // Revoke any existing active (unrevoked, unexpired) invitation
+    await tx.invitation.updateMany({
+      where: {
+        inviterId,
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      data: { revokedAt: new Date() },
+    });
 
-  const token = generateToken();
-  const tokenHash = await hashToken(token);
-  const expiresAt = new Date(Date.now() + EXPIRATION_MS);
+    const token = generateToken();
+    const tokenHash = await hashToken(token);
+    const expiresAt = new Date(Date.now() + EXPIRATION_MS);
 
-  const invitation = await prisma.invitation.create({
-    data: {
+    const invitation = await tx.invitation.create({
+      data: {
+        token,
+        tokenHash,
+        inviterId,
+        expiresAt,
+      },
+      include: {
+        inviter: { select: { id: true, name: true } },
+      },
+    });
+
+    return {
+      id: invitation.id,
       token,
-      tokenHash,
-      inviterId,
-      expiresAt,
-    },
-    include: {
-      inviter: { select: { id: true, name: true } },
-    },
+      expiresAt: invitation.expiresAt.toISOString(),
+      revokedAt: invitation.revokedAt?.toISOString() ?? null,
+      createdAt: invitation.createdAt.toISOString(),
+      inviter: invitation.inviter,
+    };
   });
-
-  return {
-    id: invitation.id,
-    token,
-    expiresAt: invitation.expiresAt.toISOString(),
-    revokedAt: invitation.revokedAt?.toISOString() ?? null,
-    createdAt: invitation.createdAt.toISOString(),
-    inviter: invitation.inviter,
-  };
 }
 
 /** Fetch the inviter's currently active invitation, or null if none. Does not rotate. */

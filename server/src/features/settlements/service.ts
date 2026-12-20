@@ -1,6 +1,6 @@
 import { prisma } from "../../shared/prisma.js";
 import { loadAcceptedFriendship } from "../../shared/friendshipAccess.js";
-import { computeNet } from "../balances/service.js";
+import { computeNet, computePendingTotals } from "../balances/service.js";
 import { createNotification } from "../notifications/service.js";
 import { publishFriendshipUpdate } from "../events/service.js";
 import { orderedPair } from "../friendships/pair.js";
@@ -188,6 +188,35 @@ export async function createSettlement(
     });
     if (!friendship || friendship.status !== "ACCEPTED") {
       return { status: 403 as const, error: "Settlement requires an accepted friendship" };
+    }
+
+    // Balance cap: a settlement cannot exceed what the payer currently owes
+    // the payee (confirmed debt plus pending claims the payer already made).
+    const expenses = await tx.expense.findMany({
+      where: { friendshipId: friendship.id },
+      select: { amountPaise: true, paidById: true, splitMode: true, otherSharePaise: true },
+    });
+    const existingSettlements = await tx.settlement.findMany({
+      where: { friendshipId: friendship.id },
+      select: { amountPaise: true, payerId: true, payeeId: true, status: true },
+    });
+
+    const netFromPayer = computeNet(input.payerId, input.payeeId, expenses, existingSettlements);
+    const pending = computePendingTotals(input.payerId, input.payeeId, existingSettlements);
+    const confirmedOwed = netFromPayer < 0 ? -netFromPayer : 0;
+    const remainingOwed = Math.max(0, confirmedOwed - pending.pendingToPayPaise);
+
+    if (remainingOwed <= 0) {
+      return {
+        status: 400 as const,
+        error: "No outstanding balance to settle",
+      };
+    }
+    if (input.amountPaise > remainingOwed) {
+      return {
+        status: 400 as const,
+        error: `Amount cannot exceed outstanding balance of ₹${(remainingOwed / 100).toFixed(2)}`,
+      };
     }
 
     const isPayee = me === input.payeeId;

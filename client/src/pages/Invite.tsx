@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Link2 } from 'lucide-react'
-import { api } from '../api'
+import { api, ApiError } from '../api'
 import { useAuth } from '../auth'
 import { useToast } from '../components/Toast'
 
@@ -48,12 +48,7 @@ export function Invite() {
         const result = await api.resolveInvitation(token)
         if (cancelled) return
         if (!result.valid) {
-          const msg = (result as { error?: string }).error || ''
-          if (msg.includes('expired') || msg.includes('revoked')) {
-            setStatus('expired')
-          } else {
-            setStatus('invalid')
-          }
+          setStatus('invalid')
           return
         }
         setInviter(result.inviter)
@@ -68,8 +63,7 @@ export function Invite() {
         setStatus('ready')
       } catch (err) {
         if (!cancelled) {
-          const msg = err instanceof Error ? err.message : ''
-          if (msg.includes('expired') || msg.includes('revoked')) {
+          if (err instanceof ApiError && err.status === 410) {
             setStatus('expired')
           } else {
             setStatus('invalid')
@@ -93,10 +87,14 @@ export function Invite() {
       navigate('/')
     } catch (err) {
       setBusy(false)
-      const msg = err instanceof Error ? err.message : 'Failed to connect'
-      if (msg.includes('expired')) setStatus('expired')
-      else if (msg.includes('Already connected')) setStatus('connected')
-      else showToast('error', msg)
+      if (err instanceof ApiError) {
+        if (err.status === 410) setStatus('expired')
+        else if (err.status === 409) setStatus('connected')
+        else showToast('error', err.message)
+      } else {
+        const msg = err instanceof Error ? err.message : 'Failed to connect'
+        showToast('error', msg)
+      }
     }
   }, [token, showToast, navigate])
 

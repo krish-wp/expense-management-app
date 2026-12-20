@@ -1,22 +1,23 @@
 import jwt from "jsonwebtoken";
+import { randomBytes } from "node:crypto";
 
-const DEFAULT_SECRET = "dev-secret-change-me";
 const rawSecret = process.env.JWT_SECRET;
 
 let secret: string;
 
-if (!rawSecret || rawSecret === DEFAULT_SECRET) {
+if (!rawSecret) {
   if (process.env.NODE_ENV === "production") {
     throw new Error(
-      "JWT_SECRET must be set to a strong, unique value in production. " +
-        "Do not use the default dev secret.",
+      "JWT_SECRET must be set to a strong, unique value in production.",
     );
   }
+  // Dev-only: generate a random per-startup secret so tokens don't
+  // persist across server restarts and no shared default exists.
+  secret = randomBytes(32).toString("base64");
   console.warn(
-    "WARNING: JWT_SECRET is not set or uses the default dev value. " +
+    "WARNING: JWT_SECRET is not set. Generated a random dev secret. " +
       "Set JWT_SECRET to a strong, unique value before deploying to production.",
   );
-  secret = DEFAULT_SECRET;
 } else {
   secret = rawSecret;
 }

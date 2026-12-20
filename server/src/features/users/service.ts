@@ -69,6 +69,23 @@ export async function updateUpi(
   me: string,
   upiId: string | null,
 ): Promise<{ user: ProfileUser }> {
+  const existing = await prisma.user.findUnique({
+    where: { id: me },
+    select: { upiId: true },
+  });
+  if (!existing) {
+    throw new Error("User not found");
+  }
+  if (existing.upiId === upiId) {
+    // No change — return the current record without a write.
+    const user = await prisma.user.findUnique({
+      where: { id: me },
+      select: { id: true, email: true, name: true, phone: true, upiId: true },
+    });
+    if (!user) throw new Error("User not found");
+    return { user };
+  }
+
   const user = await prisma.user.update({
     where: { id: me },
     data: { upiId },

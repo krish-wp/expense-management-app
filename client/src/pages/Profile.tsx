@@ -65,7 +65,7 @@ export function Profile() {
       invalid = true
     }
     const phoneDigits = phone.replace(/\D/g, '')
-    if (phoneDigits.length !== 10) {
+    if (phoneDigits.length !== 10 || !/^[6-9]/.test(phoneDigits)) {
       setFieldError((prev) => ({ ...prev, phone: 'Enter a valid 10-digit mobile number' }))
       invalid = true
     }

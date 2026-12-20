@@ -48,7 +48,7 @@ export function Login() {
     setFieldError({})
 
     let invalid = false
-    if (!email.includes('@')) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setFieldError((prev) => ({ ...prev, email: 'Enter a valid email' }))
       invalid = true
     }

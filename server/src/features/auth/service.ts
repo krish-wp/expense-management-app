@@ -78,26 +78,63 @@ export async function signup(
   return { status: 201, token: signToken(user.id, user.role), user };
 }
 
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_MINUTES = 15;
+
 export async function login(input: {
   email: string;
   password: string;
 }): Promise<AuthResult> {
   const { email, password } = input;
   const user = await prisma.user.findUnique({ where: { email } });
-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
+
+  // Account is locked — reject without checking the password.
+  if (user && user.lockUntil && user.lockUntil > new Date()) {
+    return { status: 401, error: "Account temporarily locked. Try again later." };
+  }
+
+  const passwordValid = user && (await bcrypt.compare(password, user.passwordHash));
+
+  if (!passwordValid) {
+    // Increment failure counter for existing users only (no enumeration leak
+    // for non-existent emails — same 401 is returned either way).
+    if (user) {
+      const nextAttempts = user.failedLoginAttempts + 1;
+      const lockUntil =
+        nextAttempts >= MAX_FAILED_ATTEMPTS
+          ? new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000)
+          : null;
+
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          failedLoginAttempts: nextAttempts,
+          ...(lockUntil ? { lockUntil } : {}),
+        },
+      });
+    }
     return { status: 401, error: "Invalid email or password" };
   }
 
+  // Successful login — reset failure counter and lock.
+  await prisma.user.update({
+    where: { id: user!.id },
+    data: {
+      failedLoginAttempts: 0,
+      lockUntil: null,
+    },
+  });
+
   return {
     status: 200,
-    token: signToken(user.id, user.role),
+    token: signToken(user!.id, user!.role),
     user: {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      phone: user.phone,
-      role: user.role,
-      upiId: user.upiId,
+      id: user!.id,
+      email: user!.email,
+      name: user!.name,
+      phone: user!.phone,
+      role: user!.role,
+      upiId: user!.upiId,
     },
   };
 }
