@@ -99,6 +99,14 @@ export async function settleFull(
   me: string,
   friendshipId: string,
 ): Promise<{ status: 200; netPaise: number } | ServiceError> {
+  // Lock the friendship row so only one settleFull per friendship runs at a time.
+  // Prevents two concurrent calls from both computing netPaise and each recording
+  // a confirmed settlement for the full amount.
+  await prisma.$queryRawUnsafe(
+    `SELECT id FROM "Friendship" WHERE id = $1 FOR UPDATE`,
+    friendshipId
+  );
+
   const friendship = await loadAcceptedFriendship(friendshipId, me);
   if (!friendship) return { status: 404, error: "Friendship not found" };
 
@@ -119,15 +127,22 @@ export async function settleFull(
     return { status: 200, netPaise: 0 };
   }
 
-  // Close the active ledger and record the balance as a confirmed settlement
-  // from the debtor to the creditor. Rows stay in the database so Activity keeps
-  // the full history, but clearedAt hides them from the friend's active list.
   const amountPaise = Math.abs(netPaise);
   const payerId = netPaise > 0 ? other : me;
   const payeeId = netPaise > 0 ? me : other;
   const clearedAt = new Date();
 
-  await prisma.$transaction(async (tx) => {
+  const txResult = await prisma.$transaction<{ settled: boolean }>(async (tx) => {
+    // Re-check inside the transaction: a concurrent settleFull may have already
+    // cleared all active rows. If so, nothing to do.
+    const stillActive = await tx.expense.findFirst({
+      where: { friendshipId: friendship.id, clearedAt: null },
+      select: { id: true },
+    });
+    if (!stillActive) {
+      return { settled: false };
+    }
+
     await tx.expense.updateMany({
       where: { friendshipId: friendship.id, clearedAt: null },
       data: { clearedAt },
@@ -153,7 +168,13 @@ export async function settleFull(
         confirmedAt: clearedAt,
       },
     });
+    return { settled: true };
   });
+
+  if (!txResult.settled) {
+    return { status: 200, netPaise: 0 };
+  }
+
   publishFriendshipUpdate(friendship.id);
 
   await createNotification({
@@ -189,6 +210,14 @@ export async function createSettlement(
     if (!friendship || friendship.status !== "ACCEPTED") {
       return { status: 403 as const, error: "Settlement requires an accepted friendship" };
     }
+
+    // Lock the friendship row so concurrent createSettlement calls for the same
+    // friendship are serialized. Prevents two requests from both reading the same
+    // remainingOwed and each creating a settlement that overpays the debt.
+    await tx.$queryRawUnsafe(
+      `SELECT id FROM "Friendship" WHERE id = $1 FOR UPDATE`,
+      friendship.id
+    );
 
     // Balance cap: a settlement cannot exceed what the payer currently owes
     // the payee (confirmed debt plus pending claims the payer already made).
@@ -327,10 +356,13 @@ export async function editSettlement(
 ): Promise<EditResult | ServiceError> {
   const settlement = await prisma.settlement.findUnique({
     where: { id: settlementId },
-    select: { id: true, friendshipId: true, addedById: true, clearedAt: true },
+    select: { id: true, friendshipId: true, addedById: true, clearedAt: true, status: true },
   });
   if (!settlement || settlement.clearedAt) {
     return { status: 404, error: "Settlement not found" };
+  }
+  if (settlement.status !== "PENDING") {
+    return { status: 409, error: "Only pending settlements can be edited" };
   }
 
   const friendship = await loadAcceptedFriendship(settlement.friendshipId, me);
@@ -341,11 +373,27 @@ export async function editSettlement(
     return { status: 403, error: "Only the creator can edit this settlement" };
   }
 
-  const updated = await prisma.settlement.update({
-    where: { id: settlementId },
+  // Conditional update: only change if still PENDING and not cleared.
+  const updateResult = await prisma.settlement.updateMany({
+    where: {
+      id: settlementId,
+      status: "PENDING",
+      clearedAt: null,
+    },
     data: { amountPaise },
+  });
+
+  if (updateResult.count === 0) {
+    return { status: 409, error: "Settlement was modified by another user. Please reload." };
+  }
+
+  const updated = await prisma.settlement.findUnique({
+    where: { id: settlementId },
     include: settlementInclude,
   });
+  if (!updated) {
+    return { status: 404, error: "Settlement not found" };
+  }
   publishFriendshipUpdate(friendship.id);
 
   return { status: 200, settlement: serializeSettlement(updated) };
@@ -357,10 +405,13 @@ export async function deleteSettlement(
 ): Promise<DeleteResult | ServiceError> {
   const settlement = await prisma.settlement.findUnique({
     where: { id: settlementId },
-    select: { id: true, friendshipId: true, addedById: true, clearedAt: true },
+    select: { id: true, friendshipId: true, addedById: true, clearedAt: true, status: true },
   });
   if (!settlement || settlement.clearedAt) {
     return { status: 404, error: "Settlement not found" };
+  }
+  if (settlement.status !== "PENDING") {
+    return { status: 409, error: "Only pending settlements can be deleted" };
   }
 
   const friendship = await loadAcceptedFriendship(settlement.friendshipId, me);
@@ -371,7 +422,20 @@ export async function deleteSettlement(
     return { status: 403, error: "Only the creator can delete this settlement" };
   }
 
-  await prisma.settlement.delete({ where: { id: settlementId } });
+  // Conditional delete: only remove if still PENDING and not cleared.
+  const deleteResult = await prisma.settlement.deleteMany({
+    where: {
+      id: settlementId,
+      status: "PENDING",
+      clearedAt: null,
+      addedById: me,
+    },
+  });
+
+  if (deleteResult.count === 0) {
+    return { status: 409, error: "Settlement was modified by another user. Please reload." };
+  }
+
   publishFriendshipUpdate(friendship.id);
 
   return { status: 200 };

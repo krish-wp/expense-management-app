@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireAuth } from "../../shared/http.js";
 import { mutationLimiter } from "../../shared/rateLimit.js";
+import { idempotencyMiddleware } from "../../shared/idempotency.js";
 import {
   listHandler,
   generateHandler,
@@ -18,6 +19,6 @@ invitationsRouter.get("/:token/resolve", resolveHandler);
 invitationsRouter.use(requireAuth);
 
 invitationsRouter.get("/", listHandler);
-invitationsRouter.post("/", mutationLimiter, generateHandler);
-invitationsRouter.delete("/", revokeHandler);
-invitationsRouter.post("/:token/accept", acceptHandler);
+invitationsRouter.post("/", mutationLimiter, idempotencyMiddleware, generateHandler);
+invitationsRouter.delete("/", idempotencyMiddleware, revokeHandler);
+invitationsRouter.post("/:token/accept", idempotencyMiddleware, acceptHandler);

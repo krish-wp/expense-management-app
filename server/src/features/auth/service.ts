@@ -96,22 +96,30 @@ export async function login(input: {
   const passwordValid = user && (await bcrypt.compare(password, user.passwordHash));
 
   if (!passwordValid) {
-    // Increment failure counter for existing users only (no enumeration leak
-    // for non-existent emails — same 401 is returned either way).
+    // Atomic increment prevents lost updates when multiple failed logins
+    // for the same account arrive concurrently.
     if (user) {
-      const nextAttempts = user.failedLoginAttempts + 1;
-      const lockUntil =
-        nextAttempts >= MAX_FAILED_ATTEMPTS
-          ? new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000)
-          : null;
-
       await prisma.user.update({
         where: { id: user.id },
         data: {
-          failedLoginAttempts: nextAttempts,
-          ...(lockUntil ? { lockUntil } : {}),
+          failedLoginAttempts: { increment: 1 },
         },
       });
+
+      const updated = await prisma.user.findUnique({
+        where: { id: user.id },
+        select: { failedLoginAttempts: true },
+      });
+
+      const nextAttempts = updated!.failedLoginAttempts;
+      if (nextAttempts >= MAX_FAILED_ATTEMPTS) {
+        await prisma.user.update({
+          where: { id: user.id },
+          data: {
+            lockUntil: new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000),
+          },
+        });
+      }
     }
     return { status: 401, error: "Invalid email or password" };
   }
@@ -155,6 +163,14 @@ export async function changePassword(
   currentPassword: string,
   newPassword: string,
 ): Promise<AuthFailure | { status: 200; ok: true }> {
+  // Lock the user row so concurrent password changes are serialized.
+  // Prevents two requests from both validating against the old hash and
+  // both writing, where the last write silently overwrites the first.
+  await prisma.$queryRawUnsafe(
+    `SELECT id FROM "User" WHERE id = $1 FOR UPDATE`,
+    userId
+  );
+
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
     return { status: 401, error: "Current password is incorrect" };

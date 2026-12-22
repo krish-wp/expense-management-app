@@ -10,7 +10,7 @@ const expenseInclude = {
   addedBy: { select: { id: true, email: true, name: true } },
 } as const;
 
-export type ServiceError = { status: 400 | 403 | 404; error: string };
+export type ServiceError = { status: 400 | 403 | 404 | 409; error: string };
 export type ExpenseResult = { status: 200 | 201; expense: SerializedExpense };
 export type ListResult = {
   status: 200;
@@ -188,8 +188,11 @@ export async function updateExpense(
     }
   }
 
-  const expense = await prisma.expense.update({
-    where: { id: expenseId },
+  const updateResult = await prisma.expense.updateMany({
+    where: {
+      id: expenseId,
+      updatedAt: existing.updatedAt,
+    },
     data: {
       ...(input.title !== undefined ? { title: input.title } : {}),
       ...(input.amountPaise !== undefined ? { amountPaise: input.amountPaise } : {}),
@@ -197,8 +200,19 @@ export async function updateExpense(
       ...(input.splitMode !== undefined ? { splitMode: input.splitMode } : {}),
       otherSharePaise: splitMode === "CUSTOM" ? otherSharePaise : null,
     },
+  });
+
+  if (updateResult.count === 0) {
+    return { status: 409, error: "Expense was modified by another user. Please reload." };
+  }
+
+  const expense = await prisma.expense.findUnique({
+    where: { id: expenseId },
     include: expenseInclude,
   });
+  if (!expense) {
+    return { status: 404, error: "Expense not found" };
+  }
   publishFriendshipUpdate(friendship.id);
 
   return { status: 200, expense: serializeExpense(expense) };

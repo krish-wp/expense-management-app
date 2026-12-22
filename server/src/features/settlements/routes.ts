@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireAuth } from "../../shared/http.js";
 import { mutationLimiter } from "../../shared/rateLimit.js";
+import { idempotencyMiddleware } from "../../shared/idempotency.js";
 import {
   confirmHandler,
   createHandler,
@@ -16,9 +17,9 @@ export const settlementsRouter = Router();
 settlementsRouter.use(requireAuth);
 
 settlementsRouter.get("/", listHandler);
-settlementsRouter.post("/", mutationLimiter, createHandler);
-settlementsRouter.patch("/:id/confirm", confirmHandler);
-settlementsRouter.patch("/:id/reject", rejectHandler);
-settlementsRouter.post("/:id/settle-full", settleFullHandler);
-settlementsRouter.put("/:id", editHandler);
-settlementsRouter.delete("/:id", deleteHandler);
+settlementsRouter.post("/", mutationLimiter, idempotencyMiddleware, createHandler);
+settlementsRouter.patch("/:id/confirm", idempotencyMiddleware, confirmHandler);
+settlementsRouter.patch("/:id/reject", idempotencyMiddleware, rejectHandler);
+settlementsRouter.post("/:id/settle-full", idempotencyMiddleware, settleFullHandler);
+settlementsRouter.put("/:id", idempotencyMiddleware, editHandler);
+settlementsRouter.delete("/:id", idempotencyMiddleware, deleteHandler);

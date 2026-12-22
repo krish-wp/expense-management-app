@@ -93,7 +93,7 @@ export async function sendRequest(
 }
 
 type RespondResult =
-  | { status: 400 | 403 | 404; error: string }
+  | { status: 400 | 403 | 404 | 409; error: string }
   | { status: 200; friendship: SerializedFriendship };
 
 export async function respond(
@@ -101,33 +101,52 @@ export async function respond(
   id: string,
   action: "accept" | "reject",
 ): Promise<RespondResult> {
-  const friendship = await prisma.friendship.findUnique({
+  const targetStatus = action === "accept" ? "ACCEPTED" : "REJECTED";
+
+  // Atomic conditional update: only change status if still PENDING and the
+  // caller is the recipient (not the sender). Prevents lost updates when two
+  // responses race on the same pending request.
+  const updateResult = await prisma.friendship.updateMany({
+    where: {
+      id,
+      status: "PENDING",
+      requestedById: { not: me },
+    },
+    data: { status: targetStatus },
+  });
+
+  if (updateResult.count === 0) {
+    const existing = await prisma.friendship.findUnique({
+      where: { id },
+      include: friendshipInclude,
+    });
+
+    if (!existing) {
+      return { status: 404, error: "Friendship not found" };
+    }
+    if (existing.status !== "PENDING") {
+      return { status: 409, error: "Friendship was already resolved" };
+    }
+    if (existing.requestedById === me) {
+      return { status: 403, error: "Only the recipient can accept or reject" };
+    }
+    return { status: 404, error: "Friendship not found" };
+  }
+
+  const updated = await prisma.friendship.findUnique({
     where: { id },
     include: friendshipInclude,
   });
-
-  if (!friendship || (friendship.user1Id !== me && friendship.user2Id !== me)) {
+  if (!updated) {
     return { status: 404, error: "Friendship not found" };
   }
-  if (friendship.status !== "PENDING") {
-    return { status: 400, error: "Friendship is not pending" };
-  }
-  if (friendship.requestedById === me) {
-    return { status: 403, error: "Only the recipient can accept or reject" };
-  }
-
-  const updated = await prisma.friendship.update({
-    where: { id: friendship.id },
-    data: { status: action === "accept" ? "ACCEPTED" : "REJECTED" },
-    include: friendshipInclude,
-  });
 
   if (action === "accept") {
     await createNotification({
-      userId: friendship.requestedById,
+      userId: updated.requestedById,
       actorId: me,
       type: "FRIEND_ACCEPTED",
-      friendshipId: friendship.id,
+      friendshipId: updated.id,
     });
   }
 
@@ -183,10 +202,20 @@ export async function cancelRequest(me: string, id: string): Promise<CancelResul
   if (friendship.requestedById !== me) {
     return { status: 403, error: "Only the sender can cancel this request" };
   }
-  if (friendship.status !== "PENDING") {
+
+  // Conditional delete: only remove if still PENDING. Prevents deleting an
+  // accepted friendship if a concurrent accept raced ahead of this cancel.
+  const deleteResult = await prisma.friendship.deleteMany({
+    where: {
+      id,
+      status: "PENDING",
+      requestedById: me,
+    },
+  });
+
+  if (deleteResult.count === 0) {
     return { status: 404, error: "Friendship request not found" };
   }
 
-  await prisma.friendship.delete({ where: { id } });
   return { status: 200, ok: true };
 }

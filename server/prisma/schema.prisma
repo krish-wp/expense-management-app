@@ -67,6 +67,8 @@ model User {
   notificationsReceived Notification[] @relation("NotificationUser")
   notificationsActed    Notification[] @relation("NotificationActor")
   invitations           Invitation[]   @relation("InvitationInviter")
+
+  @@index([role])
 }
 
 model Notification {
@@ -84,6 +86,8 @@ model Notification {
 
   @@index([userId, createdAt(sort: Desc)])
   @@index([userId, readAt])
+  @@index([readAt])
+  @@index([readAt, createdAt(sort: Desc)])
 }
 
 model Friendship {
@@ -105,6 +109,8 @@ model Friendship {
   @@unique([user1Id, user2Id])
   @@index([user1Id])
   @@index([user2Id])
+  @@index([status, user1Id, user2Id])
+  @@index([status, createdAt(sort: Desc)])
 }
 
 model Expense {
@@ -128,6 +134,8 @@ model Expense {
 
   @@index([friendshipId, createdAt(sort: Desc)])
   @@index([friendshipId, clearedAt])
+  @@index([friendshipId, clearedAt, createdAt(sort: Desc)])
+  @@index([clearedAt])
 }
 
 model Settlement {
@@ -153,6 +161,8 @@ model Settlement {
 
   @@index([friendshipId])
   @@index([friendshipId, clearedAt])
+  @@index([friendshipId, clearedAt, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([friendshipId, clearedAt, status])
 }
 
 model Invitation {
@@ -169,5 +179,15 @@ model Invitation {
   @@index([token])
   @@index([tokenHash])
   @@index([inviterId])
+  @@index([expiresAt])
+  @@index([inviterId, revokedAt, expiresAt])
+}
+
+model IdempotencyKey {
+  key         String   @id
+  statusCode  Int
+  responseBody String
+  expiresAt   DateTime
+
   @@index([expiresAt])
 }
