@@ -176,6 +176,14 @@ export function Home() {
     }
   }
 
+  function focusFriendEmail() {
+    const input = document.getElementById('friend-email')
+    if (!input) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    input.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
+    input.focus({ preventScroll: true })
+  }
+
   function balanceChip(f: Friendship) {
     const b = balances.get(f.id)
     if (!b || b.netPaise === 0) {
@@ -419,7 +427,17 @@ export function Home() {
                 icon={Users}
                 accent
                 title="Your circle starts here"
-                hint="Add a friend by email above to start sharing expenses."
+                hint="Add a friend to start splitting expenses and settling up."
+                action={
+                  <button
+                    type="button"
+                    onClick={focusFriendEmail}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition touch-active"
+                  >
+                    <UserPlus size={16} aria-hidden="true" />
+                    Add a friend
+                  </button>
+                }
               />
             </div>
           ) : (

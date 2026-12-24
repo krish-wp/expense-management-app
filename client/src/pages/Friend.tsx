@@ -387,6 +387,14 @@ export function Friend() {
     }
   }
 
+  function openExpenseForm() {
+    setExpenseFormOpen(true)
+    const region = document.getElementById('expense-form-region')
+    if (!region) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    region.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+  }
+
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 sm:py-6 lg:px-8">
       <Link
@@ -510,7 +518,17 @@ export function Friend() {
                     icon={Receipt}
                     accent
                     title="No expenses yet"
-                    hint={`Add your first expense above to start tracking with ${friend!.name}.`}
+                    hint={`Track what you share with ${friend!.name} — dinners, trips, rent, anything.`}
+                    action={
+                      <button
+                        type="button"
+                        onClick={openExpenseForm}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition touch-active"
+                      >
+                        <Plus size={16} aria-hidden="true" />
+                        Add your first expense
+                      </button>
+                    }
                   />
                 </div>
               ) : (

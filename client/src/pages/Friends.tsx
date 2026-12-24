@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { ArrowRight, Users } from 'lucide-react'
+import { ArrowRight, UserPlus, Users } from 'lucide-react'
 import { api, formatPaise, type Balance, type Friendship } from '../api'
 import { useAuth } from '../auth'
 import { Avatar } from '../components/Avatar'
@@ -141,8 +141,18 @@ export function Friends() {
         <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-7">
           <EmptyState
             icon={Users}
+            accent
             title="Your circle starts here"
-            hint="Add a friend from Home to start sharing expenses."
+            hint="Add a friend to start splitting expenses and settling up."
+            action={
+              <Link
+                to="/"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition touch-active"
+              >
+                <UserPlus size={16} aria-hidden="true" />
+                Add a friend
+              </Link>
+            }
           />
         </div>
       ) : (
