@@ -36,16 +36,17 @@ jobs:
             client/package-lock.json
             server/package-lock.json
 
-      - name: Install dependencies (root)
-        run: npm install
-
       - name: Install server dependencies
-        run: npm install
+        run: npm ci
         working-directory: ./server
 
       - name: Install client dependencies
-        run: npm install
+        run: npm ci
         working-directory: ./client
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+        working-directory: ./server
 
       - name: Run quality gates (tsc + lint)
         run: npm run check:fast
