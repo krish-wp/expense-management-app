@@ -39,7 +39,7 @@ export function Requests() {
   const [cancellingId, setCancellingId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    const { friendships } = await api.listFriendships('PENDING')
+    const { friendships } = await api.listFriendships('PENDING', true)
     setItems(friendships)
   }, [])
 
@@ -53,7 +53,7 @@ export function Requests() {
     if (!user) return
     const startedAt = Date.now()
     void api
-      .listFriendships('PENDING')
+      .listFriendships('PENDING', true)
       .then(({ friendships }) => {
         if (startedAt < mutationStampRef.current) return
         setItems(friendships)

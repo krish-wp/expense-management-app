@@ -1,5 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ChevronDown,
@@ -8,7 +14,7 @@ import {
   Plus,
   Receipt,
   UserMinus,
-} from 'lucide-react'
+} from 'lucide-react';
 import {
   api,
   formatPaise,
@@ -18,244 +24,274 @@ import {
   type Settlement,
   type SettlementMethod,
   type SplitMode,
-} from '../api'
-import { useAuth } from '../auth'
-import { Avatar } from '../components/Avatar'
-import { BalanceCard } from '../components/BalanceCard'
-import { ExpenseForm } from '../components/ExpenseForm'
-import { ExpenseList } from '../components/ExpenseList'
-import { EmptyState } from '../components/EmptyState'
-import { PendingSettlement } from '../components/PendingSettlement'
-import { SettleUpModal } from '../components/SettleUpModal'
-import { Skeleton } from '../components/Skeleton'
-import { Spinner } from '../components/Spinner'
-import { useToast } from '../components/Toast'
-import { useAutoRefresh } from '../hooks/useAutoRefresh'
-import { useFriendshipEvents } from '../hooks/useFriendshipEvents'
+} from '../api';
+import { useAuth } from '../auth';
+import { Avatar } from '../components/Avatar';
+import { BalanceCard } from '../components/BalanceCard';
+import { ExpenseForm } from '../components/ExpenseForm';
+import { ExpenseList } from '../components/ExpenseList';
+import { EmptyState } from '../components/EmptyState';
+import { PendingSettlement } from '../components/PendingSettlement';
+import { SettleUpModal } from '../components/SettleUpModal';
+import { Skeleton } from '../components/Skeleton';
+import { Spinner } from '../components/Spinner';
+import { useToast } from '../components/Toast';
+import { useAutoRefresh } from '../hooks/useAutoRefresh';
+import { useFriendshipEvents } from '../hooks/useFriendshipEvents';
 
 export function Friend() {
-  const { friendshipId = '' } = useParams()
-  const { user, loading } = useAuth()
-  const { showToast } = useToast()
-  const navigate = useNavigate()
+  const { friendshipId = '' } = useParams();
+  const { user, loading } = useAuth();
+  const { showToast } = useToast();
+  const navigate = useNavigate();
 
-  const [friendship, setFriendship] = useState<Friendship | null>(null)
-  const [balance, setBalance] = useState<Balance | null>(null)
-  const [expenses, setExpenses] = useState<Expense[]>([])
-  const [settlements, setSettlements] = useState<Settlement[]>([])
-  const [error, setError] = useState<string | null>(null)
-  const [friendshipLoading, setFriendshipLoading] = useState(true)
-  const [balanceLoading, setBalanceLoading] = useState(true)
-  const [expensesLoading, setExpensesLoading] = useState(true)
-  const [settlementsLoading, setSettlementsLoading] = useState(true)
-  const [nextExpenseCursor, setNextExpenseCursor] = useState<string | null>(null)
-  const [confirmingRemove, setConfirmingRemove] = useState(false)
-  const [removeBusy, setRemoveBusy] = useState(false)
-  const [settleOpen, setSettleOpen] = useState(false)
-  const [pendingBusyId, setPendingBusyId] = useState<string | null>(null)
-  const [expenseFormOpen, setExpenseFormOpen] = useState(true)
+  const [friendship, setFriendship] = useState<Friendship | null>(null);
+  const [balance, setBalance] = useState<Balance | null>(null);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [settlements, setSettlements] = useState<Settlement[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [friendshipLoading, setFriendshipLoading] = useState(true);
+  const [balanceLoading, setBalanceLoading] = useState(true);
+  const [expensesLoading, setExpensesLoading] = useState(true);
+  const [settlementsLoading, setSettlementsLoading] = useState(true);
+  const [nextExpenseCursor, setNextExpenseCursor] = useState<string | null>(
+    null,
+  );
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const [removeBusy, setRemoveBusy] = useState(false);
+  const [settleOpen, setSettleOpen] = useState(false);
+  const [pendingBusyId, setPendingBusyId] = useState<string | null>(null);
+  const [expenseFormOpen, setExpenseFormOpen] = useState(true);
 
-  const idRef = useRef(friendshipId)
-  const mutationStampRef = useRef(0)
+  const idRef = useRef(friendshipId);
+  const mutationStampRef = useRef(0);
   useLayoutEffect(() => {
-    idRef.current = friendshipId
-  }, [friendshipId])
-  const [prevFriendshipId, setPrevFriendshipId] = useState(friendshipId)
+    idRef.current = friendshipId;
+  }, [friendshipId]);
+  const [prevFriendshipId, setPrevFriendshipId] = useState(friendshipId);
   if (prevFriendshipId !== friendshipId) {
-    setPrevFriendshipId(friendshipId)
-    setFriendship(null)
-    setBalance(null)
-    setExpenses([])
-    setSettlements([])
-    setError(null)
-    setFriendshipLoading(true)
-    setBalanceLoading(true)
-    setExpensesLoading(true)
-    setSettlementsLoading(true)
-    setConfirmingRemove(false)
-    setRemoveBusy(false)
-    setSettleOpen(false)
-    setPendingBusyId(null)
+    setPrevFriendshipId(friendshipId);
+    setFriendship(null);
+    setBalance(null);
+    setExpenses([]);
+    setSettlements([]);
+    setError(null);
+    setFriendshipLoading(true);
+    setBalanceLoading(true);
+    setExpensesLoading(true);
+    setSettlementsLoading(true);
+    setConfirmingRemove(false);
+    setRemoveBusy(false);
+    setSettleOpen(false);
+    setPendingBusyId(null);
   }
 
   const loadFriendship = useCallback(async () => {
-    const id = friendshipId
+    const id = friendshipId;
     try {
-      setFriendshipLoading(true)
-      setError(null)
-      const { friendship: f } = await api.getFriendship(id)
-      if (idRef.current !== id) return
-      setFriendship(f)
+      setFriendshipLoading(true);
+      setError(null);
+      const { friendship: f } = await api.getFriendship(id);
+      if (idRef.current !== id) return;
+      setFriendship(f);
     } catch (err) {
-      if (idRef.current !== id) return
-      setError(err instanceof Error ? err.message : 'Failed to load friendship')
-      showToast('error', err instanceof Error ? err.message : 'Failed to load friendship')
+      if (idRef.current !== id) return;
+      setError(err instanceof Error ? err.message : 'Failed to load friendship');
     } finally {
-      if (idRef.current === id) setFriendshipLoading(false)
+      if (idRef.current === id) setFriendshipLoading(false);
     }
-  }, [friendshipId, showToast])
+  }, [friendshipId]);
 
-  const loadBalance = useCallback(async (silent = false) => {
-    const id = friendshipId
-    try {
-      if (!silent) setBalanceLoading(true)
-      if (!silent) setError(null)
-      const bal = await api.getBalance(id, true)
-      if (idRef.current !== id) return
-      setBalance(bal)
-      if (bal.netPaise === 0) setSettleOpen(false)
-    } catch (err) {
-      if (idRef.current !== id) return
-      if (!silent) {
-        setError(err instanceof Error ? err.message : 'Failed to load balance')
-        showToast('error', err instanceof Error ? err.message : 'Failed to load balance')
+  const loadBalance = useCallback(
+    async (silent = false) => {
+      const id = friendshipId;
+      try {
+        if (!silent) setBalanceLoading(true);
+        if (!silent) setError(null);
+        const bal = await api.getBalance(id, true);
+        if (idRef.current !== id) return;
+        setBalance(bal);
+        if (bal.netPaise === 0) setSettleOpen(false);
+      } catch (err) {
+        if (idRef.current !== id) return;
+        if (!silent) {
+          setError(
+            err instanceof Error ? err.message : 'Failed to load balance',
+          );
+          showToast(
+            'error',
+            err instanceof Error ? err.message : 'Failed to load balance',
+          );
+        }
+      } finally {
+        if (idRef.current === id && !silent) setBalanceLoading(false);
       }
-    } finally {
-      if (idRef.current === id && !silent) setBalanceLoading(false)
-    }
-  }, [friendshipId, showToast])
+    },
+    [friendshipId, showToast],
+  );
 
-  const loadExpenses = useCallback(async (cursor?: string, append = false) => {
-    const id = friendshipId
-    try {
-      if (!append) setExpensesLoading(true)
-      if (!append) setError(null)
-      const exp = await api.listExpenses(id, cursor, 50, !append)
-      if (idRef.current !== id) return
-      if (append) {
-        setExpenses((prev) => [...prev, ...exp.expenses])
-      } else {
-        setExpenses(exp.expenses)
+  const loadExpenses = useCallback(
+    async (cursor?: string, append = false) => {
+      const id = friendshipId;
+      try {
+        if (!append) setExpensesLoading(true);
+        if (!append) setError(null);
+        const exp = await api.listExpenses(id, cursor, 50, !append);
+        if (idRef.current !== id) return;
+        if (append) {
+          setExpenses((prev) => [...prev, ...exp.expenses]);
+        } else {
+          setExpenses(exp.expenses);
+        }
+        setNextExpenseCursor(exp.nextCursor);
+      } catch (err) {
+        if (idRef.current !== id) return;
+        setError(
+          err instanceof Error ? err.message : 'Failed to load expenses',
+        );
+        showToast(
+          'error',
+          err instanceof Error ? err.message : 'Failed to load expenses',
+        );
+      } finally {
+        if (idRef.current === id) setExpensesLoading(false);
       }
-      setNextExpenseCursor(exp.nextCursor)
-    } catch (err) {
-      if (idRef.current !== id) return
-      setError(err instanceof Error ? err.message : 'Failed to load expenses')
-      showToast('error', err instanceof Error ? err.message : 'Failed to load expenses')
-    } finally {
-      if (idRef.current === id) setExpensesLoading(false)
-    }
-  }, [friendshipId, showToast])
+    },
+    [friendshipId, showToast],
+  );
 
   const loadSettlements = useCallback(async () => {
-    const id = friendshipId
+    const id = friendshipId;
     try {
-      setSettlementsLoading(true)
-      setError(null)
-      const res = await api.listSettlements(id, true)
-      if (idRef.current !== id) return
-      setSettlements(res.settlements)
+      setSettlementsLoading(true);
+      setError(null);
+      const res = await api.listSettlements(id, true);
+      if (idRef.current !== id) return;
+      setSettlements(res.settlements);
     } catch (err) {
-      if (idRef.current !== id) return
-      setError(err instanceof Error ? err.message : 'Failed to load repayments')
-      showToast('error', err instanceof Error ? err.message : 'Failed to load repayments')
+      if (idRef.current !== id) return;
+      setError(
+        err instanceof Error ? err.message : 'Failed to load repayments',
+      );
+      showToast(
+        'error',
+        err instanceof Error ? err.message : 'Failed to load repayments',
+      );
     } finally {
-      if (idRef.current === id) setSettlementsLoading(false)
+      if (idRef.current === id) setSettlementsLoading(false);
     }
-  }, [friendshipId, showToast])
+  }, [friendshipId, showToast]);
 
   useEffect(() => {
-    if (!user || !friendshipId) return
-    loadFriendship()
-    loadBalance()
-    loadExpenses()
-    loadSettlements()
-  }, [user, friendshipId, loadFriendship, loadBalance, loadExpenses, loadSettlements])
+    if (!user || !friendshipId) return;
+    loadFriendship();
+    loadBalance();
+    loadExpenses();
+    loadSettlements();
+  }, [
+    user,
+    friendshipId,
+    loadFriendship,
+    loadBalance,
+    loadExpenses,
+    loadSettlements,
+  ]);
 
   const refresh = useCallback(() => {
-    const id = friendshipId
-    if (!user || !id) return
-    const startedAt = Date.now()
+    const id = friendshipId;
+    if (!user || !id) return;
+    const startedAt = Date.now();
     void Promise.allSettled([
       api.getBalance(id, true),
       api.listExpenses(id, undefined, 50, true),
       api.listSettlements(id, true),
-    ]).then(
-      ([bal, exp, setl]) => {
-        if (idRef.current !== id) return
-        if (startedAt < mutationStampRef.current) return
-        if (bal.status === 'fulfilled') {
-          setBalance(bal.value)
-          if (bal.value.netPaise === 0) setSettleOpen(false)
-        }
-        if (exp.status === 'fulfilled') {
-          setExpenses(exp.value.expenses)
-          setNextExpenseCursor(exp.value.nextCursor)
-        }
-        if (setl.status === 'fulfilled') setSettlements(setl.value.settlements)
-      },
-    )
-  }, [user, friendshipId])
-  useFriendshipEvents(user ? friendshipId : undefined, refresh)
-  useAutoRefresh(refresh, 30_000)
+    ]).then(([bal, exp, setl]) => {
+      if (idRef.current !== id) return;
+      if (startedAt < mutationStampRef.current) return;
+      if (bal.status === 'fulfilled') {
+        setBalance(bal.value);
+        if (bal.value.netPaise === 0) setSettleOpen(false);
+      }
+      if (exp.status === 'fulfilled') {
+        setExpenses(exp.value.expenses);
+        setNextExpenseCursor(exp.value.nextCursor);
+      }
+      if (setl.status === 'fulfilled') setSettlements(setl.value.settlements);
+    });
+  }, [user, friendshipId]);
+  useFriendshipEvents(user ? friendshipId : undefined, refresh);
+  useAutoRefresh(refresh, 30_000);
 
-  if (loading) return <Spinner />
-  if (!user) return <Navigate to="/login" replace />
+  if (loading) return <Spinner />;
+  if (!user) return <Navigate to="/login" replace />;
 
-  const me = user
-  const friend = friendship?.friend
-  const pendingSettlements = settlements.filter((s) => s.status === 'PENDING')
+  const me = user;
+  const friend = friendship?.friend;
+  const pendingSettlements = settlements.filter((s) => s.status === 'PENDING');
   const confirmedSettlements = settlements.filter(
     (s) => s.status === 'CONFIRMED',
-  )
+  );
   const hasActiveLedger =
-    expenses.length > 0 || confirmedSettlements.length > 0
+    expenses.length > 0 || confirmedSettlements.length > 0;
 
   async function handleCreate(input: {
-    title: string
-    amountPaise: number
-    paidById: string
-    splitMode: SplitMode
-    otherSharePaise?: number
+    title: string;
+    amountPaise: number;
+    paidById: string;
+    splitMode: SplitMode;
+    otherSharePaise?: number;
   }) {
     const optimisticExpense: Expense = {
       id: `temp-${Date.now()}`,
       friendshipId,
       title: input.title,
       amountPaise: input.amountPaise,
-      paidBy: input.paidById === me.id ? me : friendship?.friend ?? me,
+      paidBy: input.paidById === me.id ? me : (friendship?.friend ?? me),
       addedBy: me,
       splitMode: input.splitMode,
       otherSharePaise: input.otherSharePaise ?? null,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-    }
+    };
 
-    setExpenses((prev) => [optimisticExpense, ...prev])
-    setError(null)
+    setExpenses((prev) => [optimisticExpense, ...prev]);
+    setError(null);
 
     try {
       const result = await api.createExpense({
         friendshipId,
         ...input,
-      })
-      mutationStampRef.current = Date.now()
+      });
+      mutationStampRef.current = Date.now();
       setExpenses((prev) =>
         prev.map((e) => (e.id === optimisticExpense.id ? result.expense : e)),
-      )
-      await loadBalance(true)
+      );
+      await loadBalance(true);
     } catch (err) {
-      setExpenses((prev) => prev.filter((e) => e.id !== optimisticExpense.id))
-      setError(err instanceof Error ? err.message : 'Failed to add expense')
-      showToast('error', err instanceof Error ? err.message : 'Failed to add expense')
-      throw err
+      setExpenses((prev) => prev.filter((e) => e.id !== optimisticExpense.id));
+      setError(err instanceof Error ? err.message : 'Failed to add expense');
+      showToast(
+        'error',
+        err instanceof Error ? err.message : 'Failed to add expense',
+      );
+      throw err;
     }
   }
 
   async function handleCreateSettlement(input: {
-    payerId: string
-    payeeId: string
-    amountPaise: number
-    method: SettlementMethod
-    upiRefId: string | null
-    note: string | null
+    payerId: string;
+    payeeId: string;
+    amountPaise: number;
+    method: SettlementMethod;
+    upiRefId: string | null;
+    note: string | null;
   }) {
-    setError(null)
+    setError(null);
     try {
-      const { settlement } = await api.createSettlement(input)
-      mutationStampRef.current = Date.now()
-      setSettlements((prev) => [settlement, ...prev])
-      await loadBalance(true)
+      const { settlement } = await api.createSettlement(input);
+      mutationStampRef.current = Date.now();
+      setSettlements((prev) => [settlement, ...prev]);
+      await loadBalance(true);
       showToast(
         'success',
         settlement.status === 'PENDING'
@@ -263,136 +299,139 @@ export function Friend() {
           : settlement.payee.id === me.id
             ? 'Payment received — balance updated'
             : 'Payment recorded',
-      )
+      );
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : 'Failed to record payment'
-      setError(message)
-      showToast('error', message)
-      throw err
+        err instanceof Error ? err.message : 'Failed to record payment';
+      setError(message);
+      showToast('error', message);
+      throw err;
     }
   }
 
   async function handleConfirmSettlement(id: string) {
-    setPendingBusyId(id)
-    setError(null)
+    setPendingBusyId(id);
+    setError(null);
     try {
-      const { settlement } = await api.confirmSettlement(id)
-      mutationStampRef.current = Date.now()
+      const { settlement } = await api.confirmSettlement(id);
+      mutationStampRef.current = Date.now();
       setSettlements((prev) =>
         prev.map((item) => (item.id === id ? settlement : item)),
-      )
-      await loadBalance(true)
-      showToast('success', 'Payment confirmed')
+      );
+      await loadBalance(true);
+      showToast('success', 'Payment confirmed');
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : 'Failed to confirm payment'
-      setError(message)
-      showToast('error', message)
+        err instanceof Error ? err.message : 'Failed to confirm payment';
+      setError(message);
+      showToast('error', message);
     } finally {
-      setPendingBusyId(null)
+      setPendingBusyId(null);
     }
   }
 
   async function handleRejectSettlement(id: string) {
-    setPendingBusyId(id)
-    setError(null)
+    setPendingBusyId(id);
+    setError(null);
     try {
-      const { settlement } = await api.rejectSettlement(id)
-      mutationStampRef.current = Date.now()
+      const { settlement } = await api.rejectSettlement(id);
+      mutationStampRef.current = Date.now();
       setSettlements((prev) =>
         prev.map((item) => (item.id === id ? settlement : item)),
-      )
-      await loadBalance(true)
-      showToast('success', 'Payment rejected')
+      );
+      await loadBalance(true);
+      showToast('success', 'Payment rejected');
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : 'Failed to reject payment'
-      setError(message)
-      showToast('error', message)
+        err instanceof Error ? err.message : 'Failed to reject payment';
+      setError(message);
+      showToast('error', message);
     } finally {
-      setPendingBusyId(null)
+      setPendingBusyId(null);
     }
   }
 
   async function handleWithdrawSettlement(id: string) {
-    setPendingBusyId(id)
-    setError(null)
+    setPendingBusyId(id);
+    setError(null);
     try {
-      await api.deleteSettlement(id)
-      mutationStampRef.current = Date.now()
-      setSettlements((prev) => prev.filter((item) => item.id !== id))
-      await loadBalance(true)
-      showToast('success', 'Payment request withdrawn')
+      await api.deleteSettlement(id);
+      mutationStampRef.current = Date.now();
+      setSettlements((prev) => prev.filter((item) => item.id !== id));
+      await loadBalance(true);
+      showToast('success', 'Payment request withdrawn');
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : 'Failed to withdraw payment'
-      setError(message)
-      showToast('error', message)
+        err instanceof Error ? err.message : 'Failed to withdraw payment';
+      setError(message);
+      showToast('error', message);
     } finally {
-      setPendingBusyId(null)
+      setPendingBusyId(null);
     }
   }
 
   async function handleSettlementEdit(id: string, amountPaise: number) {
-    setError(null)
+    setError(null);
     try {
-      const { settlement } = await api.editSettlement(id, amountPaise)
-      mutationStampRef.current = Date.now()
-      setSettlements((prev) =>
-        prev.map((s) => (s.id === id ? settlement : s)),
-      )
-      await loadBalance(true)
-      showToast('success', 'Repayment updated')
+      const { settlement } = await api.editSettlement(id, amountPaise);
+      mutationStampRef.current = Date.now();
+      setSettlements((prev) => prev.map((s) => (s.id === id ? settlement : s)));
+      await loadBalance(true);
+      showToast('success', 'Repayment updated');
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : 'Failed to update repayment'
-      setError(message)
-      showToast('error', message)
-      throw err
+        err instanceof Error ? err.message : 'Failed to update repayment';
+      setError(message);
+      showToast('error', message);
+      throw err;
     }
   }
 
   async function handleSettlementDelete(id: string) {
-    setError(null)
+    setError(null);
     try {
-      await api.deleteSettlement(id)
-      mutationStampRef.current = Date.now()
-      setSettlements((prev) => prev.filter((s) => s.id !== id))
-      await loadBalance(true)
-      showToast('success', 'Repayment deleted')
+      await api.deleteSettlement(id);
+      mutationStampRef.current = Date.now();
+      setSettlements((prev) => prev.filter((s) => s.id !== id));
+      await loadBalance(true);
+      showToast('success', 'Repayment deleted');
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : 'Failed to delete repayment'
-      setError(message)
-      showToast('error', message)
-      throw err
+        err instanceof Error ? err.message : 'Failed to delete repayment';
+      setError(message);
+      showToast('error', message);
+      throw err;
     }
   }
 
   async function handleRemove() {
-    setRemoveBusy(true)
+    setRemoveBusy(true);
     try {
-      await api.removeFriend(friendshipId)
-      mutationStampRef.current = Date.now()
-      showToast('success', `${friend!.name} removed`)
-      navigate('/')
+      await api.removeFriend(friendshipId);
+      mutationStampRef.current = Date.now();
+      showToast('success', `${friend!.name} removed`);
+      navigate('/');
     } catch (err) {
       showToast(
         'error',
         err instanceof Error ? err.message : 'Failed to remove friend',
-      )
-      setRemoveBusy(false)
-      setConfirmingRemove(false)
+      );
+      setRemoveBusy(false);
+      setConfirmingRemove(false);
     }
   }
 
   function openExpenseForm() {
-    setExpenseFormOpen(true)
-    const region = document.getElementById('expense-form-region')
-    if (!region) return
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    region.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+    setExpenseFormOpen(true);
+    const region = document.getElementById('expense-form-region');
+    if (!region) return;
+    const reduce = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    region.scrollIntoView({
+      behavior: reduce ? 'auto' : 'smooth',
+      block: 'start',
+    });
   }
 
   return (
@@ -417,7 +456,9 @@ export function Friend() {
               <h1 className="mt-1 truncate text-2xl font-semibold tracking-[-0.04em] text-[#20231d] sm:text-3xl">
                 {friend!.name}
               </h1>
-              <p className="mt-0.5 truncate text-sm text-[#73766d]">{friend!.email}</p>
+              <p className="mt-0.5 truncate text-sm text-[#73766d]">
+                {friend!.email}
+              </p>
             </div>
           </header>
 
@@ -622,7 +663,12 @@ export function Friend() {
       ) : friendshipLoading ? (
         <div className="mt-3 space-y-6" aria-hidden="true">
           <div className="flex items-center gap-3">
-            <Skeleton className="shrink-0" width="48px" height="48px" radius="full" />
+            <Skeleton
+              className="shrink-0"
+              width="48px"
+              height="48px"
+              radius="full"
+            />
             <div className="space-y-2">
               <Skeleton width="160px" height="28px" />
               <Skeleton width="220px" height="16px" />
@@ -646,29 +692,40 @@ export function Friend() {
             </div>
           </div>
         </div>
-      ) : (
+      ) : error ? (
         <div className="mt-3">
-          <p className="text-sm text-red-700">
-            Friendship not found or not accessible.
+          <p className="text-sm text-[#8e4236]" role="alert">
+            {error}
           </p>
+          <button
+            type="button"
+            onClick={() => void loadFriendship()}
+            className="mt-3 rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] transition hover:bg-[#c8e47a] active:scale-[.98]"
+          >
+            Try again
+          </button>
           <Link
             to="/"
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d]"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d]"
           >
             <ArrowLeft size={16} aria-hidden="true" />
             Friends
           </Link>
         </div>
+      ) : null}
+      {friendship && (
+        <button
+          type="button"
+          onClick={() => setExpenseFormOpen((open) => !open)}
+          aria-label={expenseFormOpen ? 'Hide expense form' : 'Add expense'}
+          className="fixed bottom-24 right-4 sm:right-6 rounded-full bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition shadow-card touch-active z-40"
+        >
+          <Plus size={18} aria-hidden="true" />
+          <span className="sr-only">
+            {expenseFormOpen ? 'Hide expense form' : 'Add expense'}
+          </span>
+        </button>
       )}
-      <button
-        type="button"
-        onClick={() => setExpenseFormOpen((open) => !open)}
-        aria-label={expenseFormOpen ? 'Hide expense form' : 'Add expense'}
-        className="fixed bottom-24 right-4 sm:right-6 rounded-full bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition shadow-card touch-active z-40"
-      >
-        <Plus size={18} aria-hidden="true" />
-        <span className="sr-only">{expenseFormOpen ? 'Hide expense form' : 'Add expense'}</span>
-      </button>
     </main>
-  )
+  );
 }

@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Clock } from 'lucide-react'
 import {
   api,
+  ApiError,
   type ActivityItem,
   type Friendship,
 } from '../api'
@@ -11,19 +12,21 @@ import { Avatar } from '../components/Avatar'
 import { ActivityList } from '../components/ActivityList'
 import { EmptyState } from '../components/EmptyState'
 import { Skeleton } from '../components/Skeleton'
-import { useToast } from '../components/Toast'
 import { useAutoRefresh } from '../hooks/useAutoRefresh'
 import { useFriendshipEvents } from '../hooks/useFriendshipEvents'
 
 export function Activity() {
   const { friendshipId = '' } = useParams()
   const { user, loading } = useAuth()
-  const { showToast } = useToast()
 
   const [friendship, setFriendship] = useState<Friendship | null>(null)
   const [activity, setActivity] = useState<ActivityItem[]>([])
   const [friendshipLoading, setFriendshipLoading] = useState(true)
   const [activityLoading, setActivityLoading] = useState(true)
+  const [activityError, setActivityError] = useState<string | null>(null)
+  const [friendshipError, setFriendshipError] = useState<
+    'notfound' | 'failed' | null
+  >(null)
 
   // Drop stale data when the route id changes — never show the previous
   // feed's content or errors while the next one loads.
@@ -38,37 +41,47 @@ export function Activity() {
     setActivity([])
     setFriendshipLoading(true)
     setActivityLoading(true)
+    setFriendshipError(null)
+    setActivityError(null)
   }
 
   const loadFriendship = useCallback(async () => {
     const id = friendshipId
     try {
       setFriendshipLoading(true)
+      setFriendshipError(null)
       const { friendship: f } = await api.getFriendship(id)
       if (idRef.current !== id) return
       setFriendship(f)
     } catch (err) {
       if (idRef.current !== id) return
-      showToast('error', err instanceof Error ? err.message : 'Failed to load friendship')
+      setFriendshipError(
+        err instanceof ApiError && (err.status === 404 || err.status === 403)
+          ? 'notfound'
+          : 'failed',
+      )
     } finally {
       if (idRef.current === id) setFriendshipLoading(false)
     }
-  }, [friendshipId, showToast])
+  }, [friendshipId])
 
   const loadActivity = useCallback(async () => {
     const id = friendshipId
     try {
       setActivityLoading(true)
+      setActivityError(null)
       const act = await api.getActivity(id, true)
       if (idRef.current !== id) return
       setActivity(act.activity)
     } catch (err) {
       if (idRef.current !== id) return
-      showToast('error', err instanceof Error ? err.message : 'Failed to load activity')
+      setActivityError(
+        err instanceof Error ? err.message : 'Failed to load activity',
+      )
     } finally {
       if (idRef.current === id) setActivityLoading(false)
     }
-  }, [friendshipId, showToast])
+  }, [friendshipId])
 
   useEffect(() => {
     if (!user || !friendshipId) return
@@ -142,9 +155,25 @@ export function Activity() {
     }
     return (
       <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
-        <p className="text-sm text-red-700" role="alert">
-          Friendship not found or not accessible.
-        </p>
+        {friendshipError === 'notfound' ? (
+          <p className="text-sm text-[#8e4236]" role="alert">
+            Friendship not found or not accessible.
+          </p>
+        ) : (
+          <>
+            <p className="text-sm text-[#8e4236]" role="alert">
+              Couldn&apos;t load this ledger. Check your connection and try
+              again.
+            </p>
+            <button
+              type="button"
+              onClick={() => void loadFriendship()}
+              className="mt-3 rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] transition hover:bg-[#c8e47a] active:scale-[.98]"
+            >
+              Try again
+            </button>
+          </>
+        )}
         <Link
           to="/"
           className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d]"
@@ -200,6 +229,19 @@ export function Activity() {
                 <Skeleton width="75%" height="16px" />
                 <Skeleton width="55%" height="16px" />
               </div>
+            </div>
+          ) : activityError ? (
+            <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] px-4 py-7 text-center">
+              <p className="text-sm text-[#8e4236]" role="alert">
+                Couldn&apos;t load activity — check your connection.
+              </p>
+              <button
+                type="button"
+                onClick={() => void loadActivity()}
+                className="mt-3 rounded-xl bg-[#d7ef91] px-4 py-2.5 text-xs font-bold text-[#20231d] transition hover:bg-[#c8e47a] active:scale-[.98]"
+              >
+                Try again
+              </button>
             </div>
           ) : activity.length === 0 ? (
             <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-6">

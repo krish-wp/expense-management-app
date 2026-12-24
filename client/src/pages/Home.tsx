@@ -16,7 +16,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react'
-import { api, formatPaise, PUBLIC_ORIGIN, type Balance, type Friendship } from '../api'
+import { api, ApiError, formatPaise, PUBLIC_ORIGIN, type Balance, type Friendship } from '../api'
 import { useAuth } from '../auth'
 import { useCountUp } from '../hooks/useCountUp'
 import { Avatar } from '../components/Avatar'
@@ -37,6 +37,8 @@ export function Home() {
   const [inviteBusy, setInviteBusy] = useState(false)
   const [friendsLoading, setFriendsLoading] = useState(true)
   const [balancesLoading, setBalancesLoading] = useState(true)
+  const [balancesError, setBalancesError] = useState(false)
+  const [notFound, setNotFound] = useState(false)
 
   const loadFriends = useCallback(async () => {
     try {
@@ -57,7 +59,9 @@ export function Home() {
       setBalances(
         new Map(allBalances.balances.map((b) => [b.friendshipId, b])),
       )
+      setBalancesError(false)
     } catch (err) {
+      setBalancesError(true)
       showToast('error', err instanceof Error ? err.message : 'Failed to load balances')
     } finally {
       setBalancesLoading(false)
@@ -75,6 +79,7 @@ export function Home() {
       setBalances(
         new Map(allBalances.balances.map((balance) => [balance.friendshipId, balance])),
       )
+      setBalancesError(false)
     } catch (err) {
       showToast('error', err instanceof Error ? err.message : 'Failed to refresh home')
     }
@@ -132,6 +137,7 @@ export function Home() {
     e.preventDefault()
     setError(null)
     setMessage(null)
+    setNotFound(false)
     setBusy(true)
     try {
       await api.sendFriendRequest(email)
@@ -140,7 +146,11 @@ export function Home() {
       await loadFriends()
       await loadBalances()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Request failed')
+      if (err instanceof ApiError && err.status === 404) {
+        setNotFound(true)
+      } else {
+        setError(err instanceof Error ? err.message : 'Request failed')
+      }
     } finally {
       setBusy(false)
     }
@@ -185,6 +195,13 @@ export function Home() {
   }
 
   function balanceChip(f: Friendship) {
+    if (balancesLoading) {
+      return <Skeleton width="76px" height="24px" radius="full" />
+    }
+    if (balancesError) {
+      // The hero shows the error + retry; never claim "Settled" from missing data.
+      return null
+    }
     const b = balances.get(f.id)
     if (!b || b.netPaise === 0) {
       return (
@@ -235,6 +252,27 @@ export function Home() {
             <div className="grid grid-cols-2 gap-6 border-t border-white/15 pt-5">
               <Skeleton width="70%" height="34px" />
               <Skeleton width="70%" height="34px" />
+            </div>
+          </div>
+        ) : balancesError ? (
+          <div>
+            <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-white/55">
+              Net position
+            </p>
+            <div className="mt-8">
+              <p className="text-sm font-medium text-[#f2a99c]">
+                Couldn&apos;t load your balance
+              </p>
+              <p className="mt-2 text-sm text-white/60">
+                Check your connection and try again.
+              </p>
+              <button
+                type="button"
+                onClick={() => void loadBalances()}
+                className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#1d201b] transition hover:bg-[#c8e47a] active:scale-[.98]"
+              >
+                Try again
+              </button>
             </div>
           </div>
         ) : (
@@ -332,7 +370,10 @@ export function Home() {
               required
               placeholder="Email address"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value)
+                setNotFound(false)
+              }}
               className={`w-full rounded-xl border bg-white px-3.5 py-3 text-sm text-[#20231d] placeholder:text-[#989990] ${
                 error
                   ? 'border-red-500 focus:ring-red-500 focus:ring-1'
@@ -358,6 +399,19 @@ export function Home() {
           </button>
         </form>
         {error && <p className="mt-2 text-sm text-red-700">{error}</p>}
+        {notFound && (
+          <p className="mt-2 text-sm text-[#8e4236]" role="alert">
+            They&apos;re not on YUNO yet —{' '}
+            <button
+              type="button"
+              onClick={onCopyInvite}
+              disabled={inviteBusy}
+              className="font-semibold underline underline-offset-2 hover:text-[#75362d] disabled:opacity-50"
+            >
+              {inviteBusy ? 'Preparing invite…' : 'send them an invite link'}
+            </button>
+          </p>
+        )}
         {message && (
           <p className="mt-2 text-sm font-medium text-[#405424]" role="status">
             {message}

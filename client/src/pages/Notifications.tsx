@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bell, CheckCheck, Trash2 } from 'lucide-react'
+import { Bell, CheckCheck, Trash2, X } from 'lucide-react'
 import { api, formatPaise, type AppNotification } from '../api'
 import { useAuth } from '../auth'
 import { useAutoRefresh } from '../hooks/useAutoRefresh'
@@ -48,6 +48,9 @@ export function Notifications() {
   const [error, setError] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  // Failures of per-row/per-header actions (mark read, mark all) — kept
+  // separate from `error` so one failed tap can never blank the whole list.
+  const [actionError, setActionError] = useState<string | null>(null)
 
   const loadItems = useCallback(async () => {
     setLoading(true)
@@ -91,13 +94,14 @@ export function Notifications() {
   useAutoRefresh(refresh)
 
   const onMarkAll = useCallback(async () => {
+    setActionError(null)
     try {
       await api.markAllNotificationsRead()
       mutationStampRef.current = Date.now()
       setItems((prev) => prev.map((x) => ({ ...x, read: true })))
       setCount(0)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to mark all read')
+      setActionError(err instanceof Error ? err.message : 'Failed to mark all read')
     }
   }, [])
 
@@ -131,6 +135,7 @@ export function Notifications() {
   const onMarkRead = useCallback(
     async (n: AppNotification) => {
       if (n.read) return
+      setActionError(null)
       try {
         await api.markNotificationRead(n.id)
         mutationStampRef.current = Date.now()
@@ -139,7 +144,7 @@ export function Notifications() {
         )
         setCount((c) => Math.max(0, c - 1))
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to mark read')
+        setActionError(err instanceof Error ? err.message : 'Failed to mark read')
       }
     },
     [],
@@ -172,6 +177,23 @@ export function Notifications() {
           </button>
         )}
       </header>
+
+      {actionError && (
+        <div
+          className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-[#f0d7d0] bg-[#fae8e4] px-4 py-3"
+          role="alert"
+        >
+          <p className="text-sm text-[#8e4236]">{actionError}</p>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            aria-label="Dismiss error"
+            className="-mr-1 grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[#8e4236] transition hover:bg-[#f5d9d3] active:scale-[.98]"
+          >
+            <X size={14} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <div className="flex min-h-[240px] items-center justify-center rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
