@@ -372,102 +372,104 @@ export function Home() {
       </section>
       </div>
 
-      <section className="mt-9 sm:mt-11" aria-labelledby="friends-heading">
+      <section className="mt-9 sm:mt-11" aria-labelledby="frequent-friends-heading">
         <div className="mb-3 flex items-end justify-between gap-3">
           <div>
             <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
-              Your circle
+              Frequent friends
             </p>
             <h2
-              id="friends-heading"
+              id="frequent-friends-heading"
               className="mt-1 text-2xl font-semibold tracking-[-0.04em] text-[#20231d]"
             >
-              Friends
+              Frequent friends
             </h2>
           </div>
           {!friendsLoading && friends.length > 0 && (
-            <span className="text-xs font-medium text-[#73766d]">
-              {friends.length} {friends.length === 1 ? 'connection' : 'connections'}
-            </span>
+            <Link
+              to="/friends"
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-[#405424] hover:bg-[#f8f7f1] active:scale-[.98] transition"
+            >
+              View all <ArrowRight size={14} aria-hidden="true" />
+            </Link>
           )}
         </div>
         <div className="overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
-        {friendsLoading ? (
-          <ul className="space-y-4">
-            <li className="border-t border-neutral-100 first:border-t-0 py-4">
-              <Skeleton className="shrink-0" width="40px" height="40px" radius="full" />
-              <div className="ml-3 space-y-2">
-                <Skeleton width="55%" height="20px" radius="sm" />
-                <Skeleton width="75%" height="16px" radius="sm" />
-              </div>
-              <div className="mt-1 flex items-center gap-2">
-                <Skeleton width="35%" height="16px" radius="sm" />
-                <Skeleton width="20%" height="20px" radius="full" />
-              </div>
-            </li>
-            <li className="border-t border-neutral-100 py-4">
-              <Skeleton className="shrink-0" width="40px" height="40px" radius="full" />
-              <div className="ml-3 space-y-2">
-                <Skeleton width="55%" height="20px" radius="sm" />
-                <Skeleton width="75%" height="16px" radius="sm" />
-              </div>
-              <div className="mt-1 flex items-center gap-2">
-                <Skeleton width="35%" height="16px" radius="sm" />
-                <Skeleton width="20%" height="20px" radius="full" />
-              </div>
-            </li>
-            <li className="border-t border-neutral-100 py-4">
-              <Skeleton className="shrink-0" width="40px" height="40px" radius="full" />
-              <div className="ml-3 space-y-2">
-                <Skeleton width="55%" height="20px" radius="sm" />
-                <Skeleton width="75%" height="16px" radius="sm" />
-              </div>
-              <div className="mt-1 flex items-center gap-2">
-                <Skeleton width="35%" height="16px" radius="sm" />
-                <Skeleton width="20%" height="20px" radius="full" />
-              </div>
-            </li>
-          </ul>
-        ) : friends.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-5 py-10 text-center">
-            <EmptyState
-              icon={Users}
-              accent
-              title="Your circle starts here"
-              hint="Add a friend by email above to start sharing expenses."
-            />
-          </div>
-        ) : (
-          <ul className="divide-y divide-[#eeece5]">
-            {friends.map((f) => (
-              <li key={f.id}>
-                <Link
-                  to={`/friends/${f.id}`}
-                  className="group flex items-center gap-3 px-4 py-4 transition-colors hover:bg-[#f8f7f1] sm:px-5 touch-active"
-                >
-                    <Avatar name={f.friend.name} size="md" ariaLabel={f.friend.name} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-[#20231d]">
-                        {f.friend.name}
-                      </p>
-                      <p className="mt-0.5 truncate text-xs text-[#85877e]">
-                        {f.friend.email}
-                      </p>
+          {friendsLoading ? (
+            <div className="px-4 py-4 space-y-4">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <li key={i} className="border-t border-neutral-100 first:border-t-0 py-4">
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="shrink-0" width="40px" height="40px" radius="full" />
+                    <div className="ml-3 space-y-2">
+                      <Skeleton width="55%" height="20px" radius="sm" />
+                      <Skeleton width="75%" height="16px" radius="sm" />
                     </div>
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      {balanceChip(f)}
-                      <ArrowRight
-                        size={15}
-                        aria-hidden="true"
-                        className="text-[#aaa99f] transition-transform group-hover:translate-x-0.5 group-hover:text-[#20231d]"
-                      />
+                    <div className="mt-1 flex items-center gap-2">
+                      <Skeleton width="35%" height="16px" radius="sm" />
+                      <Skeleton width="20%" height="20px" radius="full" />
                     </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+                  </div>
+                </li>
+              ))}
+            </div>
+          ) : friends.length === 0 ? (
+            <div className="flex flex-col items-center justify-center px-5 py-10 text-center">
+              <EmptyState
+                icon={Users}
+                accent
+                title="Your circle starts here"
+                hint="Add a friend by email above to start sharing expenses."
+              />
+            </div>
+          ) : (
+            <ul className="divide-y divide-[#eeece5]">
+              {friends.slice(0, 5).map((f) => {
+                const b = balances.get(f.id)
+                return (
+                  <li key={f.id}>
+                    <Link
+                      to={`/friends/${f.id}`}
+                      className="group flex items-center gap-3 px-4 py-4 transition-colors hover:bg-[#f8f7f1] sm:px-5 touch-active"
+                    >
+                      <Avatar name={f.friend.name} size="md" ariaLabel={f.friend.name} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-[#20231d]">
+                          {f.friend.name}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-[#85877e]">
+                          {f.friend.email}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-semibold tabular-nums whitespace-nowrap ${
+                            b?.netPaise === 0
+                              ? 'bg-stone-100 text-stone-500'
+                              : b!.netPaise > 0
+                                ? 'bg-[#edf6da] text-[#405424]'
+                                : 'bg-[#fae8e4] text-[#8e4236]'
+                          }`}
+                        >
+                          {b?.netPaise === 0
+                            ? 'Settled'
+                            : b!.netPaise > 0
+                              ? `Owed ${formatPaise(b.netPaise)}`
+                              : `You owe ${formatPaise(-b.netPaise)}`}
+                        </span>
+                        <ArrowRight
+                          size={15}
+                          aria-hidden="true"
+                          className="text-[#aaa99f] transition-transform group-hover:translate-x-0.5 group-hover:text-[#20231d]"
+                        />
+                      </div>
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </div>
       </section>
     </main>
   )

@@ -14,6 +14,7 @@ import { useBackButton } from './hooks/useBackButton'
 import { Activity } from './pages/Activity'
 import { ExpenseDetail } from './pages/ExpenseDetail'
 import { Friend } from './pages/Friend'
+import { Friends } from './pages/Friends'
 import { Home } from './pages/Home'
 import { Invite } from './pages/Invite'
 import { InviteFriend } from './pages/InviteFriend'
@@ -78,6 +79,7 @@ export default function App() {
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/invite/:token" element={<Invite />} />
             <Route path="/invite-friend" element={<InviteFriend />} />
+            <Route path="/friends" element={<Friends />} />
             <Route path="/friends/:friendshipId" element={<Friend />} />
             <Route
               path="/friends/:friendshipId/activity"

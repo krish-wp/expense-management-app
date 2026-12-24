@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronUp,
   History,
+  Plus,
   Receipt,
   UserMinus,
 } from 'lucide-react'
@@ -633,6 +634,15 @@ export function Friend() {
           </Link>
         </div>
       )}
+      <button
+        type="button"
+        onClick={() => setExpenseFormOpen((open) => !open)}
+        aria-label={expenseFormOpen ? 'Hide expense form' : 'Add expense'}
+        className="fixed bottom-6 right-6 rounded-full bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition shadow-card touch-active z-40"
+      >
+        <Plus size={18} aria-hidden="true" />
+        <span className="sr-only">{expenseFormOpen ? 'Hide expense form' : 'Add expense'}</span>
+      </button>
     </main>
   )
 }
