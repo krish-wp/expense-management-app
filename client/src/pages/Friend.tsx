@@ -9,7 +9,6 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ChevronDown,
-  ChevronUp,
   History,
   Plus,
   Receipt,
@@ -28,7 +27,7 @@ import {
 import { useAuth } from '../auth';
 import { Avatar } from '../components/Avatar';
 import { BalanceCard } from '../components/BalanceCard';
-import { ExpenseForm } from '../components/ExpenseForm';
+import { ExpenseSheet } from '../components/ExpenseSheet';
 import { ExpenseList } from '../components/ExpenseList';
 import { EmptyState } from '../components/EmptyState';
 import { PendingSettlement } from '../components/PendingSettlement';
@@ -61,7 +60,7 @@ export function Friend() {
   const [removeBusy, setRemoveBusy] = useState(false);
   const [settleOpen, setSettleOpen] = useState(false);
   const [pendingBusyId, setPendingBusyId] = useState<string | null>(null);
-  const [expenseFormOpen, setExpenseFormOpen] = useState(true);
+  const [expenseSheetOpen, setExpenseSheetOpen] = useState(false);
 
   const idRef = useRef(friendshipId);
   const mutationStampRef = useRef(0);
@@ -84,6 +83,7 @@ export function Friend() {
     setRemoveBusy(false);
     setSettleOpen(false);
     setPendingBusyId(null);
+    setExpenseSheetOpen(false);
   }
 
   const loadFriendship = useCallback(async () => {
@@ -421,19 +421,6 @@ export function Friend() {
     }
   }
 
-  function openExpenseForm() {
-    setExpenseFormOpen(true);
-    const region = document.getElementById('expense-form-region');
-    if (!region) return;
-    const reduce = window.matchMedia(
-      '(prefers-reduced-motion: reduce)',
-    ).matches;
-    region.scrollIntoView({
-      behavior: reduce ? 'auto' : 'smooth',
-      block: 'start',
-    });
-  }
-
   return (
     <main className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 sm:py-6 lg:px-8">
       <Link
@@ -503,25 +490,6 @@ export function Friend() {
                 </h2>
               </div>
               <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  aria-expanded={expenseFormOpen}
-                  aria-controls="expense-form-region"
-                  onClick={() => setExpenseFormOpen((open) => !open)}
-                  className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-[#405424] hover:bg-[#edf6da] active:scale-[.98] transition"
-                >
-                  {expenseFormOpen ? (
-                    <>
-                      <ChevronUp size={14} aria-hidden="true" />
-                      Hide form
-                    </>
-                  ) : (
-                    <>
-                      <ChevronDown size={14} aria-hidden="true" />
-                      Add expense
-                    </>
-                  )}
-                </button>
                 <Link
                   to={`/friends/${friendshipId}/activity`}
                   className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-[#59604f] hover:bg-[#f1f0e9] active:scale-[.98] transition"
@@ -530,18 +498,6 @@ export function Friend() {
                   Activity
                 </Link>
               </div>
-            </div>
-            <div
-              id="expense-form-region"
-              className="mt-3"
-              hidden={!expenseFormOpen}
-            >
-              <ExpenseForm
-                me={me}
-                friend={friend!}
-                onSubmit={handleCreate}
-                tone="warm"
-              />
             </div>
             <div className="mt-4">
               {expensesLoading || settlementsLoading ? (
@@ -563,7 +519,7 @@ export function Friend() {
                     action={
                       <button
                         type="button"
-                        onClick={openExpenseForm}
+                        onClick={() => setExpenseSheetOpen(true)}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition touch-active"
                       >
                         <Plus size={16} aria-hidden="true" />
@@ -716,15 +672,22 @@ export function Friend() {
       {friendship && (
         <button
           type="button"
-          onClick={() => setExpenseFormOpen((open) => !open)}
-          aria-label={expenseFormOpen ? 'Hide expense form' : 'Add expense'}
+          onClick={() => setExpenseSheetOpen(true)}
+          aria-label="Add expense"
           className="fixed bottom-24 right-4 sm:right-6 rounded-full bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition shadow-card touch-active z-40"
         >
           <Plus size={18} aria-hidden="true" />
-          <span className="sr-only">
-            {expenseFormOpen ? 'Hide expense form' : 'Add expense'}
-          </span>
+          <span className="sr-only">Add expense</span>
         </button>
+      )}
+      {friendship && (
+        <ExpenseSheet
+          me={me}
+          friend={friend!}
+          open={expenseSheetOpen}
+          onClose={() => setExpenseSheetOpen(false)}
+          onSubmit={handleCreate}
+        />
       )}
     </main>
   );

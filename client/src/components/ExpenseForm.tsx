@@ -1,4 +1,10 @@
-import { useRef, useState, type FormEvent } from 'react'
+import {
+  forwardRef,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react'
 import { type Expense, type SplitMode, type User, parseRupeesToPaise } from '../api'
 import { MoneyInput } from './MoneyInput'
 import { PillPicker } from './PillPicker'
@@ -17,7 +23,12 @@ type Props = {
     otherSharePaise?: number
   }) => Promise<void>
   onCancel?: () => void
-  tone?: 'warm'
+  tone?: 'warm' | 'plain'
+  autoFocus?: boolean
+}
+
+type FormHandle = {
+  requestSubmit: () => void
 }
 
 function fromExpense(
@@ -51,250 +62,261 @@ const splitOptions: { value: SplitMode; label: string }[] = [
   { value: 'CUSTOM', label: 'Custom share' },
 ]
 
-export function ExpenseForm({
-  me,
-  friend,
-  expense,
-  onSubmit,
-  onCancel,
-  tone,
-}: Props) {
-  const warm = tone === 'warm'
-  const initial = expense
-    ? fromExpense(expense, me)
-    : { mode: 'PAID_BY_YOU' as Mode, split: 'NONE' as SplitMode, friendShare: '' }
-  const [title, setTitle] = useState(expense?.title ?? '')
-  const [amount, setAmount] = useState(
-    expense ? (expense.amountPaise / 100).toString() : '',
-  )
-  const [mode, setMode] = useState<Mode>(initial.mode)
-  const [split, setSplit] = useState<SplitMode>(initial.split)
-  const [friendShare, setFriendShare] = useState(initial.friendShare)
-  const [error, setError] = useState<string | null>(null)
-  const [fieldErrors, setFieldErrors] = useState<{
-    title?: string
-    amount?: string
-    friendShare?: string
-  }>({})
-  const [busy, setBusy] = useState(false)
-  const titleRef = useRef<HTMLInputElement>(null)
-  const amountRef = useRef<HTMLInputElement>(null)
-  const friendShareRef = useRef<HTMLInputElement>(null)
+const ExpenseForm = forwardRef<FormHandle, Props>(
+  ({ me, friend, expense, onSubmit, onCancel, tone, autoFocus }, ref) => {
+    const warm = tone === 'warm'
+    const plain = tone === 'plain'
+    const initial = expense
+      ? fromExpense(expense, me)
+      : { mode: 'PAID_BY_YOU' as Mode, split: 'NONE' as SplitMode, friendShare: '' }
+    const [title, setTitle] = useState(expense?.title ?? '')
+    const [amount, setAmount] = useState(
+      expense ? (expense.amountPaise / 100).toString() : '',
+    )
+    const [mode, setMode] = useState<Mode>(initial.mode)
+    const [split, setSplit] = useState<SplitMode>(initial.split)
+    const [friendShare, setFriendShare] = useState(initial.friendShare)
+    const [error, setError] = useState<string | null>(null)
+    const [fieldErrors, setFieldErrors] = useState<{
+      title?: string
+      amount?: string
+      friendShare?: string
+    }>({})
+    const [busy, setBusy] = useState(false)
+    const titleRef = useRef<HTMLInputElement>(null)
+    const amountRef = useRef<HTMLInputElement>(null)
+    const friendShareRef = useRef<HTMLInputElement>(null)
+    const formRef = useRef<HTMLFormElement>(null)
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault()
-    setError(null)
-    setFieldErrors({})
-    if (!title.trim()) {
-      setFieldErrors({ title: 'Add a short description, like Dinner.' })
-      titleRef.current?.focus()
-      return
-    }
+    useImperativeHandle(ref, () => ({
+      requestSubmit: () => formRef.current?.requestSubmit(),
+    }))
 
-    const amountPaise = parseRupeesToPaise(amount)
-    if (amountPaise === null) {
-      setFieldErrors({
-        amount: amount.trim()
-          ? 'Enter a valid amount greater than ₹0.'
-          : 'Enter the expense amount.',
-      })
-      amountRef.current?.focus()
-      return
-    }
-
-    let otherSharePaise: number | undefined
-    if (split === 'CUSTOM') {
-      const share = parseRupeesToPaise(friendShare, true)
-      if (share === null) {
-        setFieldErrors({
-          friendShare: friendShare.trim()
-            ? "Enter a valid share amount for your friend."
-            : "Enter your friend's share, or use 0.",
-        })
-        friendShareRef.current?.focus()
+    async function handleSubmit(e: FormEvent) {
+      e.preventDefault()
+      setError(null)
+      setFieldErrors({})
+      if (!title.trim()) {
+        setFieldErrors({ title: 'Add a short description, like Dinner.' })
+        titleRef.current?.focus()
         return
       }
-      if (share > amountPaise) {
+
+      const amountPaise = parseRupeesToPaise(amount)
+      if (amountPaise === null) {
         setFieldErrors({
-          friendShare: "Your friend's share can't be more than the total.",
+          amount: amount.trim()
+            ? 'Enter a valid amount greater than ₹0.'
+            : 'Enter the expense amount.',
         })
-        friendShareRef.current?.focus()
+        amountRef.current?.focus()
         return
       }
-      otherSharePaise =
-        mode === 'PAID_BY_YOU' ? share : amountPaise - share
+
+      let otherSharePaise: number | undefined
+      if (split === 'CUSTOM') {
+        const share = parseRupeesToPaise(friendShare, true)
+        if (share === null) {
+          setFieldErrors({
+            friendShare: friendShare.trim()
+              ? "Enter a valid share amount for your friend."
+              : "Enter your friend's share, or use 0.",
+          })
+          friendShareRef.current?.focus()
+          return
+        }
+        if (share > amountPaise) {
+          setFieldErrors({
+            friendShare: "Your friend's share can't be more than the total.",
+          })
+          friendShareRef.current?.focus()
+          return
+        }
+        otherSharePaise =
+          mode === 'PAID_BY_YOU' ? share : amountPaise - share
+      }
+
+      setBusy(true)
+      try {
+        await onSubmit({
+          title: title.trim(),
+          amountPaise,
+          paidById: mode === 'PAID_BY_YOU' ? me.id : friend.id,
+          splitMode: split,
+          ...(otherSharePaise !== undefined ? { otherSharePaise } : {}),
+        })
+        if (!expense) {
+          setTitle('')
+          setAmount('')
+          setMode('PAID_BY_YOU')
+          setSplit('NONE')
+          setFriendShare('')
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to save expense')
+      } finally {
+        setBusy(false)
+      }
     }
 
-    setBusy(true)
-    try {
-      await onSubmit({
-        title: title.trim(),
-        amountPaise,
-        paidById: mode === 'PAID_BY_YOU' ? me.id : friend.id,
-        splitMode: split,
-        ...(otherSharePaise !== undefined ? { otherSharePaise } : {}),
-      })
-      if (!expense) {
-        setTitle('')
-        setAmount('')
-        setMode('PAID_BY_YOU')
-        setSplit('NONE')
-        setFriendShare('')
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save expense')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      className={
-        warm
-          ? 'rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5'
-          : 'rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card'
-      }
-    >
-      <p className={`text-sm font-semibold ${warm ? 'text-[#20231d]' : ''}`}>
-        {expense ? 'Edit expense' : 'Add expense'}
-      </p>
-
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div className="col-span-full sm:col-span-1">
-          <label
-            htmlFor="expense-title"
-            className={`block text-xs font-normal ${warm ? 'text-[#73766d]' : 'text-neutral-600'}`}
-          >
-            Title
-          </label>
-          <input
-            id="expense-title"
-            ref={titleRef}
-            name="title"
-            type="text"
-            required
-            maxLength={200}
-            autoComplete="off"
-            placeholder="e.g. Dinner…"
-            value={title}
-            aria-invalid={Boolean(fieldErrors.title)}
-            aria-describedby={fieldErrors.title ? 'expense-title-error' : undefined}
-            onChange={(e) => {
-              setTitle(e.target.value)
-              setFieldErrors((current) => ({ ...current, title: undefined }))
-              setError(null)
-            }}
-            className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
-              fieldErrors.title
-                ? 'border-red-500 focus:ring-red-500 focus:ring-1'
-                : warm
-                  ? 'border-[#d9d9d1] focus:border-[#59604f] focus:ring-2 focus:ring-[#59604f]/10'
-                  : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
-            }`}
-          />
-          {fieldErrors.title && (
-            <p
-              id="expense-title-error"
-              className="mt-1.5 text-xs text-[#8e4236]"
-              role="alert"
-            >
-              {fieldErrors.title}
-            </p>
-          )}
-        </div>
-
-        <div className="col-span-full sm:col-span-1">
-          <MoneyInput
-            id="expense-amount"
-            inputRef={amountRef}
-            label="Amount"
-            value={amount}
-            onChange={(value) => {
-              setAmount(value)
-              setFieldErrors((current) => ({ ...current, amount: undefined }))
-              setError(null)
-            }}
-            error={fieldErrors.amount}
-            tone={tone}
-          />
-        </div>
-      </div>
-
-      <PillPicker
-        legend="Split"
-        options={splitOptions}
-        value={split}
-        onChange={setSplit}
-        tone={tone}
-      />
-
-      {split === 'CUSTOM' && (
-        <div className="mt-3">
-          <MoneyInput
-            id="expense-friend-share"
-            inputRef={friendShareRef}
-            label="Friend's share"
-            value={friendShare}
-            onChange={(value) => {
-              setFriendShare(value)
-              setFieldErrors((current) => ({ ...current, friendShare: undefined }))
-              setError(null)
-            }}
-            error={fieldErrors.friendShare}
-            tone={tone}
-          />
-          <p className={`mt-1.5 text-xs ${warm ? 'text-[#73766d]' : 'text-neutral-500'}`}>
-            The rest is yours. Friend owes you their share if you paid.
+    return (
+      <form
+        ref={formRef}
+        onSubmit={handleSubmit}
+        noValidate
+        className={
+          plain
+            ? ''
+            : warm
+              ? 'rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5'
+              : 'rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card'
+        }
+      >
+        {!plain && (
+          <p className={`text-sm font-semibold ${warm ? 'text-[#20231d]' : ''}`}>
+            {expense ? 'Edit expense' : 'Add expense'}
           </p>
-        </div>
-      )}
-
-      <PillPicker
-        legend="Paid by"
-        options={modeOptions}
-        value={mode}
-        onChange={setMode}
-        tone={tone}
-      />
-
-      {error && (
-        <p
-          className={`mt-2 text-sm ${warm ? 'text-[#8e4236]' : 'text-red-700'}`}
-          role="alert"
-        >
-          {error}
-        </p>
-      )}
-      <div className="mt-3 flex flex-col sm:flex-row gap-2">
-        <button
-          type="submit"
-          disabled={busy}
-          className={
-            warm
-              ? 'rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition'
-              : 'rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition'
-          }
-        >
-          {busy ? 'Saving…' : expense ? 'Save' : 'Add'}
-        </button>
-        {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={busy}
-            className={
-              warm
-                ? 'rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition'
-                : 'rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition'
-            }
-          >
-            Cancel
-          </button>
         )}
-      </div>
-    </form>
-  )
-}
+
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="col-span-full sm:col-span-1">
+            <label
+              htmlFor="expense-title"
+              className={`block text-xs font-normal ${warm ? 'text-[#73766d]' : 'text-neutral-600'}`}
+            >
+              Title
+            </label>
+            <input
+              id="expense-title"
+              ref={titleRef}
+              name="title"
+              type="text"
+              required
+              maxLength={200}
+              autoComplete="off"
+              autoFocus={autoFocus}
+              placeholder="e.g. Dinner…"
+              value={title}
+              aria-invalid={Boolean(fieldErrors.title)}
+              aria-describedby={fieldErrors.title ? 'expense-title-error' : undefined}
+              onChange={(e) => {
+                setTitle(e.target.value)
+                setFieldErrors((current) => ({ ...current, title: undefined }))
+                setError(null)
+              }}
+              className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
+                fieldErrors.title
+                  ? 'border-red-500 focus:ring-red-500 focus:ring-1'
+                  : warm
+                    ? 'border-[#d9d9d1] focus:border-[#59604f] focus:ring-2 focus:ring-[#59604f]/10'
+                    : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+              }`}
+            />
+            {fieldErrors.title && (
+              <p
+                id="expense-title-error"
+                className="mt-1.5 text-xs text-[#8e4236]"
+                role="alert"
+              >
+                {fieldErrors.title}
+              </p>
+            )}
+          </div>
+
+          <div className="col-span-full sm:col-span-1">
+            <MoneyInput
+              id="expense-amount"
+              inputRef={amountRef}
+              label="Amount"
+              value={amount}
+              onChange={(value) => {
+                setAmount(value)
+                setFieldErrors((current) => ({ ...current, amount: undefined }))
+                setError(null)
+              }}
+              error={fieldErrors.amount}
+              tone={warm ? 'warm' : undefined}
+            />
+          </div>
+        </div>
+
+        <PillPicker
+          legend="Split"
+          options={splitOptions}
+          value={split}
+          onChange={setSplit}
+          tone={warm ? 'warm' : undefined}
+        />
+
+        {split === 'CUSTOM' && (
+          <div className="mt-3">
+            <MoneyInput
+              id="expense-friend-share"
+              inputRef={friendShareRef}
+              label="Friend's share"
+              value={friendShare}
+              onChange={(value) => {
+                setFriendShare(value)
+                setFieldErrors((current) => ({ ...current, friendShare: undefined }))
+                setError(null)
+              }}
+              error={fieldErrors.friendShare}
+              tone={warm ? 'warm' : undefined}
+            />
+            <p className={`mt-1.5 text-xs ${warm ? 'text-[#73766d]' : 'text-neutral-500'}`}>
+              The rest is yours. Friend owes you their share if you paid.
+            </p>
+          </div>
+        )}
+
+        <PillPicker
+          legend="Paid by"
+          options={modeOptions}
+          value={mode}
+          onChange={setMode}
+          tone={warm ? 'warm' : undefined}
+        />
+
+        {error && (
+          <p
+            className={`mt-2 text-sm ${warm ? 'text-[#8e4236]' : 'text-red-700'}`}
+            role="alert"
+          >
+            {error}
+          </p>
+        )}
+        {!plain && (
+          <div className="mt-3 flex flex-col sm:flex-row gap-2">
+            <button
+              type="submit"
+              disabled={busy}
+              className={
+                warm
+                  ? 'rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition'
+                  : 'rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition'
+              }
+            >
+              {busy ? 'Saving…' : expense ? 'Save' : 'Add'}
+            </button>
+            {onCancel && (
+              <button
+                type="button"
+                onClick={onCancel}
+                disabled={busy}
+                className={
+                  warm
+                    ? 'rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition'
+                    : 'rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition'
+                }
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        )}
+      </form>
+    )
+  }
+)
+
+export default ExpenseForm

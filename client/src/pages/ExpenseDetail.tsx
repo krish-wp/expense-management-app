@@ -11,7 +11,7 @@ import {
 } from '../api'
 import { useAuth } from '../auth'
 import { Avatar } from '../components/Avatar'
-import { ExpenseForm } from '../components/ExpenseForm'
+import ExpenseForm from '../components/ExpenseForm'
 import { Spinner } from '../components/Spinner'
 
 function shortDate(iso: string): string {
