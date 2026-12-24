@@ -31,6 +31,7 @@ import { ExpenseSheet } from '../components/ExpenseSheet';
 import { ExpenseList } from '../components/ExpenseList';
 import { EmptyState } from '../components/EmptyState';
 import { PendingSettlement } from '../components/PendingSettlement';
+import { SettleToZeroCelebration } from '../components/SettleToZeroCelebration';
 import { SettleUpModal } from '../components/SettleUpModal';
 import { Skeleton } from '../components/Skeleton';
 import { Spinner } from '../components/Spinner';
@@ -59,6 +60,7 @@ export function Friend() {
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [removeBusy, setRemoveBusy] = useState(false);
   const [settleOpen, setSettleOpen] = useState(false);
+  const [celebrateOpen, setCelebrateOpen] = useState(false);
   const [pendingBusyId, setPendingBusyId] = useState<string | null>(null);
   const [expenseSheetOpen, setExpenseSheetOpen] = useState(false);
 
@@ -288,18 +290,24 @@ export function Friend() {
   }) {
     setError(null);
     try {
+      const absNetBefore = Math.abs(balance?.netPaise ?? 0);
       const { settlement } = await api.createSettlement(input);
       mutationStampRef.current = Date.now();
       setSettlements((prev) => [settlement, ...prev]);
       await loadBalance(true);
-      showToast(
-        'success',
-        settlement.status === 'PENDING'
-          ? `Marked as paid — waiting for ${friend?.name ?? 'your friend'} to confirm`
-          : settlement.payee.id === me.id
-            ? 'Payment received — balance updated'
-            : 'Payment recorded',
-      );
+      // balance state is async; detect full settlement by comparing amount
+      if (input.amountPaise === absNetBefore && absNetBefore > 0) {
+        setCelebrateOpen(true);
+      } else {
+        showToast(
+          'success',
+          settlement.status === 'PENDING'
+            ? `Marked as paid — waiting for ${friend?.name ?? 'your friend'} to confirm`
+            : settlement.payee.id === me.id
+              ? 'Payment received — balance updated'
+              : 'Payment recorded',
+        );
+      }
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Failed to record payment';
@@ -313,13 +321,23 @@ export function Friend() {
     setPendingBusyId(id);
     setError(null);
     try {
+      const absNetBefore = Math.abs(balance?.netPaise ?? 0);
+      const pendingSettle = settlements.find((s) => s.id === id);
       const { settlement } = await api.confirmSettlement(id);
       mutationStampRef.current = Date.now();
       setSettlements((prev) =>
         prev.map((item) => (item.id === id ? settlement : item)),
       );
       await loadBalance(true);
-      showToast('success', 'Payment confirmed');
+      if (
+        pendingSettle &&
+        pendingSettle.amountPaise === absNetBefore &&
+        absNetBefore > 0
+      ) {
+        setCelebrateOpen(true);
+      } else {
+        showToast('success', 'Payment confirmed');
+      }
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Failed to confirm payment';
@@ -613,6 +631,12 @@ export function Friend() {
               balance={balance}
               onClose={() => setSettleOpen(false)}
               onCreate={handleCreateSettlement}
+            />
+          )}
+          {celebrateOpen && (
+            <SettleToZeroCelebration
+              open={celebrateOpen}
+              onClose={() => setCelebrateOpen(false)}
             />
           )}
         </>
