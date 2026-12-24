@@ -103,14 +103,17 @@ test("settleFull: concurrent calls produce exactly one settlement", async (t) =>
     settleFull(other.id, friendship.id),
   ]);
 
+  // settleFull is idempotent: whoever loses the lock race recomputes the
+  // balance after the winner commits, sees net 0, and also reports 200/0.
+  // The real double-settlement guard is the DB assertion below.
   const settledCount = results.filter(
     (r) => "status" in r && r.status === 200 && "netPaise" in r && r.netPaise === 0
   ).length;
 
   assert.equal(
     settledCount,
-    1,
-    `Expected exactly 1 successful settleFull, got ${settledCount}`
+    2,
+    `Both concurrent settleFull calls should report a settled ledger (200/0), got ${settledCount}`
   );
 
   // Verify only one net settlement exists in the DB.
@@ -138,8 +141,8 @@ test("settleFull: concurrent calls produce exactly one settlement", async (t) =>
           WHEN 'EQUAL' THEN e."amountPaise" / 2
           WHEN 'CUSTOM' THEN e."amountPaise" - COALESCE(e."otherSharePaise", 0)
         END
-      END), 0) -
-      COALESCE(SUM(CASE WHEN s."payerId" = $1 AND s."status" = 'CONFIRMED' THEN s."amountPaise" ELSE 0 END), 0) +
+      END), 0) +
+      COALESCE(SUM(CASE WHEN s."payerId" = $1 AND s."status" = 'CONFIRMED' THEN s."amountPaise" ELSE 0 END), 0) -
       COALESCE(SUM(CASE WHEN s."payeeId" = $1 AND s."status" = 'CONFIRMED' THEN s."amountPaise" ELSE 0 END), 0) as net
     FROM "Expense" e
     FULL JOIN "Settlement" s ON e."friendshipId" = s."friendshipId"
@@ -147,7 +150,11 @@ test("settleFull: concurrent calls produce exactly one settlement", async (t) =>
     me.id,
     friendship.id
   );
-  assert.equal(balMe[0]?.net, 0, "Balance should be zero after settleFull");
+  assert.equal(
+    Number(balMe[0]?.net),
+    0,
+    "Balance should be zero after settleFull"
+  );
 });
 
 /**
@@ -221,15 +228,19 @@ test("createSettlement: concurrent over-payment rejected", async (t) => {
     `Expected exactly 1 rejected settlement, got ${failures}`
   );
 
-  // Verify total confirmed settlements = ₹5000, not ₹10000.
-  const confirmed = await prisma.settlement.aggregate({
-    where: { friendshipId: friendship.id, status: "CONFIRMED" },
+  // Verify total live settlements = ₹5000, not ₹10000. Payer-initiated
+  // settlements are PENDING until the payee confirms, so count both.
+  const live = await prisma.settlement.aggregate({
+    where: {
+      friendshipId: friendship.id,
+      status: { in: ["PENDING", "CONFIRMED"] },
+    },
     _sum: { amountPaise: true },
   });
   assert.equal(
-    confirmed._sum.amountPaise,
+    live._sum.amountPaise,
     5_000,
-    "Total confirmed settlements must equal the outstanding balance"
+    "Total settlements must equal the outstanding balance"
   );
 });
 

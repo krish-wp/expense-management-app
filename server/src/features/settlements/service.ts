@@ -95,53 +95,50 @@ export async function listSettlements(
   };
 }
 
+type SettleFullTxResult =
+  | { settled: false }
+  | { settled: true; amountPaise: number };
+
 export async function settleFull(
   me: string,
   friendshipId: string,
 ): Promise<{ status: 200; netPaise: number } | ServiceError> {
-  // Lock the friendship row so only one settleFull per friendship runs at a time.
-  // Prevents two concurrent calls from both computing netPaise and each recording
-  // a confirmed settlement for the full amount.
-  await prisma.$queryRawUnsafe(
-    `SELECT id FROM "Friendship" WHERE id = $1 FOR UPDATE`,
-    friendshipId
-  );
-
   const friendship = await loadAcceptedFriendship(friendshipId, me);
   if (!friendship) return { status: 404, error: "Friendship not found" };
 
   const other = friendship.user1Id === me ? friendship.user2Id : friendship.user1Id;
 
-  const expenses = await prisma.expense.findMany({
-    where: { friendshipId: friendship.id },
-    select: { amountPaise: true, paidById: true, splitMode: true, otherSharePaise: true },
-  });
-  const settlements = await prisma.settlement.findMany({
-    where: { friendshipId: friendship.id },
-    select: { amountPaise: true, payerId: true, payeeId: true, status: true },
-  });
+  const txResult = await prisma.$transaction<SettleFullTxResult>(async (tx) => {
+    // Lock the friendship row for the whole transaction. createSettlement
+    // takes the same lock first, so all balance-mutating operations for a
+    // friendship are serialized. A concurrent settleFull blocks here until
+    // this one commits, then recomputes the balance and sees net 0.
+    await tx.$queryRawUnsafe(
+      `SELECT id FROM "Friendship" WHERE id = $1 FOR UPDATE`,
+      friendship.id,
+    );
 
-  const netPaise = computeNet(me, other, expenses, settlements);
-
-  if (netPaise === 0) {
-    return { status: 200, netPaise: 0 };
-  }
-
-  const amountPaise = Math.abs(netPaise);
-  const payerId = netPaise > 0 ? other : me;
-  const payeeId = netPaise > 0 ? me : other;
-  const clearedAt = new Date();
-
-  const txResult = await prisma.$transaction<{ settled: boolean }>(async (tx) => {
-    // Re-check inside the transaction: a concurrent settleFull may have already
-    // cleared all active rows. If so, nothing to do.
-    const stillActive = await tx.expense.findFirst({
-      where: { friendshipId: friendship.id, clearedAt: null },
-      select: { id: true },
+    // Recompute inside the lock: the balance may have changed (or already
+    // been settled) since the request started.
+    const expenses = await tx.expense.findMany({
+      where: { friendshipId: friendship.id },
+      select: { amountPaise: true, paidById: true, splitMode: true, otherSharePaise: true },
     });
-    if (!stillActive) {
+    const settlements = await tx.settlement.findMany({
+      where: { friendshipId: friendship.id },
+      select: { amountPaise: true, payerId: true, payeeId: true, status: true },
+    });
+
+    const netPaise = computeNet(me, other, expenses, settlements);
+
+    if (netPaise === 0) {
       return { settled: false };
     }
+
+    const amountPaise = Math.abs(netPaise);
+    const payerId = netPaise > 0 ? other : me;
+    const payeeId = netPaise > 0 ? me : other;
+    const clearedAt = new Date();
 
     await tx.expense.updateMany({
       where: { friendshipId: friendship.id, clearedAt: null },
@@ -168,7 +165,7 @@ export async function settleFull(
         confirmedAt: clearedAt,
       },
     });
-    return { settled: true };
+    return { settled: true, amountPaise };
   });
 
   if (!txResult.settled) {
@@ -182,7 +179,7 @@ export async function settleFull(
     actorId: me,
     type: "SETTLEMENT_RECORDED",
     friendshipId: friendship.id,
-    data: { amountPaise },
+    data: { amountPaise: txResult.amountPaise },
   });
 
   return { status: 200, netPaise: 0 };
