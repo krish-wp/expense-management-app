@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { ArrowRight, Users } from 'lucide-react'
 import { api, formatPaise, type Balance, type Friendship } from '../api'
@@ -13,60 +7,44 @@ import { Avatar } from '../components/Avatar'
 import { EmptyState } from '../components/EmptyState'
 import { Skeleton } from '../components/Skeleton'
 import { Spinner } from '../components/Spinner'
-import { useToast } from '../components/Toast'
 import { useFriendshipEvents } from '../hooks/useFriendshipEvents'
 
 export function Friends() {
   const { user, loading } = useAuth()
-  const { showToast } = useToast()
   const [items, setItems] = useState<Friendship[]>([])
   const [balances, setBalances] = useState<Map<string, Balance>>(new Map())
   const [itemsLoading, setItemsLoading] = useState(true)
   const [balancesLoading, setBalancesLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const loadFriendships = useCallback(async () => {
-    try {
-      setItemsLoading(true)
-      setError(null)
-      const accepted = await api.listFriendships('ACCEPTED', true)
-      setItems(accepted.friendships)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load friends')
-    } finally {
-      setItemsLoading(false)
-    }
-  }, [showToast])
+  const loadAll = useCallback(async () => {
+    const [accepted, allBalances] = await Promise.all([
+      api.listFriendships('ACCEPTED', true),
+      api.getAllBalances(true),
+    ])
+    setItems(accepted.friendships)
+    setBalances(
+      new Map(allBalances.balances.map((b) => [b.friendshipId, b])),
+    )
+    setItemsLoading(false)
+    setBalancesLoading(false)
+    setError(null)
+  }, [])
 
-  const loadBalances = useCallback(async () => {
-    try {
-      setBalancesLoading(true)
-      const allBalances = await api.getAllBalances(true)
-      setBalances(
-        new Map(allBalances.balances.map((b) => [b.friendshipId, b])),
-      )
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load balances')
-    } finally {
-      setBalancesLoading(false)
-    }
-  }, [showToast])
-
-  const refreshFriends = useCallback(async () => {
-    await Promise.all([loadFriendships(), loadBalances()])
-  }, [loadFriendships, loadBalances])
+  const refreshFriends = useCallback(() => {
+    loadAll().catch(() => {})
+  }, [loadAll])
 
   useFriendshipEvents(user ? null : undefined, refreshFriends)
 
   useEffect(() => {
     if (!user) return
-    loadFriendships()
-    loadBalances()
-  }, [user, loadFriendships, loadBalances])
-
-  useEffect(() => {
-    if (!user) return
-  }, [user])
+    loadAll().catch((err: unknown) => {
+      setItemsLoading(false)
+      setBalancesLoading(false)
+      setError(err instanceof Error ? err.message : 'Failed to load friends')
+    })
+  }, [user, loadAll])
 
   const friendWithBalance = useMemo(() => {
     return items.map((f) => {
@@ -143,7 +121,7 @@ export function Friends() {
         </p>
       )}
 
-      {itemsLoading ? (
+      {itemsLoading || balancesLoading ? (
         <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="flex items-center gap-3 px-4 py-4 first:border-t-0 border-t border-[#eeece5]">
@@ -170,7 +148,6 @@ export function Friends() {
       ) : (
         <ul className="divide-y divide-[#eeece5] overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
           {sortedItems.map((f) => {
-            const b = balances.get(f.id)
             return (
               <li key={f.id}>
                 <Link
@@ -197,7 +174,7 @@ export function Friends() {
                 </Link>
               </li>
             )
-          )}
+          })}
         </ul>
       )}
     </main>

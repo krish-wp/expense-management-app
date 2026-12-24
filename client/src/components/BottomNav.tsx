@@ -3,14 +3,28 @@ import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { api } from '../api'
 import { useAutoRefresh } from '../hooks/useAutoRefresh'
-import { Home, Users, User, Bell } from 'lucide-react'
+import { Home, Users, UserPlus, User, Bell } from 'lucide-react'
 
-type Tab = { href: string; label: string; icon: React.ComponentType<{ size?: number }>; exact?: boolean }
+type Tab = {
+  href: string
+  label: string
+  icon: React.ComponentType<{ size?: number }>
+  exact?: boolean
+  match?: (pathname: string) => boolean
+}
 
 const tabs: Tab[] = [
   { href: '/', label: 'Home', icon: Home },
-  { href: '/friends/requests', label: 'Requests', icon: Users },
-  { href: '/notifications', label: 'Notifications', icon: Bell },
+  {
+    href: '/friends',
+    label: 'Friends',
+    icon: Users,
+    match: (p) =>
+      p === '/friends' ||
+      (p.startsWith('/friends/') && !p.startsWith('/friends/requests')),
+  },
+  { href: '/friends/requests', label: 'Requests', icon: UserPlus },
+  { href: '/notifications', label: 'Alerts', icon: Bell },
   { href: '/profile', label: 'Profile', icon: User },
 ]
 
@@ -53,7 +67,11 @@ export function BottomNav() {
   return (
     <nav className="bottom-nav" aria-label="Bottom navigation">
       {tabs.map((tab) => {
-        const active = tab.exact === false ? pathname.startsWith(tab.href) : pathname === tab.href
+        const active = tab.match
+          ? tab.match(pathname)
+          : tab.exact === false
+            ? pathname.startsWith(tab.href)
+            : pathname === tab.href
         const Icon = tab.icon
         const badgeCount =
           tab.href === '/friends/requests'

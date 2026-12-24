@@ -82,11 +82,13 @@ export function Friend() {
     const id = friendshipId
     try {
       setFriendshipLoading(true)
+      setError(null)
       const { friendship: f } = await api.getFriendship(id)
       if (idRef.current !== id) return
       setFriendship(f)
     } catch (err) {
       if (idRef.current !== id) return
+      setError(err instanceof Error ? err.message : 'Failed to load friendship')
       showToast('error', err instanceof Error ? err.message : 'Failed to load friendship')
     } finally {
       if (idRef.current === id) setFriendshipLoading(false)
@@ -97,6 +99,7 @@ export function Friend() {
     const id = friendshipId
     try {
       if (!silent) setBalanceLoading(true)
+      if (!silent) setError(null)
       const bal = await api.getBalance(id, true)
       if (idRef.current !== id) return
       setBalance(bal)
@@ -104,6 +107,7 @@ export function Friend() {
     } catch (err) {
       if (idRef.current !== id) return
       if (!silent) {
+        setError(err instanceof Error ? err.message : 'Failed to load balance')
         showToast('error', err instanceof Error ? err.message : 'Failed to load balance')
       }
     } finally {
@@ -115,6 +119,7 @@ export function Friend() {
     const id = friendshipId
     try {
       if (!append) setExpensesLoading(true)
+      if (!append) setError(null)
       const exp = await api.listExpenses(id, cursor, 50, !append)
       if (idRef.current !== id) return
       if (append) {
@@ -125,6 +130,7 @@ export function Friend() {
       setNextExpenseCursor(exp.nextCursor)
     } catch (err) {
       if (idRef.current !== id) return
+      setError(err instanceof Error ? err.message : 'Failed to load expenses')
       showToast('error', err instanceof Error ? err.message : 'Failed to load expenses')
     } finally {
       if (idRef.current === id) setExpensesLoading(false)
@@ -135,11 +141,13 @@ export function Friend() {
     const id = friendshipId
     try {
       setSettlementsLoading(true)
+      setError(null)
       const res = await api.listSettlements(id, true)
       if (idRef.current !== id) return
       setSettlements(res.settlements)
     } catch (err) {
       if (idRef.current !== id) return
+      setError(err instanceof Error ? err.message : 'Failed to load repayments')
       showToast('error', err instanceof Error ? err.message : 'Failed to load repayments')
     } finally {
       if (idRef.current === id) setSettlementsLoading(false)
@@ -638,7 +646,7 @@ export function Friend() {
         type="button"
         onClick={() => setExpenseFormOpen((open) => !open)}
         aria-label={expenseFormOpen ? 'Hide expense form' : 'Add expense'}
-        className="fixed bottom-6 right-6 rounded-full bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition shadow-card touch-active z-40"
+        className="fixed bottom-24 right-4 sm:right-6 rounded-full bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition shadow-card touch-active z-40"
       >
         <Plus size={18} aria-hidden="true" />
         <span className="sr-only">{expenseFormOpen ? 'Hide expense form' : 'Add expense'}</span>

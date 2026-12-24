@@ -425,7 +425,6 @@ export function Home() {
           ) : (
             <ul className="divide-y divide-[#eeece5]">
               {friends.slice(0, 5).map((f) => {
-                const b = balances.get(f.id)
                 return (
                   <li key={f.id}>
                     <Link
@@ -442,21 +441,7 @@ export function Home() {
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5">
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-semibold tabular-nums whitespace-nowrap ${
-                            b?.netPaise === 0
-                              ? 'bg-stone-100 text-stone-500'
-                              : b!.netPaise > 0
-                                ? 'bg-[#edf6da] text-[#405424]'
-                                : 'bg-[#fae8e4] text-[#8e4236]'
-                          }`}
-                        >
-                          {b?.netPaise === 0
-                            ? 'Settled'
-                            : b!.netPaise > 0
-                              ? `Owed ${formatPaise(b.netPaise)}`
-                              : `You owe ${formatPaise(-b.netPaise)}`}
-                        </span>
+                        {balanceChip(f)}
                         <ArrowRight
                           size={15}
                           aria-hidden="true"
