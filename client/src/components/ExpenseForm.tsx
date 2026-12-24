@@ -1,11 +1,12 @@
 import {
   forwardRef,
+  useEffect,
   useImperativeHandle,
   useRef,
   useState,
   type FormEvent,
 } from 'react'
-import { type Expense, type SplitMode, type User, parseRupeesToPaise } from '../api'
+import { type Expense, type SplitMode, type User, formatPaise, parseRupeesToPaise } from '../api'
 import { MoneyInput } from './MoneyInput'
 import { PillPicker } from './PillPicker'
 
@@ -25,10 +26,65 @@ type Props = {
   onCancel?: () => void
   tone?: 'warm' | 'plain'
   autoFocus?: boolean
+  onPreviewChange?: (preview: SplitPreview | null) => void
 }
 
 type FormHandle = {
   requestSubmit: () => void
+}
+
+type SplitPreview = {
+  label: string
+}
+
+function computeSplitPreview({
+  amountPaise,
+  mode,
+  split,
+  friendSharePaise,
+  friendName,
+}: {
+  amountPaise: number
+  mode: Mode
+  split: SplitMode
+  friendSharePaise: number
+  friendName: string
+}): SplitPreview | null {
+  if (!amountPaise || amountPaise <= 0) return null
+
+  let otherSharePaise: number
+  let splitLabel: string
+
+  if (split === 'NONE') {
+    otherSharePaise = mode === 'PAID_BY_YOU' ? amountPaise : 0
+    splitLabel =
+      mode === 'PAID_BY_YOU'
+        ? 'Not split — you cover the full amount'
+        : 'Not split — your friend covers the full amount'
+  } else if (split === 'EQUAL') {
+    const base = Math.floor(amountPaise / 2)
+    otherSharePaise = base
+    splitLabel = 'Split equally'
+  } else {
+    otherSharePaise = friendSharePaise
+    splitLabel = 'Custom share'
+  }
+
+  const friendOwesMePaise =
+    mode === 'PAID_BY_YOU' ? otherSharePaise : -otherSharePaise
+
+  let label: string
+  if (split === 'NONE') {
+    label = splitLabel
+  } else if (friendOwesMePaise > 0) {
+    label = `${splitLabel} — ${friendName} owes you ${formatPaise(friendOwesMePaise)}`
+  } else if (friendOwesMePaise < 0) {
+    label = `${splitLabel} — you pay ${formatPaise(-friendOwesMePaise)}`
+  } else {
+    label = `${splitLabel} — even split, no balance change`
+  }
+
+  return { label }
 }
 
 function fromExpense(
@@ -63,7 +119,7 @@ const splitOptions: { value: SplitMode; label: string }[] = [
 ]
 
 const ExpenseForm = forwardRef<FormHandle, Props>(
-  ({ me, friend, expense, onSubmit, onCancel, tone, autoFocus }, ref) => {
+  ({ me, friend, expense, onSubmit, onCancel, tone, autoFocus, onPreviewChange }, ref) => {
     const warm = tone === 'warm'
     const plain = tone === 'plain'
     const initial = expense
@@ -91,6 +147,26 @@ const ExpenseForm = forwardRef<FormHandle, Props>(
     useImperativeHandle(ref, () => ({
       requestSubmit: () => formRef.current?.requestSubmit(),
     }))
+
+    // Live split preview — recomputed whenever amount/split/payer/share changes.
+    useEffect(() => {
+      const amountPaise = parseRupeesToPaise(amount)
+      if (!amountPaise) {
+        onPreviewChange?.(null)
+        return
+      }
+      const friendSharePaise =
+        split === 'CUSTOM' ? parseRupeesToPaise(friendShare, true) ?? 0 : 0
+      onPreviewChange?.(
+        computeSplitPreview({
+          amountPaise,
+          mode,
+          split,
+          friendSharePaise,
+          friendName: friend.name,
+        }),
+      )
+    }, [amount, mode, split, friendShare, friend.name, onPreviewChange])
 
     async function handleSubmit(e: FormEvent) {
       e.preventDefault()

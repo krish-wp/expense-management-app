@@ -26,6 +26,7 @@ export function ExpenseSheet({
 }: Props) {
   const [dragging, setDragging] = useState(false)
   const [dragY, setDragY] = useState(0)
+  const [preview, setPreview] = useState<{ label: string } | null>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
   const startYRef = useRef(0)
   const formRef = useRef<HTMLDivElement>(null)
@@ -168,6 +169,14 @@ export function ExpenseSheet({
             aria-hidden="true"
           />
 
+          {preview && (
+            <div className="px-4 sm:px-6">
+              <p className="text-xs font-medium leading-5 text-[#73766d] tabular-nums">
+                {preview.label}
+              </p>
+            </div>
+          )}
+
           <div
             ref={formRef}
             className="flex min-h-0 flex-1 flex-col"
@@ -181,6 +190,7 @@ export function ExpenseSheet({
                 onCancel={onClose}
                 tone="plain"
                 autoFocus
+                onPreviewChange={setPreview}
               />
             </div>
             {/* Sticky CTA footer */}
