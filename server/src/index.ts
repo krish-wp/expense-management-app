@@ -3,6 +3,7 @@ import compression from "compression";
 import cors from "cors";
 import express from "express";
 import { prisma } from "./shared/prisma.js";
+import { createLogger } from "./shared/logger.js";
 import { authRouter } from "./features/auth/routes.js";
 import { usersRouter } from "./features/users/routes.js";
 import { friendshipsRouter } from "./features/friendships/routes.js";
@@ -18,6 +19,7 @@ import { errorHandler } from "./shared/errors.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
+const log = createLogger("yuno-server");
 
 const allowedOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:5173")
   .split(",")
@@ -67,7 +69,7 @@ app.use("/admin", adminRouter);
 app.use(errorHandler);
 
 const server = app.listen(port, () => {
-  console.log(`API listening on http://localhost:${port}`);
+  log.info("API listening", { port });
 });
 
 let shuttingDown = false;
@@ -76,12 +78,12 @@ async function gracefulShutdown(signal: string): Promise<void> {
   if (shuttingDown) return;
   shuttingDown = true;
 
-  process.stderr.write(`[SHUTDOWN] gracefulShutdown started: ${signal}\n`);
+  log.warn("Graceful shutdown started", { signal });
 
   // Force exit if graceful shutdown takes too long (protects against hung
   // SSE connections or long-running requests during deploys).
   const forceExitTimer = setTimeout(() => {
-    process.stderr.write("[SHUTDOWN] Timed out, forcing exit 1\n");
+    log.error("Graceful shutdown timed out — forcing exit");
     process.exit(1);
   }, 30_000);
   forceExitTimer.unref();
@@ -90,23 +92,23 @@ async function gracefulShutdown(signal: string): Promise<void> {
   try {
     await new Promise<void>((resolve) => {
       server.close(() => {
-        process.stderr.write("[SHUTDOWN] HTTP server closed\n");
+        log.info("HTTP server closed — no longer accepting new connections");
         resolve();
       });
     });
   } catch (err) {
-    process.stderr.write(`[SHUTDOWN] Error closing HTTP server: ${err}\n`);
+    log.error("Error closing HTTP server", { error: String(err) });
   }
 
   // Disconnect Prisma (closes DB connections).
   try {
     await prisma.$disconnect();
-    process.stderr.write("[SHUTDOWN] Prisma client disconnected\n");
+    log.info("Prisma client disconnected");
   } catch (err) {
-    process.stderr.write(`[SHUTDOWN] Error disconnecting Prisma: ${err}\n`);
+    log.error("Error disconnecting Prisma", { error: String(err) });
   }
 
-  process.stderr.write("[SHUTDOWN] Graceful shutdown complete, exiting 0\n");
+  log.info("Graceful shutdown complete");
   process.exit(0);
 }
 

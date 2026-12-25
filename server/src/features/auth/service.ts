@@ -3,6 +3,9 @@ import { z } from "zod";
 import { prisma } from "../../shared/prisma.js";
 import { signToken } from "../../shared/jwt.js";
 import { randomBytes } from "node:crypto";
+import { createLogger } from "../../shared/logger.js";
+
+const log = createLogger("yuno-auth");
 
 export const credentialsSchema = z.object({
   email: z.string().email().transform((e) => e.trim().toLowerCase()),
@@ -224,9 +227,12 @@ export async function forgotPassword(email: string): Promise<{
   // Dev-only: log the reset link so it can be clicked in testing.
   // Production: send this token via email/SMS to the user's registered contact.
   const resetUrl = `http://localhost:5173/reset-password/${token}`;
-  console.log(
-    `[PASSWORD RESET] userId=${user.id} email=${normalized} resetUrl=${resetUrl} expiresAt=${expiresAt.toISOString()}`,
-  );
+  log.info("Password reset link generated", {
+    userId: user.id,
+    email: normalized,
+    resetUrl,
+    expiresAt: expiresAt.toISOString(),
+  });
 
   return { status: 200, token };
 }

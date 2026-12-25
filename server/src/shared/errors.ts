@@ -1,5 +1,8 @@
 import { Prisma } from "@prisma/client";
 import type { NextFunction, Request, Response } from "express";
+import { createLogger } from "./logger.js";
+
+const log = createLogger("yuno-server");
 
 export function badRequest(res: Response, error: string) {
   res.status(400).json({ error });
@@ -66,10 +69,9 @@ export function errorHandler(
   }
 
   if (isTransientDbError(err)) {
-    console.warn(
-      "Transient DB unavailability:",
-      err instanceof Error ? err.message.split("\n")[0] : err,
-    );
+    log.warn("Transient DB unavailability", {
+      error: err instanceof Error ? err.message.split("\n")[0] : err,
+    });
     res.setHeader("Retry-After", "5");
     res
       .status(503)
@@ -77,6 +79,6 @@ export function errorHandler(
     return;
   }
 
-  console.error("Unhandled API error:", err);
+  log.error("Unhandled API error", { error: String(err) });
   res.status(500).json({ error: "Internal server error" });
 }
