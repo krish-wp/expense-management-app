@@ -1,9 +1,11 @@
 import "dotenv/config";
 import compression from "compression";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import express from "express";
 import { prisma } from "./shared/prisma.js";
 import { createLogger } from "./shared/logger.js";
+import { validateEnv } from "./shared/env.js";
 import { authRouter } from "./features/auth/routes.js";
 import { usersRouter } from "./features/users/routes.js";
 import { friendshipsRouter } from "./features/friendships/routes.js";
@@ -17,6 +19,9 @@ import { eventsRouter } from "./features/events/routes.js";
 import { adminRouter } from "./features/admin/routes.js";
 import { errorHandler } from "./shared/errors.js";
 
+// Validate required env vars before starting
+validateEnv();
+
 const app = express();
 const port = Number(process.env.PORT) || 3001;
 const log = createLogger("yuno-server");
@@ -26,7 +31,8 @@ const allowedOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:5173")
   .map((s) => s.trim())
   .filter(Boolean);
 
-app.use(cors({ origin: allowedOrigins }));
+app.use(cors({ origin: allowedOrigins, credentials: true }));
+app.use(cookieParser());
 app.use(express.json());
 app.use(compression());
 

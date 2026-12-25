@@ -3,6 +3,7 @@ import { z } from "zod";
 import { badRequest, unauthorized } from "../../shared/errors.js";
 import { userId } from "../../shared/http.js";
 import {
+  AuthError,
   changePassword,
   credentialsSchema,
   forgotPassword,
@@ -10,6 +11,8 @@ import {
   login,
   me,
   resetPassword,
+  rotateRefreshToken,
+  revokeSession,
   signup,
   signupSchema,
 } from "./service.js";
@@ -21,12 +24,23 @@ export async function signupHandler(req: Request, res: Response) {
     return;
   }
 
-  const result = await signup(parsed.data);
-  if (isFailure(result)) {
-    res.status(result.status).json({ error: result.error });
-    return;
+  try {
+    const result = await signup(parsed.data, res);
+    if (isFailure(result)) {
+      res.status(result.status).json({ error: result.error });
+      return;
+    }
+    res.status(result.status).json({
+      accessToken: result.accessToken,
+      user: result.user,
+    });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      res.status(err.status).json({ error: err.message });
+      return;
+    }
+    throw err;
   }
-  res.status(result.status).json({ token: result.token, user: result.user });
 }
 
 export async function loginHandler(req: Request, res: Response) {
@@ -36,12 +50,23 @@ export async function loginHandler(req: Request, res: Response) {
     return;
   }
 
-  const result = await login(parsed.data);
-  if (isFailure(result)) {
-    res.status(result.status).json({ error: result.error });
-    return;
+  try {
+    const result = await login(parsed.data, res);
+    if (isFailure(result)) {
+      res.status(result.status).json({ error: result.error });
+      return;
+    }
+    res.json({
+      accessToken: result.accessToken,
+      user: result.user,
+    });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      res.status(err.status).json({ error: err.message });
+      return;
+    }
+    throw err;
   }
-  res.json({ token: result.token, user: result.user });
 }
 
 export async function meHandler(req: Request, res: Response) {
@@ -74,6 +99,41 @@ export async function changePasswordHandler(req: Request, res: Response) {
     return;
   }
   res.json({ ok: true });
+}
+
+const refreshSchema = z.object({});
+
+export async function refreshHandler(req: Request, res: Response) {
+  const rawToken = req.cookies?.refresh_token;
+  if (!rawToken) {
+    res.status(401).json({ error: "No refresh token" });
+    return;
+  }
+
+  try {
+    const accessToken = await prismaRotateRefreshToken(rawToken, res);
+    res.json({ accessToken });
+  } catch (err) {
+    if (err instanceof AuthError) {
+      res.clearCookie("refresh_token", { path: "/api/auth" });
+      res.status(err.status).json({ error: err.message });
+      return;
+    }
+    throw err;
+  }
+}
+
+export async function logoutHandler(req: Request, res: Response) {
+  const rawToken = req.cookies?.refresh_token;
+  if (rawToken) {
+    try {
+      await prismaRevokeSession(rawToken);
+    } catch {
+      // Ignore errors during logout
+    }
+  }
+  res.clearCookie("refresh_token", { path: "/api/auth" });
+  res.status(204).end();
 }
 
 const forgotPasswordSchema = z.object({
@@ -112,4 +172,19 @@ export async function resetPasswordHandler(req: Request, res: Response) {
     return;
   }
   res.json({ ok: true });
+}
+
+// Prisma is imported here to avoid circular import issues with service.ts
+import { prisma } from "../../shared/prisma.js";
+
+async function prismaRotateRefreshToken(rawToken: string, res: Response): Promise<string> {
+  return prisma.$transaction(async (tx) => {
+    return rotateRefreshToken(tx, rawToken, res);
+  });
+}
+
+async function prismaRevokeSession(rawToken: string): Promise<void> {
+  return prisma.$transaction(async (tx) => {
+    return revokeSession(tx, rawToken);
+  });
 }

@@ -50,7 +50,7 @@ model User {
   name         String
   role         Role     @default(USER)
   upiId               String?
-  passwordHash        String
+  passwordHash        String?
   failedLoginAttempts Int      @default(0)
   lockUntil           DateTime?
   passwordResetToken  String?  @unique
@@ -69,8 +69,25 @@ model User {
   notificationsReceived Notification[] @relation("NotificationUser")
   notificationsActed    Notification[] @relation("NotificationActor")
   invitations           Invitation[]   @relation("InvitationInviter")
+  refreshTokens         RefreshToken[] @relation("RefreshTokenUser")
 
   @@index([role])
+}
+
+model RefreshToken {
+  id           String   @id @default(cuid())
+  tokenHash    String   @unique
+  userId       String
+  familyId     String
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedByHash String?
+  createdAt    DateTime @default(now())
+
+  user User @relation("RefreshTokenUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
 }
 
 model Notification {

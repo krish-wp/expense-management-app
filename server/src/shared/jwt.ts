@@ -1,35 +1,75 @@
 import jwt from "jsonwebtoken";
-import { randomBytes } from "node:crypto";
+import { z } from "zod";
 
-const rawSecret = process.env.JWT_SECRET;
+const rawAccessSecret = process.env.JWT_ACCESS_SECRET;
+const rawRefreshSecret = process.env.JWT_REFRESH_SECRET;
 
-let secret: string;
+let accessSecret: string;
+let refreshSecret: string;
 
-if (!rawSecret) {
+if (!rawAccessSecret) {
   if (process.env.NODE_ENV === "production") {
     throw new Error(
-      "JWT_SECRET must be set to a strong, unique value in production.",
+      "JWT_ACCESS_SECRET must be set to a strong, unique value in production.",
     );
   }
-  // Dev-only: generate a random per-startup secret so tokens don't
-  // persist across server restarts and no shared default exists.
-  secret = randomBytes(32).toString("base64");
+  accessSecret = require("node:crypto").randomBytes(32).toString("base64");
   console.warn(
-    "WARNING: JWT_SECRET is not set. Generated a random dev secret. " +
-      "Set JWT_SECRET to a strong, unique value before deploying to production.",
+    "WARNING: JWT_ACCESS_SECRET is not set. Generated a random dev secret. " +
+      "Set JWT_ACCESS_SECRET to a strong, unique value before deploying to production.",
   );
 } else {
-  secret = rawSecret;
+  accessSecret = rawAccessSecret;
 }
 
-export type JwtPayload = { userId: string; role?: string };
+if (!rawRefreshSecret) {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "JWT_REFRESH_SECRET must be set to a strong, unique value in production.",
+    );
+  }
+  refreshSecret = require("node:crypto").randomBytes(32).toString("base64");
+  console.warn(
+    "WARNING: JWT_REFRESH_SECRET is not set. Generated a random dev secret. " +
+      "Set JWT_REFRESH_SECRET to a strong, unique value before deploying to production.",
+  );
+} else {
+  refreshSecret = rawRefreshSecret;
+}
 
-export function signToken(userId: string, role?: string): string {
-  return jwt.sign({ userId, role } satisfies JwtPayload, secret, {
-    expiresIn: "7d",
+export type AccessTokenPayload = { sub: string };
+export type RefreshTokenPayload = { sub: string; fid: string };
+
+export function signAccessToken(userId: string): string {
+  return jwt.sign({ sub: userId } satisfies AccessTokenPayload, accessSecret, {
+    expiresIn: "15m",
   });
 }
 
-export function verifyToken(token: string): JwtPayload {
-  return jwt.verify(token, secret) as JwtPayload;
+export function signRefreshToken(userId: string, familyId: string): string {
+  return jwt.sign(
+    { sub: userId, fid: familyId } satisfies RefreshTokenPayload,
+    refreshSecret,
+    { expiresIn: "30d" },
+  );
+}
+
+export function verifyAccessToken(token: string): AccessTokenPayload {
+  return jwt.verify(token, accessSecret) as AccessTokenPayload;
+}
+
+export function verifyRefreshToken(token: string): RefreshTokenPayload {
+  return jwt.verify(token, refreshSecret) as RefreshTokenPayload;
+}
+
+const envSchema = z.object({
+  JWT_ACCESS_SECRET: z.string().min(1),
+  JWT_REFRESH_SECRET: z.string().min(1),
+});
+
+export function validateAuthEnv() {
+  envSchema.parse({
+    JWT_ACCESS_SECRET: rawAccessSecret,
+    JWT_REFRESH_SECRET: rawRefreshSecret,
+  });
 }

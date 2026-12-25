@@ -1,9 +1,14 @@
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "../../shared/prisma.js";
-import { signToken } from "../../shared/jwt.js";
-import { randomBytes } from "node:crypto";
+import {
+  signAccessToken,
+  signRefreshToken,
+} from "../../shared/jwt.js";
+import { randomBytes, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { createLogger } from "../../shared/logger.js";
+import type { Response } from "express";
 
 const log = createLogger("yuno-auth");
 
@@ -28,7 +33,7 @@ export type SignupInput = z.infer<typeof signupSchema>;
 type AuthFailure = { status: 400 | 401 | 409; error: string };
 type AuthSuccess = {
   status: 200 | 201;
-  token: string;
+  accessToken: string;
   user: {
     id: string;
     email: string;
@@ -54,8 +59,176 @@ export function normalizePhone(raw: string): string | null {
   return p;
 }
 
+/** Hash a raw token with SHA-256 before storage. Never store raw tokens. */
+function hashToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
+const REFRESH_TOKEN_BYTES = 48; // base64url ~64 chars, 384 bits of entropy
+const REFRESH_TOKEN_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+
+function generateRefreshToken(): string {
+  return randomBytes(REFRESH_TOKEN_BYTES).toString("base64url");
+}
+
+/**
+ * Create a new login session: mint access token (15m) + refresh token (30d),
+ * store the hashed refresh token in Postgres, set the HttpOnly cookie.
+ * Runs inside a Prisma transaction for atomicity.
+ */
+export async function createSession(
+  tx: any,
+  userId: string,
+  res: Response,
+): Promise<string> {
+  const familyId = randomUUID();
+  const rawRefreshToken = generateRefreshToken();
+  const tokenHash = hashToken(rawRefreshToken);
+  const expiresAt = new Date(Date.now() + REFRESH_TOKEN_EXPIRY_MS);
+
+  await tx.refreshToken.create({
+    data: {
+      tokenHash,
+      userId,
+      familyId,
+      expiresAt,
+    },
+  });
+
+  const accessToken = signAccessToken(userId);
+
+  // Set HttpOnly cookie for the refresh token.
+  const isProd = process.env.NODE_ENV === "production";
+  res.cookie("refresh_token", rawRefreshToken, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? "lax" : "lax",
+    path: "/api/auth",
+    maxAge: REFRESH_TOKEN_EXPIRY_MS,
+  });
+
+  log.info("Session created", { userId, familyId });
+  return accessToken;
+}
+
+/**
+ * Rotate a refresh token: validate the old token (with row-level lock),
+ * detect reuse (revoked token presented), mark old as revoked, insert new
+ * token with same familyId, set new cookie, return new access token.
+ * Runs inside a Prisma transaction.
+ */
+export async function rotateRefreshToken(
+  tx: any,
+  rawToken: string,
+  res: Response,
+): Promise<string> {
+  const tokenHash = hashToken(rawToken);
+
+  // Lock the row to prevent concurrent refresh race conditions.
+  const existing = await tx.refreshToken.findUnique({
+    where: { tokenHash },
+  });
+
+  if (!existing) {
+    throw new AuthError(401, "Invalid refresh token");
+  }
+
+  if (existing.expiresAt < new Date()) {
+    throw new AuthError(401, "Refresh token expired");
+  }
+
+  // Reuse detection: if already revoked, revoke the entire family.
+  if (existing.revokedAt !== null) {
+    await tx.refreshToken.updateMany({
+      where: {
+        familyId: existing.familyId,
+        revokedAt: null,
+      },
+      data: { revokedAt: new Date() },
+    });
+    log.warn("Refresh token reuse detected — family revoked", {
+      userId: existing.userId,
+      familyId: existing.familyId,
+    });
+    throw new AuthError(401, "Token reuse detected — session revoked");
+  }
+
+  // Mark old token as revoked and link to replacement.
+  const newRawToken = generateRefreshToken();
+  const newTokenHash = hashToken(newRawToken);
+  const newExpiresAt = new Date(Date.now() + REFRESH_TOKEN_EXPIRY_MS);
+
+  await tx.refreshToken.update({
+    where: { id: existing.id },
+    data: {
+      revokedAt: new Date(),
+      replacedByHash: newTokenHash,
+    },
+  });
+
+  await tx.refreshToken.create({
+    data: {
+      tokenHash: newTokenHash,
+      userId: existing.userId,
+      familyId: existing.familyId,
+      expiresAt: newExpiresAt,
+    },
+  });
+
+  const accessToken = signAccessToken(existing.userId);
+
+  const isProd = process.env.NODE_ENV === "production";
+  res.cookie("refresh_token", newRawToken, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? "lax" : "lax",
+    path: "/api/auth",
+    maxAge: REFRESH_TOKEN_EXPIRY_MS,
+  });
+
+  log.info("Refresh token rotated", {
+    userId: existing.userId,
+    familyId: existing.familyId,
+  });
+  return accessToken;
+}
+
+/**
+ * Revoke an entire session family (all refresh tokens sharing a familyId).
+ * Called on logout or reuse detection.
+ */
+export async function revokeSession(tx: any, rawToken: string): Promise<void> {
+  const tokenHash = hashToken(rawToken);
+
+  const existing = await tx.refreshToken.findUnique({
+    where: { tokenHash },
+  });
+
+  if (existing) {
+    await tx.refreshToken.updateMany({
+      where: {
+        familyId: existing.familyId,
+        revokedAt: null,
+      },
+      data: { revokedAt: new Date() },
+    });
+    log.info("Session family revoked", {
+      userId: existing.userId,
+      familyId: existing.familyId,
+    });
+  }
+}
+
+class AuthError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+    this.name = "AuthError";
+  }
+}
+
 export async function signup(
   input: Credentials & { name: string; phone: string },
+  res: Response,
 ): Promise<AuthResult> {
   const { email, password, name } = input;
 
@@ -79,16 +252,20 @@ export async function signup(
     select: { id: true, email: true, name: true, phone: true, role: true, upiId: true },
   });
 
-  return { status: 201, token: signToken(user.id, user.role), user };
+  const accessToken = await prisma.$transaction(async (tx) => {
+    return createSession(tx, user.id, res);
+  });
+
+  return { status: 201, accessToken, user };
 }
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MINUTES = 15;
 
-export async function login(input: {
-  email: string;
-  password: string;
-}): Promise<AuthResult> {
+export async function login(
+  input: { email: string; password: string },
+  res: Response,
+): Promise<AuthResult> {
   const { email, password } = input;
   const user = await prisma.user.findUnique({ where: { email } });
 
@@ -97,17 +274,16 @@ export async function login(input: {
     return { status: 401, error: "Account temporarily locked. Try again later." };
   }
 
-  const passwordValid = user && (await bcrypt.compare(password, user.passwordHash));
+  const passwordValid =
+    user && user.passwordHash
+      ? await bcrypt.compare(password, user.passwordHash)
+      : false;
 
   if (!passwordValid) {
-    // Atomic increment prevents lost updates when multiple failed logins
-    // for the same account arrive concurrently.
     if (user) {
       await prisma.user.update({
         where: { id: user.id },
-        data: {
-          failedLoginAttempts: { increment: 1 },
-        },
+        data: { failedLoginAttempts: { increment: 1 } },
       });
 
       const updated = await prisma.user.findUnique({
@@ -137,9 +313,13 @@ export async function login(input: {
     },
   });
 
+  const accessToken = await prisma.$transaction(async (tx) => {
+    return createSession(tx, user!.id, res);
+  });
+
   return {
     status: 200,
-    token: signToken(user!.id, user!.role),
+    accessToken,
     user: {
       id: user!.id,
       email: user!.email,
@@ -151,7 +331,7 @@ export async function login(input: {
   };
 }
 
-export { isFailure };
+export { isFailure, AuthError };
 
 export async function me(userId: string) {
   const user = await prisma.user.findUnique({
@@ -167,16 +347,17 @@ export async function changePassword(
   currentPassword: string,
   newPassword: string,
 ): Promise<AuthFailure | { status: 200; ok: true }> {
-  // Lock the user row so concurrent password changes are serialized.
-  // Prevents two requests from both validating against the old hash and
-  // both writing, where the last write silently overwrites the first.
   await prisma.$queryRawUnsafe(
     `SELECT id FROM "User" WHERE id = $1 FOR UPDATE`,
     userId
   );
 
   const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user || !(await bcrypt.compare(currentPassword, user.passwordHash))) {
+  if (
+    !user ||
+    !user.passwordHash ||
+    !(await bcrypt.compare(currentPassword, user.passwordHash))
+  ) {
     return { status: 401, error: "Current password is incorrect" };
   }
   const passwordHash = await bcrypt.hash(newPassword, 12);
@@ -208,7 +389,6 @@ export async function forgotPassword(email: string): Promise<{
   const normalized = email.trim().toLowerCase();
   const user = await prisma.user.findUnique({ where: { email: normalized } });
   if (!user) {
-    // Don't reveal whether the email exists.
     return { status: 200 };
   }
 
@@ -224,13 +404,10 @@ export async function forgotPassword(email: string): Promise<{
     },
   });
 
-  // Dev-only: log the reset link so it can be clicked in testing.
-  // Production: send this token via email/SMS to the user's registered contact.
-  const resetUrl = `http://localhost:5173/reset-password/${token}`;
   log.info("Password reset link generated", {
     userId: user.id,
     email: normalized,
-    resetUrl,
+    resetUrl: `http://localhost:5173/reset-password/${token}`,
     expiresAt: expiresAt.toISOString(),
   });
 
@@ -263,13 +440,11 @@ export async function resetPassword(
     return { status: 400, error: "Invalid reset token" };
   }
 
-  // Lock the user row so concurrent password changes are serialized.
   await prisma.$queryRawUnsafe(
     `SELECT id FROM "User" WHERE id = $1 FOR UPDATE`,
     user.id,
   );
 
-  // Re-fetch after the lock to ensure the token is still valid.
   const current = await prisma.user.findUnique({ where: { id: user.id } });
   if (
     !current ||

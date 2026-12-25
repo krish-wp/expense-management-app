@@ -1,5 +1,3 @@
-const TOKEN_KEY = 'expense_token'
-
 /** API base: '/api' in dev (Vite proxy strips it); absolute URL in APK/production builds via VITE_API_URL. */
 const API_BASE = (
   (import.meta.env as { VITE_API_URL?: string } | undefined)?.VITE_API_URL ??
@@ -16,14 +14,36 @@ export const PUBLIC_ORIGIN = (
   window.location.origin
 ).replace(/\/+$/, "");
 
-export function getToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY)
+/**
+ * Access token held in memory (not localStorage). Populated after login/signup
+ * or after a successful refresh. Cleared on logout.
+ */
+let accessToken: string | null = null;
+
+/** Single-flight mutex for refresh — only one POST /auth/refresh at a time. */
+let refreshPromise: Promise<string | null> | null = null;
+
+/** Callbacks waiting on an in-flight refresh. */
+let refreshWaiters: Array<(token: string | null) => void> = [];
+
+/**
+ * Set the in-memory access token. Called after login/signup/refresh.
+ */
+export function setAccessToken(token: string | null) {
+  accessToken = token;
+  if (token === null) {
+    cacheClear();
+  }
 }
 
-export function setToken(token: string | null) {
-  if (token) localStorage.setItem(TOKEN_KEY, token)
-  else localStorage.removeItem(TOKEN_KEY)
-  cacheClear()
+/** Get the current in-memory access token. */
+export function getAccessToken(): string | null {
+  return accessToken;
+}
+
+/** Clear the access token and cache. */
+export function clearAccessToken() {
+  setAccessToken(null);
 }
 
 /** GET cache: key = path, value = { data, expiry }. TTL 30s. */
@@ -158,10 +178,37 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!headers.has('Content-Type') && init.body) {
     headers.set('Content-Type', 'application/json')
   }
-  const token = getToken()
+
+  const token = getAccessToken()
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
-  const res = await fetch(`${API_BASE}${path}`, { ...init, headers })
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers,
+    credentials: 'include',
+  })
+
+  // Handle 401 — attempt single-flight refresh (never on refresh/login endpoints)
+  if (res.status === 401 && !path.startsWith('/auth/refresh') && !path.startsWith('/auth/login')) {
+    const newToken = await refreshAccessToken()
+    if (newToken) {
+      headers.set('Authorization', `Bearer ${newToken}`)
+      const retryRes = await fetch(`${API_BASE}${path}`, {
+        ...init,
+        headers,
+        credentials: 'include',
+      })
+      const retryData = await retryRes.json().catch(() => ({}))
+      if (!retryRes.ok) {
+        throw new ApiError((retryData as { error?: string }).error || retryRes.statusText, retryRes.status)
+      }
+      if (cacheKey) cacheSet(cacheKey, retryData)
+      return retryData as T
+    }
+    // Refresh failed — clear token and let the caller handle it
+    clearAccessToken()
+  }
+
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
     throw new ApiError((data as { error?: string }).error || res.statusText, res.status)
@@ -171,14 +218,65 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data as T
 }
 
+/**
+ * Single-flight refresh: only one POST /auth/refresh at a time.
+ * Concurrent 401s await the same promise and retry once with the new token.
+ */
+async function refreshAccessToken(): Promise<string | null> {
+  if (refreshPromise) {
+    return refreshPromise
+  }
+
+  refreshPromise = (async () => {
+    try {
+      const res = await fetch(`${API_BASE}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include',
+      })
+      if (!res.ok) {
+        clearAccessToken()
+        return null
+      }
+      const data = await res.json().catch(() => ({}))
+      const token = data.accessToken as string | undefined
+      if (!token) {
+        clearAccessToken()
+        return null
+      }
+      setAccessToken(token)
+      return token
+    } catch {
+      clearAccessToken()
+      return null
+    } finally {
+      refreshPromise = null
+      // Resolve all waiters with the current token
+      const token = getAccessToken()
+      const waiters = refreshWaiters.splice(0, refreshWaiters.length)
+      for (const w of waiters) w(token)
+    }
+  })()
+
+  return refreshPromise
+}
+
+/** Register a waiter for an in-flight refresh. */
+export function onRefresh(callback: (token: string | null) => void) {
+  if (refreshPromise) {
+    refreshWaiters.push(callback)
+  } else {
+    callback(getAccessToken())
+  }
+}
+
 export const api = {
   signup: (body: { name: string; email: string; phone: string; password: string }) =>
-    request<{ token: string; user: User }>('/auth/signup', {
+    request<{ accessToken: string; user: User }>('/auth/signup', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
   login: (body: { email: string; password: string }) =>
-    request<{ token: string; user: User }>('/auth/login', {
+    request<{ accessToken: string; user: User }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
@@ -394,7 +492,7 @@ export const api = {
     onUpdate: () => void,
     signal: AbortSignal,
   ) => {
-    const token = getToken()
+    const token = getAccessToken()
     if (!token) throw new ApiError('Unauthorized', 401)
 
     const path = friendshipId
@@ -403,6 +501,7 @@ export const api = {
     const response = await fetch(`${API_BASE}${path}`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
+      credentials: 'include',
       signal,
     })
     if (!response.ok) {
@@ -536,6 +635,7 @@ export const api = {
       }`,
       { cache: 'no-store' },
     ),
+  logout: () => request<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
 }
 
 /** ── Admin types ── */

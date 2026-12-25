@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { api, getToken, setToken, type User } from './api'
+import { api, clearAccessToken, getAccessToken, setAccessToken, type User } from './api'
 
 type AuthState = {
   user: User | null
@@ -29,35 +29,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!getToken()) {
+    if (!getAccessToken()) {
       setLoading(false)
       return
     }
     api
       .me()
       .then(({ user }) => setUser(user))
-      .catch(() => setToken(null))
+      .catch(() => clearAccessToken())
       .finally(() => setLoading(false))
   }, [])
 
   const login = useCallback(async (email: string, password: string) => {
-    const { token, user } = await api.login({ email, password })
-    setToken(token)
+    const { accessToken, user } = await api.login({ email, password })
+    setAccessToken(accessToken)
     setUser(user)
     return user
   }, [])
 
   const signup = useCallback(
     async (name: string, email: string, phone: string, password: string) => {
-      const { token, user } = await api.signup({ name, email, phone, password })
-      setToken(token)
+      const { accessToken, user } = await api.signup({
+        name,
+        email,
+        phone,
+        password,
+      })
+      setAccessToken(accessToken)
       setUser(user)
     },
     [],
   )
 
-  const logout = useCallback(() => {
-    setToken(null)
+  const logout = useCallback(async () => {
+    try {
+      await api.logout()
+    } catch {
+      // Ignore logout errors — clear state regardless
+    }
+    clearAccessToken()
     setUser(null)
   }, [])
 
