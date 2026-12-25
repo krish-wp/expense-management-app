@@ -4,6 +4,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import {
   Check,
   Copy,
+  Download,
   ExternalLink,
   MessageCircle,
 } from 'lucide-react'
@@ -45,7 +46,7 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** Render a QR SVG element to a PNG `File` sized for sharing (~256 px). */
+/** Render a QR SVG element to a PNG `File` sized for sharing (~512 px). */
 async function svgElementToPngFile(svg: SVGSVGElement, size: number): Promise<File | null> {
   const serializer = new XMLSerializer()
   const svgString = serializer.serializeToString(svg)
@@ -81,15 +82,19 @@ export function UpiPaymentPanel({
   onClose,
 }: Props) {
   const [copied, setCopied] = useState<'upi' | 'uri' | null>(null)
+  const [downloaded, setDownloaded] = useState(false)
   const target = viewerIsPayer ? friend : me
   const targetUpiId = target.upiId
   const validTargetUpi = targetUpiId != null && isValidUpiId(targetUpiId)
 
   useEffect(() => {
-    if (!copied) return
-    const timer = setTimeout(() => setCopied(null), 2000)
+    if (!copied && !downloaded) return
+    const timer = setTimeout(() => {
+      setCopied(null)
+      setDownloaded(false)
+    }, 2000)
     return () => clearTimeout(timer)
-  }, [copied])
+  }, [copied, downloaded])
 
   const qrRef = useRef<SVGSVGElement>(null)
 
@@ -115,6 +120,36 @@ export function UpiPaymentPanel({
     if (ok) setCopied('upi')
   }
 
+  async function handleDownloadQr() {
+    if (!uri || !targetUpiId) return
+    const svgEl = qrRef.current
+    if (!svgEl) return
+
+    let file: File | null = null
+    try {
+      file = await svgElementToPngFile(svgEl, 512)
+    } catch {
+      // QR PNG could not be rendered; fall through silently
+    }
+
+    if (file) {
+      try {
+        const url = URL.createObjectURL(file)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = 'yuno-upi-qr.png'
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        URL.revokeObjectURL(url)
+        setDownloaded(true)
+        return
+      } catch {
+        // Download failed silently
+      }
+    }
+  }
+
   async function handleShareQrImage() {
     if (!uri || !targetUpiId) return
     const svgEl = qrRef.current
@@ -122,7 +157,7 @@ export function UpiPaymentPanel({
 
     let file: File | null = null
     try {
-      file = await svgElementToPngFile(svgEl, 256)
+      file = await svgElementToPngFile(svgEl, 512)
     } catch {
       // QR PNG could not be rendered; fall through to text share
     }
@@ -163,9 +198,9 @@ export function UpiPaymentPanel({
   }
 
   return (
-    <section className="rounded-[1.25rem] border border-[#e5e3db] bg-[#f8f7f1] p-2.5 sm:rounded-[1.5rem] sm:p-4">
+    <section className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-6">
       <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
-        {viewerIsPayer ? `You pay ${friend.name}` : `${friend.name} pays you`}
+        {viewerIsPayer ? `Pay ${friend.name}` : `${friend.name} pays you`}
       </p>
 
       {!targetUpiId && (
@@ -219,27 +254,33 @@ export function UpiPaymentPanel({
 
       {validTargetUpi && (
         <>
-          <div className="mt-2.5 grid grid-cols-[128px_minmax(0,1fr)] gap-2.5 sm:mt-3 sm:grid-cols-[168px_minmax(0,1fr)] sm:gap-3">
-            {uri ? (
-              <div className="w-fit shrink-0 rounded-2xl border border-[#e5e3db] bg-white p-2 sm:p-3">
-                <QRCodeSVG
-                  ref={qrRef}
-                  value={uri}
-                  size={144}
-                  level="M"
-                  bgColor="#ffffff"
-                  fgColor="#20231d"
-                  title={`UPI payment QR code for ${targetUpiId}`}
-                  className="h-28 w-28 sm:h-36 sm:w-36"
-                />
-              </div>
-            ) : (
-              <div className="flex h-28 w-full items-center justify-center rounded-2xl border border-dashed border-[#d9d9d1] bg-white px-3 text-center text-xs leading-5 text-[#73766d] sm:h-36 sm:p-4">
-                Enter a valid amount above to generate a QR code.
-              </div>
-            )}
+          <div className="mt-3 flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+            {/* QR Code Card */}
+            <div
+              className="flex items-center justify-center rounded-2xl border border-[#e5e3db] bg-white p-6 sm:p-8 shadow-sm"
+            >
+              {uri ? (
+                <div className="relative inline-block p-2 bg-white rounded-xl">
+                  <QRCodeSVG
+                    ref={qrRef}
+                    value={uri}
+                    size={256}
+                    level="H"
+                    bgColor="#ffffff"
+                    fgColor="#20231d"
+                    title={`UPI payment QR code for ${targetUpiId}`}
+                    className="w-48 h-48"
+                  />
+                </div>
+              ) : (
+                <div className="flex h-48 w-48 items-center justify-center rounded-2xl border border-dashed border-[#d9d9d1] bg-[#f3f2eb] px-4 text-center text-xs leading-5 text-[#73766d]">
+                  Enter amount to generate QR
+                </div>
+              )}
+            </div>
 
-            <div className="min-w-0">
+            {/* UPI ID info */}
+            <div className="min-w-0 flex-1">
               <p className="text-xs text-[#73766d]">
                 {viewerIsPayer ? 'UPI ID' : 'Your UPI ID'}
               </p>
@@ -250,30 +291,47 @@ export function UpiPaymentPanel({
                 Scan the QR above, or share the QR code to request payment.
               </p>
             </div>
+          </div>
 
-            <div className="col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:col-start-2">
-              <button
-                type="button"
-                onClick={handleShareQrImage}
-                className={PRIMARY_ACTION}
-              >
-                <ExternalLink size={15} aria-hidden="true" />
-                Share QR code
-              </button>
-              <button
-                type="button"
-                onClick={handleCopyUpiId}
-                aria-label={copied === 'upi' ? 'UPI ID copied' : 'Copy UPI ID'}
-                className={SECONDARY_ACTION}
-              >
-                {copied === 'upi' ? (
-                  <Check size={15} aria-hidden="true" />
-                ) : (
-                  <Copy size={15} aria-hidden="true" />
-                )}
-                {copied === 'upi' ? 'Copied' : 'Copy UPI ID'}
-              </button>
-            </div>
+          {/* Action buttons */}
+          <div className="mt-4 flex flex-wrap gap-2 sm:col-span-1 sm:col-start-2">
+            <button
+              type="button"
+              onClick={handleDownloadQr}
+              disabled={!uri}
+              className={PRIMARY_ACTION}
+              aria-label={downloaded ? 'QR downloaded' : 'Download QR code'}
+            >
+              {downloaded ? (
+                <Check size={15} aria-hidden="true" />
+              ) : (
+                <Download size={15} aria-hidden="true" />
+              )}
+              {downloaded ? 'Downloaded' : 'Download QR'}
+            </button>
+            <button
+              type="button"
+              onClick={handleShareQrImage}
+              disabled={!uri}
+              className={PRIMARY_ACTION}
+            >
+              <ExternalLink size={15} aria-hidden="true" />
+              Share QR code
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyUpiId}
+              disabled={!targetUpiId}
+              aria-label={copied === 'upi' ? 'UPI ID copied' : 'Copy UPI ID'}
+              className={SECONDARY_ACTION}
+            >
+              {copied === 'upi' ? (
+                <Check size={15} aria-hidden="true" />
+              ) : (
+                <Copy size={15} aria-hidden="true" />
+              )}
+              {copied === 'upi' ? 'Copied' : 'Copy UPI ID'}
+            </button>
           </div>
         </>
       )}
