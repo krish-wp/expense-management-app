@@ -23,11 +23,22 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Refresh tokens are short-lived (15m) and rotated with reuse detection,
+// so legitimate multi-tab usage can trigger multiple refreshes. Allow a
+// higher limit than login/signup to avoid false positives.
+const refreshLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  message: { error: "Too many refresh attempts, please try again later" },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 authRouter.post("/signup", authLimiter, idempotencyMiddleware, signupHandler);
 authRouter.post("/login", authLimiter, idempotencyMiddleware, loginHandler);
 authRouter.post("/forgot-password", authLimiter, forgotPasswordHandler);
 authRouter.post("/reset-password/:token", authLimiter, resetPasswordHandler);
-authRouter.post("/refresh", authLimiter, refreshHandler);
+authRouter.post("/refresh", refreshLimiter, refreshHandler);
 authRouter.post("/logout", authLimiter, logoutHandler);
 authRouter.get("/me", requireAuth, meHandler);
 authRouter.patch("/password", requireAuth, idempotencyMiddleware, changePasswordHandler);
