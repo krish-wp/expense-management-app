@@ -66,6 +66,65 @@ app.use("/events", eventsRouter);
 app.use("/admin", adminRouter);
 app.use(errorHandler);
 
-app.listen(port, () => {
+const server = app.listen(port, () => {
   console.log(`API listening on http://localhost:${port}`);
+});
+
+let shuttingDown = false;
+
+async function gracefulShutdown(signal: string): Promise<void> {
+  if (shuttingDown) return;
+  shuttingDown = true;
+
+  process.stderr.write(`[SHUTDOWN] gracefulShutdown started: ${signal}\n`);
+
+  // Force exit if graceful shutdown takes too long (protects against hung
+  // SSE connections or long-running requests during deploys).
+  const forceExitTimer = setTimeout(() => {
+    process.stderr.write("[SHUTDOWN] Timed out, forcing exit 1\n");
+    process.exit(1);
+  }, 30_000);
+  forceExitTimer.unref();
+
+  // Stop accepting new connections.
+  try {
+    await new Promise<void>((resolve) => {
+      server.close(() => {
+        process.stderr.write("[SHUTDOWN] HTTP server closed\n");
+        resolve();
+      });
+    });
+  } catch (err) {
+    process.stderr.write(`[SHUTDOWN] Error closing HTTP server: ${err}\n`);
+  }
+
+  // Disconnect Prisma (closes DB connections).
+  try {
+    await prisma.$disconnect();
+    process.stderr.write("[SHUTDOWN] Prisma client disconnected\n");
+  } catch (err) {
+    process.stderr.write(`[SHUTDOWN] Error disconnecting Prisma: ${err}\n`);
+  }
+
+  process.stderr.write("[SHUTDOWN] Graceful shutdown complete, exiting 0\n");
+  process.exit(0);
+}
+
+process.stderr.write(`[BOOT] Registering SIGTERM/SIGINT handlers, PID=${process.pid}\n`);
+
+process.on("SIGTERM", () => {
+  process.stderr.write(`[SHUTDOWN] Received SIGTERM, PID=${process.pid}\n`);
+  void gracefulShutdown("SIGTERM").catch((err) => {
+    process.stderr.write(`[SHUTDOWN] Unhandled error: ${err}\n`);
+    process.exit(1);
+  });
+});
+process.stderr.write(`[BOOT] SIGTERM handler registered\n`);
+
+process.on("SIGINT", () => {
+  process.stderr.write(`[SHUTDOWN] Received SIGINT, PID=${process.pid}\n`);
+  void gracefulShutdown("SIGINT").catch((err) => {
+    process.stderr.write(`[SHUTDOWN] Unhandled error: ${err}\n`);
+    process.exit(1);
+  });
 });
