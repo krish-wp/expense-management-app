@@ -13,7 +13,8 @@ if (!rawAccessSecret) {
       "JWT_ACCESS_SECRET must be set to a strong, unique value in production.",
     );
   }
-  accessSecret = require("node:crypto").randomBytes(32).toString("base64");
+  const { randomBytes } = await import("node:crypto");
+  accessSecret = randomBytes(32).toString("base64");
   console.warn(
     "WARNING: JWT_ACCESS_SECRET is not set. Generated a random dev secret. " +
       "Set JWT_ACCESS_SECRET to a strong, unique value before deploying to production.",
@@ -28,7 +29,8 @@ if (!rawRefreshSecret) {
       "JWT_REFRESH_SECRET must be set to a strong, unique value in production.",
     );
   }
-  refreshSecret = require("node:crypto").randomBytes(32).toString("base64");
+  const { randomBytes } = await import("node:crypto");
+  refreshSecret = randomBytes(32).toString("base64");
   console.warn(
     "WARNING: JWT_REFRESH_SECRET is not set. Generated a random dev secret. " +
       "Set JWT_REFRESH_SECRET to a strong, unique value before deploying to production.",

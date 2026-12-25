@@ -125,8 +125,29 @@ export async function rotateRefreshToken(
   const tokenHash = hashToken(rawToken);
 
   // Lock the row to prevent concurrent refresh race conditions.
-  const existing = await tx.refreshToken.findUnique({
-    where: { tokenHash },
+  // FOR UPDATE ensures only one request can rotate a given token at a time;
+  // concurrent requests wait, then see the revoked token and trigger reuse
+  // detection.
+  const existingResult = await tx.$queryRawUnsafe(
+    `SELECT * FROM "RefreshToken" WHERE "tokenHash" = $1 FOR UPDATE`,
+    tokenHash,
+  ) as {
+    id: string;
+    tokenHash: string;
+    userId: string;
+    familyId: string;
+    expiresAt: Date;
+    revokedAt: Date | null;
+    replacedByHash: string | null;
+    createdAt: Date;
+  }[];
+  const existing = existingResult[0] ?? null;
+
+  log.debug("Refresh token lookup", {
+    tokenHash: tokenHash.substring(0, 16),
+    found: !!existing,
+    existingRevokedAt: existing?.revokedAt,
+    existingFamilyId: existing?.familyId,
   });
 
   if (!existing) {
@@ -139,7 +160,7 @@ export async function rotateRefreshToken(
 
   // Reuse detection: if already revoked, revoke the entire family.
   if (existing.revokedAt !== null) {
-    await tx.refreshToken.updateMany({
+    const revokedCount = await tx.refreshToken.updateMany({
       where: {
         familyId: existing.familyId,
         revokedAt: null,
@@ -149,6 +170,8 @@ export async function rotateRefreshToken(
     log.warn("Refresh token reuse detected — family revoked", {
       userId: existing.userId,
       familyId: existing.familyId,
+      revokedCount: revokedCount.count,
+      presentedTokenHash: tokenHash.substring(0, 16),
     });
     throw new AuthError(401, "Token reuse detected — session revoked");
   }
