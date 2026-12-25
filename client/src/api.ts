@@ -636,6 +636,7 @@ export const api = {
       { cache: 'no-store' },
     ),
   logout: () => request<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
+  refresh: () => request<{ accessToken: string }>('/auth/refresh', { method: 'POST' }),
 }
 
 /** ── Admin types ── */

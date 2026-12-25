@@ -103,7 +103,7 @@ export async function createSession(
     httpOnly: true,
     secure: isProd,
     sameSite: isProd ? "lax" : "lax",
-    path: "/api/auth",
+    path: "/",
     maxAge: REFRESH_TOKEN_EXPIRY_MS,
   });
 
@@ -205,7 +205,7 @@ export async function rotateRefreshToken(
     httpOnly: true,
     secure: isProd,
     sameSite: isProd ? "lax" : "lax",
-    path: "/api/auth",
+    path: "/",
     maxAge: REFRESH_TOKEN_EXPIRY_MS,
   });
 

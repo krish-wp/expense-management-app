@@ -29,16 +29,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!getAccessToken()) {
+    const initAuth = async () => {
+      const token = getAccessToken()
+
+      if (token) {
+        // We have an access token — validate it via /me
+        try {
+          const { user } = await api.me()
+          setUser(user)
+        } catch {
+          // /me failed (expired/invalid token) — try refreshing via cookie
+          await refreshAndSetUser()
+        }
+      } else {
+        // No access token in memory — try to refresh via HttpOnly cookie
+        await refreshAndSetUser()
+      }
       setLoading(false)
-      return
     }
-    api
-      .me()
-      .then(({ user }) => setUser(user))
-      .catch(() => clearAccessToken())
-      .finally(() => setLoading(false))
+
+    initAuth()
   }, [])
+
+  async function refreshAndSetUser() {
+    try {
+      const { accessToken } = await api.refresh()
+      setAccessToken(accessToken)
+      const { user } = await api.me()
+      setUser(user)
+    } catch {
+      clearAccessToken()
+      setUser(null)
+    }
+  }
 
   const login = useCallback(async (email: string, password: string) => {
     const { accessToken, user } = await api.login({ email, password })
