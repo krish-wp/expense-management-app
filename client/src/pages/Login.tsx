@@ -199,6 +199,14 @@ export function Login() {
             {error}
           </p>
         )}
+        <p className="text-right">
+          <Link
+            to={`/forgot-password?next=${encodeURIComponent(next)}`}
+            className="text-xs font-semibold text-[#405424] underline decoration-[#b4c58a] underline-offset-4 hover:text-[#20231d]"
+          >
+            Forgot password?
+          </Link>
+        </p>
         <button
           type="submit"
           disabled={pending}

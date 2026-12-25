@@ -4,8 +4,10 @@ import { requireAuth } from '../../shared/http.js';
 import { idempotencyMiddleware } from '../../shared/idempotency.js';
 import {
   changePasswordHandler,
+  forgotPasswordHandler,
   loginHandler,
   meHandler,
+  resetPasswordHandler,
   signupHandler,
 } from './controller.js';
 
@@ -21,5 +23,7 @@ const authLimiter = rateLimit({
 
 authRouter.post('/signup', authLimiter, idempotencyMiddleware, signupHandler);
 authRouter.post('/login', authLimiter, idempotencyMiddleware, loginHandler);
+authRouter.post('/forgot-password', authLimiter, forgotPasswordHandler);
+authRouter.post('/reset-password/:token', authLimiter, resetPasswordHandler);
 authRouter.get('/me', requireAuth, meHandler);
 authRouter.patch('/password', requireAuth, idempotencyMiddleware, changePasswordHandler);

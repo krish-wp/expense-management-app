@@ -5,9 +5,11 @@ import { userId } from "../../shared/http.js";
 import {
   changePassword,
   credentialsSchema,
+  forgotPassword,
   isFailure,
   login,
   me,
+  resetPassword,
   signup,
   signupSchema,
 } from "./service.js";
@@ -67,6 +69,44 @@ export async function changePasswordHandler(req: Request, res: Response) {
     parsed.data.currentPassword,
     parsed.data.newPassword,
   );
+  if (isFailure(result)) {
+    res.status(result.status).json({ error: result.error });
+    return;
+  }
+  res.json({ ok: true });
+}
+
+const forgotPasswordSchema = z.object({
+  email: z.string().email(),
+});
+
+const resetPasswordSchema = z.object({
+  token: z.string().min(1),
+  newPassword: z.string().min(8),
+});
+
+export async function forgotPasswordHandler(req: Request, res: Response) {
+  const parsed = forgotPasswordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    badRequest(res, "email required");
+    return;
+  }
+
+  const result = await forgotPassword(parsed.data.email);
+  res.status(result.status).json({ token: result.token });
+}
+
+export async function resetPasswordHandler(req: Request, res: Response) {
+  const parsed = resetPasswordSchema.safeParse({
+    ...req.body,
+    token: req.params.token,
+  });
+  if (!parsed.success) {
+    badRequest(res, "token and newPassword required");
+    return;
+  }
+
+  const result = await resetPassword(parsed.data.token, parsed.data.newPassword);
   if (isFailure(result)) {
     res.status(result.status).json({ error: result.error });
     return;

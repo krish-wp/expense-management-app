@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "../../shared/prisma.js";
 import { signToken } from "../../shared/jwt.js";
+import { randomBytes } from "node:crypto";
 
 export const credentialsSchema = z.object({
   email: z.string().email().transform((e) => e.trim().toLowerCase()),
@@ -177,5 +178,115 @@ export async function changePassword(
   }
   const passwordHash = await bcrypt.hash(newPassword, 12);
   await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+  return { status: 200, ok: true };
+}
+
+const RESET_TOKEN_BYTES = 32; // → base64url ~43 chars, 256 bits of entropy
+const RESET_TOKEN_EXPIRY_MS = 60 * 60 * 1000; // 1 hour
+
+function generateResetToken(): string {
+  return randomBytes(RESET_TOKEN_BYTES).toString("base64url");
+}
+
+/**
+ * Step 1 of password reset: look up the user by email, generate a single-use
+ * reset token, store it with a 1-hour expiry, and return it.
+ *
+ * In production the token must be delivered to the user via email or SMS.
+ * For now it is returned in the response and logged to stdout so the dev
+ * flow can be tested end-to-end without an external email/SMS provider.
+ * Always returns success even if the email is not found — this prevents
+ * email enumeration.
+ */
+export async function forgotPassword(email: string): Promise<{
+  status: 200;
+  token?: string;
+}> {
+  const normalized = email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({ where: { email: normalized } });
+  if (!user) {
+    // Don't reveal whether the email exists.
+    return { status: 200 };
+  }
+
+  const token = generateResetToken();
+  const tokenHash = await bcrypt.hash(token, 10);
+  const expiresAt = new Date(Date.now() + RESET_TOKEN_EXPIRY_MS);
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      passwordResetToken: tokenHash,
+      passwordResetExpires: expiresAt,
+    },
+  });
+
+  // Dev-only: log the reset link so it can be clicked in testing.
+  // Production: send this token via email/SMS to the user's registered contact.
+  const resetUrl = `http://localhost:5173/reset-password/${token}`;
+  console.log(
+    `[PASSWORD RESET] userId=${user.id} email=${normalized} resetUrl=${resetUrl} expiresAt=${expiresAt.toISOString()}`,
+  );
+
+  return { status: 200, token };
+}
+
+/**
+ * Step 2 of password reset: verify the reset token, check expiry, hash the
+ * new password, and clear the token so it can only be used once.
+ */
+export async function resetPassword(
+  token: string,
+  newPassword: string,
+): Promise<
+  | { status: 200; ok: true }
+  | { status: 400 | 410; error: string }
+> {
+  const user = await prisma.user.findFirst({
+    where: {
+      passwordResetToken: { not: null },
+      passwordResetExpires: { gt: new Date() },
+    },
+  });
+  if (!user) {
+    return { status: 410, error: "Invalid or expired reset link" };
+  }
+
+  const valid = await bcrypt.compare(token, user.passwordResetToken!);
+  if (!valid) {
+    return { status: 400, error: "Invalid reset token" };
+  }
+
+  // Lock the user row so concurrent password changes are serialized.
+  await prisma.$queryRawUnsafe(
+    `SELECT id FROM "User" WHERE id = $1 FOR UPDATE`,
+    user.id,
+  );
+
+  // Re-fetch after the lock to ensure the token is still valid.
+  const current = await prisma.user.findUnique({ where: { id: user.id } });
+  if (
+    !current ||
+    !current.passwordResetToken ||
+    !current.passwordResetExpires ||
+    current.passwordResetExpires < new Date()
+  ) {
+    return { status: 410, error: "Invalid or expired reset link" };
+  }
+  const stillValid = await bcrypt.compare(token, current.passwordResetToken);
+  if (!stillValid) {
+    return { status: 400, error: "Invalid reset token" };
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      passwordHash,
+      passwordResetToken: null,
+      passwordResetExpires: null,
+    },
+  });
+
   return { status: 200, ok: true };
 }

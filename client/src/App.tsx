@@ -13,6 +13,7 @@ import { ToastProvider } from './components/Toast'
 import { useBackButton } from './hooks/useBackButton'
 import { Activity } from './pages/Activity'
 import { ExpenseDetail } from './pages/ExpenseDetail'
+import { ForgotPassword } from './pages/ForgotPassword'
 import { Friend } from './pages/Friend'
 import { Friends } from './pages/Friends'
 import { Home } from './pages/Home'
@@ -22,6 +23,7 @@ import { Login } from './pages/Login'
 import { Notifications } from './pages/Notifications'
 import { Profile } from './pages/Profile'
 import { Requests } from './pages/Requests'
+import { ResetPassword } from './pages/ResetPassword'
 import { Signup } from './pages/Signup'
 import { Spinner } from './components/Spinner'
 import { AdminDashboard } from './pages/admin/Dashboard'
@@ -88,6 +90,8 @@ export default function App() {
             <Route path="/expenses/:expenseId" element={<ExpenseDetail />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password/:token" element={<ResetPassword />} />
           </Route>
           <Route element={<AdminLayoutRoute />}>
             <Route path="/admin" element={<AdminDashboard />} />

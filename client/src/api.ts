@@ -198,6 +198,16 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify(body),
     }),
+  forgotPassword: (email: string) =>
+    request<{ ok: boolean }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+  resetPassword: (token: string, newPassword: string) =>
+    request<{ ok: boolean }>('/auth/reset-password/' + encodeURIComponent(token), {
+      method: 'POST',
+      body: JSON.stringify({ newPassword }),
+    }),
   searchUser: (email: string) =>
     request<{ user: User | null }>(
       `/users/search?email=${encodeURIComponent(email)}`,
