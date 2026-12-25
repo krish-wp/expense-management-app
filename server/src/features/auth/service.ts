@@ -8,6 +8,7 @@ import {
 import { randomBytes, randomUUID } from "node:crypto";
 import { createHash } from "node:crypto";
 import { createLogger } from "../../shared/logger.js";
+import { sendSms } from "../../shared/sms.js";
 import type { Response } from "express";
 
 const log = createLogger("yuno-auth");
@@ -86,7 +87,7 @@ export async function createSession(
   const tokenHash = hashToken(rawRefreshToken);
   const expiresAt = new Date(Date.now() + REFRESH_TOKEN_EXPIRY_MS);
 
-  await tx.refreshToken.create({
+  await prisma.refreshToken.create({
     data: {
       tokenHash,
       userId,
@@ -97,7 +98,6 @@ export async function createSession(
 
   const accessToken = signAccessToken(userId);
 
-  // Set HttpOnly cookie for the refresh token.
   const isProd = process.env.NODE_ENV === "production";
   res.cookie("refresh_token", rawRefreshToken, {
     httpOnly: true,
@@ -125,25 +125,13 @@ export async function rotateRefreshToken(
   const tokenHash = hashToken(rawToken);
 
   // Lock the row to prevent concurrent refresh race conditions.
-  // FOR UPDATE ensures only one request can rotate a given token at a time;
-  // concurrent requests wait, then see the revoked token and trigger reuse
-  // detection.
   const existingResult = await tx.$queryRawUnsafe(
     `SELECT * FROM "RefreshToken" WHERE "tokenHash" = $1 FOR UPDATE`,
     tokenHash,
-  ) as {
-    id: string;
-    tokenHash: string;
-    userId: string;
-    familyId: string;
-    expiresAt: Date;
-    revokedAt: Date | null;
-    replacedByHash: string | null;
-    createdAt: Date;
-  }[];
+  );
   const existing = existingResult[0] ?? null;
 
-  log.debug("Refresh token lookup", {
+  log.debug("Refresh token load", {
     tokenHash: tokenHash.substring(0, 16),
     found: !!existing,
     existingRevokedAt: existing?.revokedAt,
@@ -257,10 +245,7 @@ export async function signup(
 
   const phone = normalizePhone(input.phone);
   if (!phone) {
-    return {
-      status: 400,
-      error: "Enter a valid 10-digit mobile number",
-    };
+    return { status: 400, error: "Enter a valid 10-digit mobile number" };
   }
 
   const existingEmail = await prisma.user.findUnique({ where: { email } });
@@ -412,6 +397,7 @@ export async function forgotPassword(email: string): Promise<{
   const normalized = email.trim().toLowerCase();
   const user = await prisma.user.findUnique({ where: { email: normalized } });
   if (!user) {
+    // Don't reveal whether the email exists.
     return { status: 200 };
   }
 
@@ -427,10 +413,13 @@ export async function forgotPassword(email: string): Promise<{
     },
   });
 
+  // Dev-only: log the reset link so it can be clicked in testing.
+  // Production: send this token via email/SMS to the user's registered contact.
+  const resetUrl = `http://localhost:5173/reset-password/${token}`;
   log.info("Password reset link generated", {
     userId: user.id,
     email: normalized,
-    resetUrl: `http://localhost:5173/reset-password/${token}`,
+    resetUrl,
     expiresAt: expiresAt.toISOString(),
   });
 
@@ -493,4 +482,140 @@ export async function resetPassword(
   });
 
   return { status: 200, ok: true };
+}
+
+// ============================================================================
+// OTP Authentication
+// ============================================================================
+
+const OTP_CODE_LENGTH = 6;
+const OTP_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
+const OTP_MAX_ATTEMPTS = 5;
+
+function generateOtp(): string {
+  let code = "";
+  for (let i = 0; i < OTP_CODE_LENGTH; i++) {
+    code += Math.floor(Math.random() * 10);
+  }
+  return code;
+}
+
+/**
+ * Step 1 of OTP auth: generate a 6-digit code, hash it, store with expiry,
+ * and send via SMS. Returns success even if phone doesn't exist yet
+ * (to avoid phone enumeration).
+ */
+export async function sendOtp(
+  phone: string,
+  purpose: "SIGNUP" | "LOGIN" | "PASSWORD_RESET",
+): Promise<{ status: 200; code?: string } | { status: 400; error: string }> {
+  const normalized = normalizePhone(phone);
+  if (!normalized) {
+    return { status: 400, error: "Enter a valid 10-digit mobile number" };
+  }
+
+  // Invalidate any existing unused OTPs for this phone + purpose
+  await prisma.oTP.updateMany({
+    where: { phone: normalized, purpose, used: false },
+    data: { used: true },
+  });
+
+  const code = generateOtp();
+  const codeHash = await bcrypt.hash(code, 10);
+  const expiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
+
+  await prisma.oTP.create({
+    data: {
+      phone: normalized,
+      codeHash,
+      purpose,
+      expiresAt,
+    },
+  });
+
+  // Send SMS
+  const message = `Your YUNO verification code is ${code}. It expires in 10 minutes. Do not share this code.`;
+  await sendSms(normalized, message);
+
+  log.info("OTP sent", { phone: normalized, purpose });
+
+  // In dev, return the code so it can be tested without SMS provider
+  return process.env.NODE_ENV === "production"
+    ? { status: 200 }
+    : { status: 200, code };
+}
+
+/**
+ * Step 2 of OTP auth: verify the code. If valid, mark as used and return
+ * the userId (if the phone is registered) or null (if phone needs signup).
+ */
+export async function verifyOtp(
+  phone: string,
+  code: string,
+  purpose: "SIGNUP" | "LOGIN" | "PASSWORD_RESET",
+): Promise<
+  | { status: 200; userId?: string; userExists: boolean }
+  | { status: 400 | 410; error: string }
+> {
+  const normalized = normalizePhone(phone);
+  if (!normalized) {
+    return { status: 400, error: "Enter a valid 10-digit mobile number" };
+  }
+
+  const otp = await prisma.oTP.findFirst({
+    where: {
+      phone: normalized,
+      purpose,
+      used: false,
+      expiresAt: { gt: new Date() },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  if (!otp) {
+    return { status: 410, error: "Invalid or expired verification code" };
+  }
+
+  const valid = await bcrypt.compare(code, otp.codeHash);
+  if (!valid) {
+    // Increment attempts, invalidate after max
+    await prisma.oTP.update({
+      where: { id: otp.id },
+      data: { attempts: { increment: 1 } },
+    });
+
+    const updated = await prisma.oTP.findUnique({ where: { id: otp.id } });
+    if (updated && updated.attempts >= OTP_MAX_ATTEMPTS) {
+      await prisma.oTP.update({
+        where: { id: otp.id },
+        data: { used: true },
+      });
+    }
+    return { status: 400, error: "Invalid verification code" };
+  }
+
+  // Mark as used
+  await prisma.oTP.update({
+    where: { id: otp.id },
+    data: { used: true },
+  });
+
+  // Check if user exists with this phone
+  const user = await prisma.user.findUnique({ where: { phone: normalized } });
+
+  return {
+    status: 200,
+    userId: user?.id,
+    userExists: !!user,
+  };
+}
+
+/**
+ * Resend OTP: invalidate existing unused OTPs and send a new one.
+ */
+export async function resendOtp(
+  phone: string,
+  purpose: "SIGNUP" | "LOGIN" | "PASSWORD_RESET",
+): Promise<{ status: 200; code?: string } | { status: 400; error: string }> {
+  return sendOtp(phone, purpose);
 }

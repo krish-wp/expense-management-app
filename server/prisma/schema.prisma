@@ -53,6 +53,7 @@ model User {
   passwordHash        String?
   failedLoginAttempts Int      @default(0)
   lockUntil           DateTime?
+  phoneVerified       Boolean  @default(false)
   passwordResetToken  String?  @unique
   passwordResetExpires DateTime?
   createdAt           DateTime @default(now())
@@ -70,8 +71,10 @@ model User {
   notificationsActed    Notification[] @relation("NotificationActor")
   invitations           Invitation[]   @relation("InvitationInviter")
   refreshTokens         RefreshToken[] @relation("RefreshTokenUser")
+  otps                  OTP[]          @relation("OTPUser")
 
   @@index([role])
+  @@index([phone])
 }
 
 model RefreshToken {
@@ -88,6 +91,24 @@ model RefreshToken {
 
   @@index([userId])
   @@index([familyId])
+}
+
+model OTP {
+  id           String   @id @default(cuid())
+  phone        String
+  codeHash     String
+  purpose      String   @default("LOGIN")
+  expiresAt    DateTime
+  used         Boolean  @default(false)
+  attempts     Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  user User?   @relation("OTPUser", fields: [userId], references: [id], onDelete: SetNull)
+  userId String?
+
+  @@index([phone])
+  @@index([phone, purpose])
+  @@index([expiresAt])
 }
 
 model Notification {

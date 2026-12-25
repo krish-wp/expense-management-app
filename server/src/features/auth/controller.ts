@@ -15,6 +15,9 @@ import {
   revokeSession,
   signup,
   signupSchema,
+  sendOtp,
+  verifyOtp,
+  resendOtp,
 } from "./service.js";
 
 export async function signupHandler(req: Request, res: Response) {
@@ -115,7 +118,7 @@ export async function refreshHandler(req: Request, res: Response) {
     res.json({ accessToken });
   } catch (err) {
     if (err instanceof AuthError) {
-      res.clearCookie("refresh_token", { path: "/api/auth" });
+      res.clearCookie("refresh_token", { path: "/" });
       res.status(err.status).json({ error: err.message });
       return;
     }
@@ -132,7 +135,7 @@ export async function logoutHandler(req: Request, res: Response) {
       // Ignore errors during logout
     }
   }
-  res.clearCookie("refresh_token", { path: "/api/auth" });
+  res.clearCookie("refresh_token", { path: "/" });
   res.status(204).end();
 }
 
@@ -172,6 +175,50 @@ export async function resetPasswordHandler(req: Request, res: Response) {
     return;
   }
   res.json({ ok: true });
+}
+
+const sendOtpSchema = z.object({
+  phone: z.string().min(1),
+  purpose: z.enum(["SIGNUP", "LOGIN", "PASSWORD_RESET"]),
+});
+
+const verifyOtpSchema = z.object({
+  phone: z.string().min(1),
+  code: z.string().min(6).max(6),
+  purpose: z.enum(["SIGNUP", "LOGIN", "PASSWORD_RESET"]),
+});
+
+export async function sendOtpHandler(req: Request, res: Response) {
+  const parsed = sendOtpSchema.safeParse(req.body);
+  if (!parsed.success) {
+    badRequest(res, "phone and purpose required");
+    return;
+  }
+
+  const result = await sendOtp(parsed.data.phone, parsed.data.purpose);
+  res.status(result.status).json(result);
+}
+
+export async function verifyOtpHandler(req: Request, res: Response) {
+  const parsed = verifyOtpSchema.safeParse(req.body);
+  if (!parsed.success) {
+    badRequest(res, "phone, code, and purpose required");
+    return;
+  }
+
+  const result = await verifyOtp(parsed.data.phone, parsed.data.code, parsed.data.purpose);
+  res.status(result.status).json(result);
+}
+
+export async function resendOtpHandler(req: Request, res: Response) {
+  const parsed = sendOtpSchema.safeParse(req.body);
+  if (!parsed.success) {
+    badRequest(res, "phone and purpose required");
+    return;
+  }
+
+  const result = await resendOtp(parsed.data.phone, parsed.data.purpose);
+  res.status(result.status).json(result);
 }
 
 // Prisma is imported here to avoid circular import issues with service.ts

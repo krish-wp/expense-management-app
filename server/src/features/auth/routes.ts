@@ -10,7 +10,10 @@ import {
   meHandler,
   refreshHandler,
   resetPasswordHandler,
+  resendOtpHandler,
+  sendOtpHandler,
   signupHandler,
+  verifyOtpHandler,
 } from "./controller.js";
 
 export const authRouter = Router();
@@ -40,5 +43,8 @@ authRouter.post("/forgot-password", authLimiter, forgotPasswordHandler);
 authRouter.post("/reset-password/:token", authLimiter, resetPasswordHandler);
 authRouter.post("/refresh", refreshLimiter, refreshHandler);
 authRouter.post("/logout", authLimiter, logoutHandler);
+authRouter.post("/send-otp", authLimiter, sendOtpHandler);
+authRouter.post("/verify-otp", authLimiter, verifyOtpHandler);
+authRouter.post("/resend-otp", authLimiter, resendOtpHandler);
 authRouter.get("/me", requireAuth, meHandler);
 authRouter.patch("/password", requireAuth, idempotencyMiddleware, changePasswordHandler);
