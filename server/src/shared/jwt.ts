@@ -57,7 +57,11 @@ export function signRefreshToken(userId: string, familyId: string): string {
 }
 
 export function verifyAccessToken(token: string): AccessTokenPayload {
-  return jwt.verify(token, accessSecret) as AccessTokenPayload;
+  const payload = jwt.verify(token, accessSecret) as AccessTokenPayload;
+  if (!payload || typeof payload.sub !== "string") {
+    throw new Error("Invalid token payload");
+  }
+  return payload;
 }
 
 export function verifyRefreshToken(token: string): RefreshTokenPayload {
@@ -75,3 +79,6 @@ export function validateAuthEnv() {
     JWT_REFRESH_SECRET: rawRefreshSecret,
   });
 }
+
+// Run env validation at import time so missing secrets fail fast.
+validateAuthEnv();

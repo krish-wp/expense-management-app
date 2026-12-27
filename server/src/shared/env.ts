@@ -3,6 +3,7 @@ import { z } from "zod";
 const isProduction = process.env.NODE_ENV === "production";
 
 const envSchema = z.object({
+  DATABASE_URL: z.string().url(),
   JWT_ACCESS_SECRET:
     isProduction ? z.string().min(1) : z.string().min(1).optional(),
   JWT_REFRESH_SECRET:
@@ -16,6 +17,7 @@ let env: Env;
 
 export function validateEnv() {
   const parsed = envSchema.safeParse({
+    DATABASE_URL: process.env.DATABASE_URL,
     JWT_ACCESS_SECRET: process.env.JWT_ACCESS_SECRET,
     JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET,
     CLIENT_ORIGIN: process.env.CLIENT_ORIGIN,

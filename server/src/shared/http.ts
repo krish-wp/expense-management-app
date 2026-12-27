@@ -11,8 +11,12 @@ export function requireAuth(req: Request, res: Response, next: NextFunction) {
   }
 
   try {
-    const { sub } = verifyAccessToken(header.slice(7));
-    (req as AuthedRequest).userId = sub;
+    const payload = verifyAccessToken(header.slice(7));
+    if (!payload || typeof payload.sub !== "string") {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+    (req as AuthedRequest).userId = payload.sub;
     next();
   } catch {
     res.status(401).json({ error: "Unauthorized" });
