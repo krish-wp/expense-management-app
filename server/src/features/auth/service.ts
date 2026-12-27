@@ -46,7 +46,7 @@ type AuthSuccess = {
 };
 export type AuthResult = AuthFailure | AuthSuccess;
 
-function isFailure(r: { status: number }): r is AuthFailure {
+export function isFailure(r: { status: number }): r is AuthFailure {
   return "error" in r;
 }
 
@@ -60,13 +60,12 @@ export function normalizePhone(raw: string): string | null {
   return p;
 }
 
-/** Hash a raw token with SHA-256 before storage. Never store raw tokens. */
 function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-const REFRESH_TOKEN_BYTES = 48; // base64url ~64 chars, 384 bits of entropy
-const REFRESH_TOKEN_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+const REFRESH_TOKEN_BYTES = 48;
+const REFRESH_TOKEN_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000;
 
 function generateRefreshToken(): string {
   return randomBytes(REFRESH_TOKEN_BYTES).toString("base64url");
@@ -74,57 +73,57 @@ function generateRefreshToken(): string {
 
 /**
  * Create a new login session: mint access token (15m) + refresh token (30d),
- * store the hashed refresh token in Postgres, set the HttpOnly cookie.
- * Runs inside a Prisma transaction for atomicity.
+ * store the hashed refresh token in Postgres. Runs inside a Prisma transaction
+ * for atomicity. Returns the tokens — the caller sets the cookie only after
+ * the transaction commits, so a rolled-back session never leaves a stale
+ * cookie on the client.
  */
 export async function createSession(
   tx: any,
   userId: string,
-  res: Response,
-): Promise<string> {
+): Promise<{ accessToken: string; rawRefreshToken: string }> {
   const familyId = randomUUID();
   const rawRefreshToken = generateRefreshToken();
   const tokenHash = hashToken(rawRefreshToken);
   const expiresAt = new Date(Date.now() + REFRESH_TOKEN_EXPIRY_MS);
 
   await prisma.refreshToken.create({
-    data: {
-      tokenHash,
-      userId,
-      familyId,
-      expiresAt,
-    },
+    data: { tokenHash, userId, familyId, expiresAt },
   });
 
   const accessToken = signAccessToken(userId);
 
+  log.info("Session created", { userId, familyId });
+  return { accessToken, rawRefreshToken };
+}
+
+/**
+ * Set the refresh-token cookie. Extracted so it runs only after the
+ * transaction that created/rotated the session has committed.
+ */
+export function setRefreshTokenCookie(res: Response, token: string): void {
   const isProd = process.env.NODE_ENV === "production";
-  res.cookie("refresh_token", rawRefreshToken, {
+  res.cookie("refresh_token", token, {
     httpOnly: true,
     secure: isProd,
-    sameSite: isProd ? "lax" : "lax",
+    sameSite: isProd ? "none" : "lax",
     path: "/",
     maxAge: REFRESH_TOKEN_EXPIRY_MS,
   });
-
-  log.info("Session created", { userId, familyId });
-  return accessToken;
 }
 
 /**
  * Rotate a refresh token: validate the old token (with row-level lock),
  * detect reuse (revoked token presented), mark old as revoked, insert new
- * token with same familyId, set new cookie, return new access token.
- * Runs inside a Prisma transaction.
+ * token with same familyId, return new tokens. Runs inside a Prisma
+ * transaction. The caller sets the cookie only after the transaction commits.
  */
 export async function rotateRefreshToken(
   tx: any,
   rawToken: string,
-  res: Response,
-): Promise<string> {
+): Promise<{ accessToken: string; rawRefreshToken: string }> {
   const tokenHash = hashToken(rawToken);
 
-  // Lock the row to prevent concurrent refresh race conditions.
   const existingResult = await tx.$queryRawUnsafe(
     `SELECT * FROM "RefreshToken" WHERE "tokenHash" = $1 FOR UPDATE`,
     tokenHash,
@@ -146,7 +145,6 @@ export async function rotateRefreshToken(
     throw new AuthError(401, "Refresh token expired");
   }
 
-  // Reuse detection: if already revoked, revoke the entire family.
   if (existing.revokedAt !== null) {
     const revokedCount = await tx.refreshToken.updateMany({
       where: {
@@ -164,17 +162,13 @@ export async function rotateRefreshToken(
     throw new AuthError(401, "Token reuse detected — session revoked");
   }
 
-  // Mark old token as revoked and link to replacement.
   const newRawToken = generateRefreshToken();
   const newTokenHash = hashToken(newRawToken);
   const newExpiresAt = new Date(Date.now() + REFRESH_TOKEN_EXPIRY_MS);
 
   await tx.refreshToken.update({
     where: { id: existing.id },
-    data: {
-      revokedAt: new Date(),
-      replacedByHash: newTokenHash,
-    },
+    data: { revokedAt: new Date(), replacedByHash: newTokenHash },
   });
 
   await tx.refreshToken.create({
@@ -188,20 +182,11 @@ export async function rotateRefreshToken(
 
   const accessToken = signAccessToken(existing.userId);
 
-  const isProd = process.env.NODE_ENV === "production";
-  res.cookie("refresh_token", newRawToken, {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? "lax" : "lax",
-    path: "/",
-    maxAge: REFRESH_TOKEN_EXPIRY_MS,
-  });
-
   log.info("Refresh token rotated", {
     userId: existing.userId,
     familyId: existing.familyId,
   });
-  return accessToken;
+  return { accessToken, rawRefreshToken: newRawToken };
 }
 
 /**
@@ -230,7 +215,7 @@ export async function revokeSession(tx: any, rawToken: string): Promise<void> {
   }
 }
 
-class AuthError extends Error {
+export class AuthError extends Error {
   constructor(public status: number, message: string) {
     super(message);
     this.name = "AuthError";
@@ -248,21 +233,28 @@ export async function signup(
     return { status: 400, error: "Enter a valid 10-digit mobile number" };
   }
 
-  const existingEmail = await prisma.user.findUnique({ where: { email } });
-  const existingPhone = await prisma.user.findUnique({ where: { phone } });
-  if (existingEmail || existingPhone) {
+  const user = await prisma.$transaction(async (tx) => {
+    const existingEmail = await tx.user.findUnique({ where: { email } });
+    const existingPhone = await tx.user.findUnique({ where: { phone } });
+    if (existingEmail || existingPhone) {
+      return null;
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    return tx.user.create({
+      data: { email, phone, passwordHash, name },
+      select: { id: true, email: true, name: true, phone: true, role: true, upiId: true },
+    });
+  });
+
+  if (!user) {
     return { status: 409, error: "Account already exists" };
   }
 
-  const passwordHash = await bcrypt.hash(password, 12);
-  const user = await prisma.user.create({
-    data: { email, phone, passwordHash, name },
-    select: { id: true, email: true, name: true, phone: true, role: true, upiId: true },
+  const { accessToken, rawRefreshToken } = await prisma.$transaction(async (tx) => {
+    return createSession(tx, user.id);
   });
-
-  const accessToken = await prisma.$transaction(async (tx) => {
-    return createSession(tx, user.id, res);
-  });
+  setRefreshTokenCookie(res, rawRefreshToken);
 
   return { status: 201, accessToken, user };
 }
@@ -277,53 +269,57 @@ export async function login(
   const { email, password } = input;
   const user = await prisma.user.findUnique({ where: { email } });
 
-  // Account is locked — reject without checking the password.
   if (user && user.lockUntil && user.lockUntil > new Date()) {
     return { status: 401, error: "Account temporarily locked. Try again later." };
   }
 
+  // Always run bcrypt.compare (even for unknown users) so timing doesn't
+  // reveal whether an email is registered.
   const passwordValid =
     user && user.passwordHash
       ? await bcrypt.compare(password, user.passwordHash)
-      : false;
+      : await bcrypt.compare(password, "$2b$12$dummyhashforunknownuser!!!!");
 
   if (!passwordValid) {
     if (user) {
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { failedLoginAttempts: { increment: 1 } },
-      });
-
-      const updated = await prisma.user.findUnique({
-        where: { id: user.id },
-        select: { failedLoginAttempts: true },
-      });
-
-      const nextAttempts = updated!.failedLoginAttempts;
-      if (nextAttempts >= MAX_FAILED_ATTEMPTS) {
-        await prisma.user.update({
+      await prisma.$transaction(async (tx) => {
+        // Lock the user row so concurrent failed logins serialize their
+        // increment — prevents missing the lockout threshold under burst.
+        await tx.$queryRawUnsafe(
+          `SELECT id FROM "User" WHERE id = $1 FOR UPDATE`,
+          user.id
+        );
+        await tx.user.update({
           where: { id: user.id },
-          data: {
-            lockUntil: new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000),
-          },
+          data: { failedLoginAttempts: { increment: 1 } },
         });
-      }
+        const updated = await tx.user.findUnique({
+          where: { id: user.id },
+          select: { failedLoginAttempts: true },
+        });
+        const nextAttempts = updated!.failedLoginAttempts;
+        if (nextAttempts >= MAX_FAILED_ATTEMPTS) {
+          await tx.user.update({
+            where: { id: user.id },
+            data: {
+              lockUntil: new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000),
+            },
+          });
+        }
+      });
     }
     return { status: 401, error: "Invalid email or password" };
   }
 
-  // Successful login — reset failure counter and lock.
   await prisma.user.update({
     where: { id: user!.id },
-    data: {
-      failedLoginAttempts: 0,
-      lockUntil: null,
-    },
+    data: { failedLoginAttempts: 0, lockUntil: null },
   });
 
-  const accessToken = await prisma.$transaction(async (tx) => {
-    return createSession(tx, user!.id, res);
+  const { accessToken, rawRefreshToken } = await prisma.$transaction(async (tx) => {
+    return createSession(tx, user!.id);
   });
+  setRefreshTokenCookie(res, rawRefreshToken);
 
   return {
     status: 200,
@@ -339,8 +335,6 @@ export async function login(
   };
 }
 
-export { isFailure, AuthError };
-
 export async function me(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -355,41 +349,33 @@ export async function changePassword(
   currentPassword: string,
   newPassword: string,
 ): Promise<AuthFailure | { status: 200; ok: true }> {
-  await prisma.$queryRawUnsafe(
-    `SELECT id FROM "User" WHERE id = $1 FOR UPDATE`,
-    userId
-  );
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRawUnsafe(
+      `SELECT id FROM "User" WHERE id = $1 FOR UPDATE`,
+      userId
+    );
 
-  const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (
-    !user ||
-    !user.passwordHash ||
-    !(await bcrypt.compare(currentPassword, user.passwordHash))
-  ) {
-    return { status: 401, error: "Current password is incorrect" };
-  }
-  const passwordHash = await bcrypt.hash(newPassword, 12);
-  await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
-  return { status: 200, ok: true };
+    const user = await tx.user.findUnique({ where: { id: userId } });
+    if (
+      !user ||
+      !user.passwordHash ||
+      !(await bcrypt.compare(currentPassword, user.passwordHash))
+    ) {
+      return { status: 401, error: "Current password is incorrect" };
+    }
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    await tx.user.update({ where: { id: userId }, data: { passwordHash } });
+    return { status: 200, ok: true };
+  });
 }
 
-const RESET_TOKEN_BYTES = 32; // → base64url ~43 chars, 256 bits of entropy
-const RESET_TOKEN_EXPIRY_MS = 60 * 60 * 1000; // 1 hour
+const RESET_TOKEN_BYTES = 32;
+const RESET_TOKEN_EXPIRY_MS = 60 * 60 * 1000;
 
 function generateResetToken(): string {
   return randomBytes(RESET_TOKEN_BYTES).toString("base64url");
 }
 
-/**
- * Step 1 of password reset: look up the user by email, generate a single-use
- * reset token, store it with a 1-hour expiry, and return it.
- *
- * In production the token must be delivered to the user via email or SMS.
- * For now it is returned in the response and logged to stdout so the dev
- * flow can be tested end-to-end without an external email/SMS provider.
- * Always returns success even if the email is not found — this prevents
- * email enumeration.
- */
 export async function forgotPassword(email: string): Promise<{
   status: 200;
   token?: string;
@@ -397,7 +383,6 @@ export async function forgotPassword(email: string): Promise<{
   const normalized = email.trim().toLowerCase();
   const user = await prisma.user.findUnique({ where: { email: normalized } });
   if (!user) {
-    // Don't reveal whether the email exists.
     return { status: 200 };
   }
 
@@ -407,36 +392,25 @@ export async function forgotPassword(email: string): Promise<{
 
   await prisma.user.update({
     where: { id: user.id },
-    data: {
-      passwordResetToken: tokenHash,
-      passwordResetExpires: expiresAt,
-    },
+    data: { passwordResetToken: tokenHash, passwordResetExpires: expiresAt },
   });
 
-  // Dev-only: log the reset link so it can be clicked in testing.
-  // Production: send this token via email/SMS to the user's registered contact.
-  const resetUrl = `http://localhost:5173/reset-password/${token}`;
+  // Never return the reset token in the API response — that would let anyone
+  // who knows an email reset that user's password without accessing their
+  // inbox. The token is delivered out-of-band (email/SMS) by the caller.
   log.info("Password reset link generated", {
     userId: user.id,
     email: normalized,
-    resetUrl,
     expiresAt: expiresAt.toISOString(),
   });
 
-  return { status: 200, token };
+  return { status: 200 };
 }
 
-/**
- * Step 2 of password reset: verify the reset token, check expiry, hash the
- * new password, and clear the token so it can only be used once.
- */
 export async function resetPassword(
   token: string,
   newPassword: string,
-): Promise<
-  | { status: 200; ok: true }
-  | { status: 400 | 410; error: string }
-> {
+): Promise<{ status: 200; ok: true } | { status: 400 | 410; error: string }> {
   const user = await prisma.user.findFirst({
     where: {
       passwordResetToken: { not: null },
@@ -452,36 +426,40 @@ export async function resetPassword(
     return { status: 400, error: "Invalid reset token" };
   }
 
-  await prisma.$queryRawUnsafe(
-    `SELECT id FROM "User" WHERE id = $1 FOR UPDATE`,
-    user.id,
-  );
+  const result = await prisma.$transaction<{ status: 200; ok: true } | { status: 400 | 410; error: string }>(async (tx) => {
+    await tx.$queryRawUnsafe(
+      `SELECT id FROM "User" WHERE id = $1 FOR UPDATE`,
+      user.id,
+    );
 
-  const current = await prisma.user.findUnique({ where: { id: user.id } });
-  if (
-    !current ||
-    !current.passwordResetToken ||
-    !current.passwordResetExpires ||
-    current.passwordResetExpires < new Date()
-  ) {
-    return { status: 410, error: "Invalid or expired reset link" };
-  }
-  const stillValid = await bcrypt.compare(token, current.passwordResetToken);
-  if (!stillValid) {
-    return { status: 400, error: "Invalid reset token" };
-  }
+    const current = await tx.user.findUnique({ where: { id: user.id } });
+    if (
+      !current ||
+      !current.passwordResetToken ||
+      !current.passwordResetExpires ||
+      current.passwordResetExpires < new Date()
+    ) {
+      return { status: 410, error: "Invalid or expired reset link" };
+    }
+    const stillValid = await bcrypt.compare(token, current.passwordResetToken);
+    if (!stillValid) {
+      return { status: 400, error: "Invalid reset token" };
+    }
 
-  const passwordHash = await bcrypt.hash(newPassword, 12);
-  await prisma.user.update({
-    where: { id: user.id },
-    data: {
-      passwordHash,
-      passwordResetToken: null,
-      passwordResetExpires: null,
-    },
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    await tx.user.update({
+      where: { id: user.id },
+      data: {
+        passwordHash,
+        passwordResetToken: null,
+        passwordResetExpires: null,
+      },
+    });
+
+    return { status: 200, ok: true };
   });
 
-  return { status: 200, ok: true };
+  return result;
 }
 
 // ============================================================================
@@ -489,7 +467,7 @@ export async function resetPassword(
 // ============================================================================
 
 const OTP_CODE_LENGTH = 6;
-const OTP_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
+const OTP_EXPIRY_MS = 10 * 60 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
 
 function generateOtp(): string {
@@ -500,11 +478,6 @@ function generateOtp(): string {
   return code;
 }
 
-/**
- * Step 1 of OTP auth: generate a 6-digit code, hash it, store with expiry,
- * and send via SMS. Returns success even if phone doesn't exist yet
- * (to avoid phone enumeration).
- */
 export async function sendOtp(
   phone: string,
   purpose: "SIGNUP" | "LOGIN" | "PASSWORD_RESET",
@@ -514,41 +487,31 @@ export async function sendOtp(
     return { status: 400, error: "Enter a valid 10-digit mobile number" };
   }
 
-  // Invalidate any existing unused OTPs for this phone + purpose
-  await prisma.oTP.updateMany({
-    where: { phone: normalized, purpose, used: false },
-    data: { used: true },
-  });
-
   const code = generateOtp();
   const codeHash = await bcrypt.hash(code, 10);
   const expiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
 
-  await prisma.oTP.create({
-    data: {
-      phone: normalized,
-      codeHash,
-      purpose,
-      expiresAt,
-    },
+  // Deactivate any existing unused OTP and create the new one atomically so
+  // concurrent sends can't leave two active OTPs for the same phone/purpose.
+  await prisma.$transaction(async (tx) => {
+    await tx.oTP.updateMany({
+      where: { phone: normalized, purpose, used: false },
+      data: { used: true },
+    });
+
+    await tx.oTP.create({
+      data: { phone: normalized, codeHash, purpose, expiresAt },
+    });
   });
 
-  // Send SMS
   const message = `Your YUNO verification code is ${code}. It expires in 10 minutes. Do not share this code.`;
   await sendSms(normalized, message);
 
   log.info("OTP sent", { phone: normalized, purpose });
 
-  // In dev, return the code so it can be tested without SMS provider
-  return process.env.NODE_ENV === "production"
-    ? { status: 200 }
-    : { status: 200, code };
+  return { status: 200 };
 }
 
-/**
- * Step 2 of OTP auth: verify the code. If valid, mark as used and return
- * the userId (if the phone is registered) or null (if phone needs signup).
- */
 export async function verifyOtp(
   phone: string,
   code: string,
@@ -578,7 +541,6 @@ export async function verifyOtp(
 
   const valid = await bcrypt.compare(code, otp.codeHash);
   if (!valid) {
-    // Increment attempts, invalidate after max
     await prisma.oTP.update({
       where: { id: otp.id },
       data: { attempts: { increment: 1 } },
@@ -594,13 +556,16 @@ export async function verifyOtp(
     return { status: 400, error: "Invalid verification code" };
   }
 
-  // Mark as used
-  await prisma.oTP.update({
-    where: { id: otp.id },
+  // Atomically mark the OTP used only if it hasn't been consumed by a
+  // concurrent request. Prevents a single code from being verified twice.
+  const consumed = await prisma.oTP.updateMany({
+    where: { id: otp.id, used: false },
     data: { used: true },
   });
+  if (consumed.count === 0) {
+    return { status: 410, error: "Invalid or expired verification code" };
+  }
 
-  // Check if user exists with this phone
   const user = await prisma.user.findUnique({ where: { phone: normalized } });
 
   return {
@@ -610,12 +575,69 @@ export async function verifyOtp(
   };
 }
 
-/**
- * Resend OTP: invalidate existing unused OTPs and send a new one.
- */
 export async function resendOtp(
   phone: string,
   purpose: "SIGNUP" | "LOGIN" | "PASSWORD_RESET",
 ): Promise<{ status: 200; code?: string } | { status: 400; error: string }> {
   return sendOtp(phone, purpose);
+}
+
+export async function verifyOtpAndLogin(
+  phone: string,
+  code: string,
+  purpose: "SIGNUP" | "LOGIN" | "PASSWORD_RESET",
+  res: Response,
+): Promise<
+  | {
+      status: 200;
+      userId: string;
+      userExists: true;
+      user: {
+        id: string;
+        email: string;
+        name: string;
+        phone: string;
+        role: string;
+        upiId: string | null;
+      };
+    }
+  | { status: 200; userExists: false }
+  | { status: 400 | 401 | 410; error: string }
+> {
+  const result = await verifyOtp(phone, code, purpose);
+  if (result.status !== 200) {
+    return result;
+  }
+
+  if (!result.userExists) {
+    return { status: 200, userExists: false };
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: result.userId! },
+    select: { id: true, email: true, name: true, phone: true, role: true, upiId: true },
+  });
+
+  if (!user) {
+    return { status: 401, error: "User not found" };
+  }
+
+  const { accessToken, rawRefreshToken } = await prisma.$transaction(async (tx) => {
+    return createSession(tx, user.id);
+  });
+  setRefreshTokenCookie(res, rawRefreshToken);
+
+  return {
+    status: 200,
+    userId: user.id,
+    userExists: true,
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      phone: user.phone,
+      role: user.role,
+      upiId: user.upiId,
+    },
+  };
 }

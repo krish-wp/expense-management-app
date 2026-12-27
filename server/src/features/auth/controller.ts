@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import { badRequest, unauthorized } from "../../shared/errors.js";
 import { userId } from "../../shared/http.js";
+import { createLogger } from "../../shared/logger.js";
 import {
   AuthError,
   changePassword,
@@ -13,12 +14,15 @@ import {
   resetPassword,
   rotateRefreshToken,
   revokeSession,
+  setRefreshTokenCookie,
   signup,
   signupSchema,
   sendOtp,
   verifyOtp,
   resendOtp,
 } from "./service.js";
+
+const log = createLogger("yuno-auth-controller");
 
 export async function signupHandler(req: Request, res: Response) {
   const parsed = signupSchema.safeParse(req.body);
@@ -114,7 +118,10 @@ export async function refreshHandler(req: Request, res: Response) {
   }
 
   try {
-    const accessToken = await prismaRotateRefreshToken(rawToken, res);
+    const { accessToken, rawRefreshToken } = await prismaRotateRefreshToken(rawToken);
+    // Only set the cookie after the rotation transaction commits, so a
+    // rolled-back rotation never leaves a stale cookie on the client.
+    setRefreshTokenCookie(res, rawRefreshToken);
     res.json({ accessToken });
   } catch (err) {
     if (err instanceof AuthError) {
@@ -131,8 +138,10 @@ export async function logoutHandler(req: Request, res: Response) {
   if (rawToken) {
     try {
       await prismaRevokeSession(rawToken);
-    } catch {
-      // Ignore errors during logout
+    } catch (err) {
+      log.error("Failed to revoke session on logout", {
+        error: err instanceof Error ? err.message : String(err),
+      });
     }
   }
   res.clearCookie("refresh_token", { path: "/" });
@@ -156,7 +165,11 @@ export async function forgotPasswordHandler(req: Request, res: Response) {
   }
 
   const result = await forgotPassword(parsed.data.email);
-  res.status(result.status).json({ token: result.token });
+  if (result.token) {
+    res.status(result.status).json({ token: result.token });
+  } else {
+    res.status(result.status).json({});
+  }
 }
 
 export async function resetPasswordHandler(req: Request, res: Response) {
@@ -224,9 +237,12 @@ export async function resendOtpHandler(req: Request, res: Response) {
 // Prisma is imported here to avoid circular import issues with service.ts
 import { prisma } from "../../shared/prisma.js";
 
-async function prismaRotateRefreshToken(rawToken: string, res: Response): Promise<string> {
+async function prismaRotateRefreshToken(rawToken: string): Promise<{
+  accessToken: string;
+  rawRefreshToken: string;
+}> {
   return prisma.$transaction(async (tx) => {
-    return rotateRefreshToken(tx, rawToken, res);
+    return rotateRefreshToken(tx, rawToken);
   });
 }
 
