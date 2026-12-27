@@ -37,7 +37,7 @@ export function PendingSettlement({
     .join(' · ')
 
   return (
-    <article className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5">
+    <article className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5">
       <div className="flex items-start gap-3">
         <span
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f1f0e9] text-[#59604f]"
@@ -103,7 +103,7 @@ export function PendingSettlement({
                 type="button"
                 disabled={busy}
                 onClick={() => setConfirming(null)}
-                className="rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
+                className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
               >
                 Cancel
               </button>
@@ -117,7 +117,7 @@ export function PendingSettlement({
               type="button"
               disabled={busy}
               onClick={() => onConfirm(s.id)}
-              className="flex-1 rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition"
+              className="flex-1 rounded-xl bg-[#526832] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] disabled:opacity-50 transition"
             >
               {busy ? 'Confirming…' : 'Confirm received'}
             </button>
@@ -125,7 +125,7 @@ export function PendingSettlement({
               type="button"
               disabled={busy}
               onClick={() => setConfirming('reject')}
-              className="flex-1 rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
+              className="flex-1 rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
             >
               Reject
             </button>
@@ -151,7 +151,7 @@ export function PendingSettlement({
                 type="button"
                 disabled={busy}
                 onClick={() => setConfirming(null)}
-                className="rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
+                className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
               >
                 Cancel
               </button>
@@ -164,7 +164,7 @@ export function PendingSettlement({
             type="button"
             disabled={busy}
             onClick={() => setConfirming('withdraw')}
-            className="rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
+            className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
           >
             Withdraw
           </button>

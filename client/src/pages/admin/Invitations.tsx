@@ -81,7 +81,7 @@ export function AdminInvitations() {
     return (
       <AdminLayout>
         <AdminPageHeader eyebrow="Invitation management" title="All invitations" />
-        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 space-y-3">
+        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="flex gap-4">
               <Skeleton className="w-24 h-4" />
@@ -98,7 +98,7 @@ export function AdminInvitations() {
     return (
       <AdminLayout>
         <AdminPageHeader eyebrow="Invitation management" title="All invitations" />
-        <div className="rounded-[1.5rem] border border-[#fecaca] bg-[#fef2f2] p-6 text-[#991b1b]">
+        <div className="rounded-[1.5rem] border-0 bg-[#991b1b]/10 p-6 text-[#991b1b]">
           <p className="font-semibold">Couldn't load invitations</p>
           <p className="mt-1 text-sm">{error}</p>
         </div>
@@ -121,7 +121,7 @@ export function AdminInvitations() {
       />
 
       {invitations.length === 0 ? (
-        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
+        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb]">
           <EmptyState
             icon={Mail}
             title="No invitations yet"
@@ -164,7 +164,7 @@ export function AdminInvitations() {
                     {!inv.revokedAt && !inv.expired ? (
                       <button
                         onClick={() => setConfirmRevoke(inv)}
-                        className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#8e4236] hover:bg-[#fae8e4] active:scale-[.98] transition"
+                        className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#8e4236] hover:bg-[#8e4236]/10 active:scale-[.98] transition"
                       >
                         Revoke
                       </button>
@@ -182,7 +182,7 @@ export function AdminInvitations() {
             <button
               onClick={loadMore}
               disabled={loadingMore}
-              className="rounded-xl border border-[#d9d9d1] bg-white px-6 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition disabled:opacity-50"
+              className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-6 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition disabled:opacity-50"
             >
               {loadingMore ? "Loading…" : "Load more"}
             </button>

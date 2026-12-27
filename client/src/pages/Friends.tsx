@@ -70,20 +70,20 @@ export function Friends() {
     const b = balances.get(f.id)
     if (!b || b.netPaise === 0) {
       return (
-        <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-500 whitespace-nowrap">
+        <span className="rounded-full bg-[#f1f0e9] px-3 py-1 text-xs font-semibold text-[#73766d] whitespace-nowrap">
           Settled
         </span>
       )
     }
     if (b.netPaise > 0) {
       return (
-        <span className="rounded-full bg-[#edf6da] px-3 py-1 text-xs font-semibold text-[#405424] tabular-nums whitespace-nowrap">
+        <span className="rounded-full bg-[#526832]/10 px-3 py-1 text-xs font-semibold text-[#405424] tabular-nums whitespace-nowrap">
           Owed {formatPaise(b.netPaise)}
         </span>
       )
     }
     return (
-      <span className="rounded-full bg-[#fae8e4] px-3 py-1 text-xs font-semibold text-[#8e4236] tabular-nums whitespace-nowrap">
+      <span className="rounded-full bg-[#8e4236]/10 px-3 py-1 text-xs font-semibold text-[#8e4236] tabular-nums whitespace-nowrap">
         You owe {formatPaise(-b.netPaise)}
       </span>
     )
@@ -116,13 +116,13 @@ export function Friends() {
       </header>
 
       {error && (
-        <p className="mb-4 rounded-xl border border-[#f0d7d0] bg-[#fae8e4] px-4 py-3 text-sm text-[#8e4236]" role="alert">
+        <p className="mb-4 rounded-xl border-0 bg-[#8e4236]/10 px-4 py-3 text-sm text-[#8e4236]" role="alert">
           {error}
         </p>
       )}
 
       {itemsLoading || balancesLoading ? (
-        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 space-y-3">
+        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="flex items-center gap-3 px-4 py-4 first:border-t-0 border-t border-[#eeece5]">
               <Skeleton className="shrink-0" width="40px" height="40px" radius="full" />
@@ -138,7 +138,7 @@ export function Friends() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-7">
+        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5 sm:p-7">
           <EmptyState
             icon={Users}
             accent
@@ -147,7 +147,7 @@ export function Friends() {
             action={
               <Link
                 to="/"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition touch-active"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#526832] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] transition touch-active"
               >
                 <UserPlus size={16} aria-hidden="true" />
                 Add a friend
@@ -156,7 +156,7 @@ export function Friends() {
           />
         </div>
       ) : (
-        <ul className="divide-y divide-[#eeece5] overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
+        <ul className="divide-y divide-[#eeece5] overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb]">
           {sortedItems.map((f) => {
             return (
               <li key={f.id}>

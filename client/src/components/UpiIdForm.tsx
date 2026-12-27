@@ -98,7 +98,7 @@ export function UpiIdForm({ upiId, onUpdated }: Props) {
     <form
       onSubmit={handleSave}
       noValidate
-      className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5"
+      className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5"
       aria-busy={busy}
     >
       <div>
@@ -153,7 +153,7 @@ export function UpiIdForm({ upiId, onUpdated }: Props) {
               setFieldError(null)
             }
           }}
-          className={`mt-1 w-full rounded-xl border bg-white px-3 py-2.5 text-sm text-[#20231d] placeholder:text-[#989990] focus:ring-2 ${
+          className={`mt-1 w-full rounded-xl border bg-[#fffefa] px-3 py-2.5 text-sm text-[#20231d] placeholder:text-[#989990] focus:ring-2 ${
             fieldError || error
               ? 'border-[#8e4236] focus:border-[#8e4236] focus:ring-[#8e4236]/10'
               : 'border-[#d9d9d1] focus:border-[#20231d] focus:ring-[#20231d]/10'
@@ -199,7 +199,7 @@ export function UpiIdForm({ upiId, onUpdated }: Props) {
               type="button"
               onClick={() => setConfirmRemove(false)}
               disabled={busy}
-              className="rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
+              className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
             >
               Cancel
             </button>
@@ -210,7 +210,7 @@ export function UpiIdForm({ upiId, onUpdated }: Props) {
           <button
             type="submit"
             disabled={!canSave}
-            className="rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition"
+            className="rounded-xl bg-[#526832] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] disabled:opacity-50 transition"
           >
             {busy ? 'Saving…' : 'Save UPI ID'}
           </button>
@@ -219,7 +219,7 @@ export function UpiIdForm({ upiId, onUpdated }: Props) {
               type="button"
               onClick={() => setConfirmRemove(true)}
               disabled={busy}
-              className="rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
+              className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
             >
               Remove UPI ID
             </button>

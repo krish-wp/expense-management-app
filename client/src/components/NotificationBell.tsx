@@ -215,7 +215,7 @@ export function NotificationBell() {
             : 'Notifications'
         }
         aria-expanded={open}
-        className="relative rounded-xl border border-[#e5e3db] bg-[#fffefa] p-2 text-[#59604f] hover:bg-[#f3f2eb] hover:text-[#20231d] transition-colors"
+        className="relative rounded-xl border-0 bg-[#f3f2eb] p-2 text-[#59604f] hover:bg-[#f3f2eb] hover:text-[#20231d] transition-colors"
       >
         <Bell size={16} aria-hidden="true" />
         {count > 0 && (
@@ -234,7 +234,7 @@ export function NotificationBell() {
         <div
           role="dialog"
           aria-label="Notifications"
-          className="absolute right-0 top-full z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-[1.25rem] border border-[#e5e3db] bg-[#fffefa] shadow-card"
+          className="absolute right-0 top-full z-20 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-[1.25rem] border-0 bg-[#f3f2eb] shadow-card"
         >
           <div className="flex items-center justify-between gap-2 border-b border-[#eeece5] px-4 py-3">
             <h2 className="section-heading">Notifications</h2>
@@ -242,7 +242,7 @@ export function NotificationBell() {
               <button
                 type="button"
                 onClick={onMarkAll}
-                className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#405424] hover:bg-[#edf6da] active:scale-[.98] transition"
+                className="flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#405424] hover:bg-[#526832]/10 active:scale-[.98] transition"
               >
                 <CheckCheck size={14} aria-hidden="true" />
                 Mark all read
@@ -259,7 +259,7 @@ export function NotificationBell() {
                 <button
                   type="button"
                   onClick={loadItems}
-                  className="mt-3 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#405424] hover:bg-[#edf6da] active:scale-[.98] transition"
+                  className="mt-3 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#405424] hover:bg-[#526832]/10 active:scale-[.98] transition"
                 >
                   Try again
                 </button>
@@ -287,7 +287,7 @@ export function NotificationBell() {
                             <button
                               type="button"
                               onClick={() => onRetryRead(n)}
-                              className="mt-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#405424] hover:bg-[#edf6da] active:scale-[.98] transition"
+                              className="mt-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold text-[#405424] hover:bg-[#526832]/10 active:scale-[.98] transition"
                             >
                               Retry
                             </button>

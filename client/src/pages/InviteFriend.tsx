@@ -149,21 +149,21 @@ export function InviteFriend() {
       </header>
 
       {error && (
-        <p className="mb-4 rounded-xl border border-[#f0d7d0] bg-[#fae8e4] px-4 py-3 text-sm text-[#8e4236]" role="alert">
+        <p className="mb-4 rounded-xl border-0 bg-[#8e4236]/10 px-4 py-3 text-sm text-[#8e4236]" role="alert">
           {error}
         </p>
       )}
 
       {!token ? (
-        <div className="overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
-          <div className="bg-[#1d201b] p-5 text-white sm:p-7">
-          <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-white/55">
+        <div className="overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb]">
+          <div className="bg-[#f3f2eb] p-5 sm:p-7">
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
             One thoughtful invite
           </p>
           <h2 className="mt-2 text-xl font-semibold tracking-[-0.03em] sm:text-2xl">
             Create an invite link
           </h2>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-white/70">
+          <p className="mt-2 max-w-xl text-sm leading-6 text-[#59604f]">
             Share a link with a friend so they can connect with you on YUNO
             without typing your email.
           </p>
@@ -173,22 +173,22 @@ export function InviteFriend() {
             type="button"
             onClick={generateInvitation}
             disabled={busy}
-            className="w-full rounded-xl bg-[#d7ef91] px-4 py-3 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition sm:w-auto"
+            className="w-full rounded-xl bg-[#526832] px-4 py-3 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] disabled:opacity-50 transition sm:w-auto"
           >
             {busy ? 'Creating…' : 'Create Invite Link'}
           </button>
           </div>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
-          <div className="bg-[#1d201b] p-5 text-white sm:p-7">
-          <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-white/55">
+        <div className="overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb]">
+          <div className="bg-[#f3f2eb] p-5 sm:p-7">
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
             Ready to share
           </p>
           <h2 className="mt-2 text-xl font-semibold tracking-[-0.03em] sm:text-2xl">
             Your invite link
           </h2>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-white/70">
+          <p className="mt-2 max-w-xl text-sm leading-6 text-[#59604f]">
             Share this link with {user.name}&rsquo;s friends. They can tap it to
             connect with you.
           </p>
@@ -196,14 +196,14 @@ export function InviteFriend() {
 
           <div className="flex flex-col gap-3 p-5 sm:flex-row sm:p-7">
             <span
-              className="flex-1 min-w-0 break-all rounded-xl border border-[#e5e3db] bg-[#f8f7f1] px-3 py-3 text-sm text-[#4c5145] tabular-nums"
+              className="flex-1 min-w-0 break-all rounded-xl border-0 bg-[#f8f7f1] px-3 py-3 text-sm text-[#4c5145] tabular-nums"
             >
               {inviteUrl}
             </span>
             <button
               type="button"
               onClick={copyLink}
-              className="flex items-center justify-center rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-3 text-sm font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] transition"
+              className="flex items-center justify-center rounded-xl border-0 bg-[#fffefa] px-4 py-3 text-sm font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] transition"
               aria-label="Copy invite link"
             >
               <Copy size={16} aria-hidden="true" />
@@ -214,7 +214,7 @@ export function InviteFriend() {
             <button
               type="button"
               onClick={shareInvite}
-              className="w-full flex items-center justify-center gap-2 rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-3 text-sm font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] transition"
+              className="w-full flex items-center justify-center gap-2 rounded-xl border-0 bg-[#fffefa] px-4 py-3 text-sm font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] transition"
             >
               <Share2 size={16} aria-hidden="true" />
               Share via WhatsApp / Message
@@ -223,7 +223,7 @@ export function InviteFriend() {
 
           <div className="px-5 pt-6 sm:px-7">
             {confirming === 'revoke' ? (
-              <div className="rounded-xl border border-[#f0d7d0] bg-[#fff5f2] p-4">
+              <div className="rounded-xl border-0 bg-[#8e4236]/10 p-4">
                 <p className="text-sm text-red-700">
                   Revoking disables the link you already shared. Anyone holding
                   it can no longer connect with you.
@@ -241,7 +241,7 @@ export function InviteFriend() {
                     type="button"
                     onClick={() => setConfirming(null)}
                     disabled={revoking}
-                    className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] disabled:opacity-50 transition"
+                    className="rounded-xl border-0 bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] disabled:opacity-50 transition"
                   >
                     Cancel
                   </button>
@@ -252,7 +252,7 @@ export function InviteFriend() {
                 type="button"
                 onClick={() => setConfirming('revoke')}
                 disabled={revoking}
-                className="flex items-center gap-1.5 rounded-xl border border-[#f0d7d0] bg-[#fffefa] px-3 py-2.5 text-sm font-semibold text-[#8e4236] hover:bg-[#fff5f2] active:scale-[.98] disabled:opacity-50 transition"
+                className="flex items-center gap-1.5 rounded-xl border-0 bg-[#f3f2eb] px-3 py-2.5 text-sm font-semibold text-[#8e4236] hover:bg-[#8e4236]/10 active:scale-[.98] disabled:opacity-50 transition"
               >
                 <Trash2 size={14} aria-hidden="true" />
                 Revoke Link
@@ -261,7 +261,7 @@ export function InviteFriend() {
           </div>
 
           {confirming === 'replace' ? (
-            <div className="mx-5 mt-4 rounded-xl border border-[#f0d7d0] bg-[#fff5f2] p-4 sm:mx-7">
+            <div className="mx-5 mt-4 rounded-xl border-0 bg-[#8e4236]/10 p-4 sm:mx-7">
               <p className="text-sm text-red-700">
                 Creating a new link immediately disables your current one.
                 Friends who have the old link can no longer use it.
@@ -279,7 +279,7 @@ export function InviteFriend() {
                   type="button"
                   onClick={() => setConfirming(null)}
                   disabled={busy}
-                  className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] disabled:opacity-50 transition"
+                  className="rounded-xl border-0 bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] disabled:opacity-50 transition"
                 >
                   Cancel
                 </button>
@@ -290,7 +290,7 @@ export function InviteFriend() {
               type="button"
               onClick={() => setConfirming('replace')}
               disabled={busy}
-              className="mx-5 mb-5 mt-4 w-[calc(100%-2.5rem)] rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-3 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] active:scale-[.98] disabled:opacity-50 transition sm:mx-7 sm:mb-7 sm:w-[calc(100%-3.5rem)]"
+              className="mx-5 mb-5 mt-4 w-[calc(100%-2.5rem)] rounded-xl border-0 bg-[#fffefa] px-4 py-3 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] active:scale-[.98] disabled:opacity-50 transition sm:mx-7 sm:mb-7 sm:w-[calc(100%-3.5rem)]"
             >
               Create New Link
             </button>

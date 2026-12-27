@@ -106,7 +106,7 @@ export function Login() {
                 setEmail(e.target.value)
                 setFieldError((prev) => ({ ...prev, email: undefined }))
               }}
-              className={`w-full rounded-xl border bg-white px-3.5 py-3 text-sm placeholder:text-neutral-400 ${
+              className={`w-full rounded-xl border bg-[#fffefa] px-3.5 py-3 text-sm placeholder:text-neutral-400 ${
                 fieldError.email || error
                   ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                   : 'border-[#d9d9d1] focus:border-[#59604f] focus:ring-2 focus:ring-[#59604f]/10'
@@ -146,7 +146,7 @@ export function Login() {
                 setPassword(e.target.value)
                 setFieldError((prev) => ({ ...prev, password: undefined }))
               }}
-              className={`w-full rounded-xl border bg-white px-3.5 py-3 pr-11 text-sm placeholder:text-neutral-400 ${
+              className={`w-full rounded-xl border bg-[#fffefa] px-3.5 py-3 pr-11 text-sm placeholder:text-neutral-400 ${
                 fieldError.password || error
                   ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                   : 'border-[#d9d9d1] focus:border-[#59604f] focus:ring-2 focus:ring-[#59604f]/10'
@@ -210,7 +210,7 @@ export function Login() {
         <button
           type="submit"
           disabled={pending}
-          className="w-full rounded-xl bg-[#d7ef91] px-4 py-3 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition touch-active"
+          className="w-full rounded-xl bg-[#526832] px-4 py-3 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] disabled:opacity-50 transition touch-active"
         >
           {pending ? 'Logging in…' : 'Log in'}
         </button>

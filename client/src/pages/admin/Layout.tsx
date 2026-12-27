@@ -111,7 +111,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <aside className="absolute inset-y-0 left-0 w-72 flex flex-col bg-[#1d201b] border-r border-[#272a25] shadow-xl">
+          <aside className="absolute inset-y-0 left-0 w-72 flex flex-col bg-[#1d201b] border-r border-[#272a25] shadow-none">
             <SidebarNav
               variant="mobile"
               onNavigate={() => setMobileOpen(false)}
@@ -123,7 +123,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 bg-[#f3f2eb]">
         {/* Mobile top bar */}
-        <header className="lg:hidden flex items-center gap-3 px-4 py-3 border-b border-[#e5e3db] bg-[#fffefa] safe-area-top">
+        <header className="lg:hidden flex items-center gap-3 px-4 py-3 border-b border-[#e5e3db] bg-[#f3f2eb] safe-area-top">
           <button
             onClick={() => setMobileOpen(true)}
             aria-label="Open menu"

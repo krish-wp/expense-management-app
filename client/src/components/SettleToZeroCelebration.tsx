@@ -45,12 +45,12 @@ export function SettleToZeroCelebration({ open, onClose }: Props) {
       onClick={onClose}
     >
       <div
-        className="relative z-10 flex h-[100dvh] w-full flex-col items-center justify-center bg-[#fffefa] outline-none sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-[1.75rem] sm:border sm:border-[#e5e3db] sm:shadow-card"
+        className="relative z-10 flex h-[100dvh] w-full flex-col items-center justify-center bg-[#f3f2eb] outline-none sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-[1.75rem] sm:border sm:border-[#e5e3db] sm:shadow-card"
         aria-modal="true"
         role="dialog"
         aria-labelledby="celebrate-title"
       >
-        <div className="mx-auto w-20 h-20 shrink-0 rounded-full bg-[#edf6da] flex items-center justify-center mb-6 sm:mb-8 transition-all duration-700 ease-out">
+        <div className="mx-auto w-20 h-20 shrink-0 rounded-full bg-[#526832]/10 flex items-center justify-center mb-6 sm:mb-8 transition-all duration-700 ease-out">
           <Check
             size={48}
             className={`text-[#405424] transition-transform duration-700 ease-out ${
@@ -94,7 +94,7 @@ export function SettleToZeroCelebration({ open, onClose }: Props) {
         <button
           type="button"
           onClick={onClose}
-          className="mt-10 sm:mt-12 inline-flex items-center gap-2 rounded-xl bg-[#d7ef91] px-5 py-3 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition"
+          className="mt-10 sm:mt-12 inline-flex items-center gap-2 rounded-xl bg-[#526832] px-5 py-3 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] transition"
         >
           <X size={16} aria-hidden="true" />
           Close

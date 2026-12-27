@@ -21,11 +21,11 @@ export function BalanceCard({ balance, loading, friendName, onSettleUp }: Props)
   if (getting) {
     label = 'You get'
     labelClass = 'text-[#526832]'
-    chipClass = 'bg-[#edf6da] text-[#405424]'
+    chipClass = 'bg-[#526832]/10 text-[#405424]'
   } else if (net < 0) {
     label = 'You pay'
     labelClass = 'text-[#8e4236]'
-    chipClass = 'bg-[#fae8e4] text-[#8e4236]'
+    chipClass = 'bg-[#8e4236]/10 text-[#8e4236]'
   } else {
     label = 'All settled'
     labelClass = 'text-[#73766d]'
@@ -37,7 +37,7 @@ export function BalanceCard({ balance, loading, friendName, onSettleUp }: Props)
   if (loading) {
     return (
       <div
-        className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-6"
+        className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5 sm:p-6"
         aria-hidden="true"
       >
         <div className="space-y-3">
@@ -56,7 +56,7 @@ export function BalanceCard({ balance, loading, friendName, onSettleUp }: Props)
   const pendingToGet = balance?.pendingToGetPaise ?? 0
 
   return (
-    <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-6">
+    <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5 sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className={`text-xs font-normal whitespace-nowrap ${labelClass}`}>
@@ -110,7 +110,7 @@ export function BalanceCard({ balance, loading, friendName, onSettleUp }: Props)
           <button
             type="button"
             onClick={onSettleUp}
-            className="w-full rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition"
+            className="w-full rounded-xl bg-[#526832] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] transition"
           >
             {getting ? `Request from ${friendName}` : `Pay ${friendName}`}
           </button>

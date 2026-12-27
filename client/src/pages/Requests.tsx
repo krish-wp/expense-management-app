@@ -145,7 +145,7 @@ export function Requests() {
         </p>
       </header>
       {error && (
-        <p className="mb-4 rounded-xl border border-[#f0d7d0] bg-[#fae8e4] px-4 py-3 text-sm text-[#8e4236]" role="alert">
+        <p className="mb-4 rounded-xl border-0 bg-[#8e4236]/10 px-4 py-3 text-sm text-[#8e4236]" role="alert">
           {error}
         </p>
       )}
@@ -154,7 +154,7 @@ export function Requests() {
         <h2 className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
           Incoming requests
         </h2>
-        <ul className="mt-3 overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
+        <ul className="mt-3 overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb]">
           {itemsLoading ? (
             <>
               <RequestRowSkeleton />
@@ -188,7 +188,7 @@ export function Requests() {
                   type="button"
                   disabled={busyId === f.id}
                   onClick={() => respond(f.id, 'accept')}
-                  className="rounded-xl bg-[#d7ef91] px-3.5 py-2 text-xs font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition"
+                  className="rounded-xl bg-[#526832] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#405424] active:scale-[.98] disabled:opacity-50 transition"
                 >
                   Accept
                 </button>
@@ -196,7 +196,7 @@ export function Requests() {
                   type="button"
                   disabled={busyId === f.id}
                   onClick={() => respond(f.id, 'reject')}
-                  className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-3.5 py-2 text-xs font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] disabled:opacity-50 transition"
+                  className="rounded-xl border-0 bg-[#fffefa] px-3.5 py-2 text-xs font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] disabled:opacity-50 transition"
                 >
                   Reject
                 </button>
@@ -211,7 +211,7 @@ export function Requests() {
         <h2 className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
           Sent requests
         </h2>
-        <ul className="mt-3 overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
+        <ul className="mt-3 overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb]">
           {itemsLoading ? (
             <>
               <RequestRowSkeleton />
@@ -264,7 +264,7 @@ export function Requests() {
                           type="button"
                           disabled={isBusy}
                           onClick={() => setConfirmingCancelId(null)}
-                          className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] disabled:opacity-50 transition"
+                          className="rounded-xl border-0 bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] disabled:opacity-50 transition"
                         >
                           Keep request
                         </button>
@@ -275,7 +275,7 @@ export function Requests() {
                       type="button"
                       disabled={isBusy}
                       onClick={() => setConfirmingCancelId(f.id)}
-                      className="self-end rounded-lg px-3 py-1.5 text-xs font-semibold text-[#8e4236] hover:bg-[#fae8e4] active:scale-[.98] disabled:opacity-50 transition"
+                      className="self-end rounded-lg px-3 py-1.5 text-xs font-semibold text-[#8e4236] hover:bg-[#8e4236]/10 active:scale-[.98] disabled:opacity-50 transition"
                       aria-label={`Cancel request to ${f.friend.name}`}
                     >
                       Cancel

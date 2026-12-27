@@ -96,7 +96,7 @@ export function ExpenseDetail() {
   if (error && !expense) {
     return (
       <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
-        <p className="rounded-xl border border-[#f0d7d0] bg-[#fae8e4] px-4 py-3 text-sm text-[#8e4236]" role="alert">{error}</p>
+        <p className="rounded-xl border-0 bg-[#8e4236]/10 px-4 py-3 text-sm text-[#8e4236]" role="alert">{error}</p>
         <Link
           to="/"
           className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d]"
@@ -180,7 +180,7 @@ export function ExpenseDetail() {
         {friend.name}
       </Link>
 
-      {error && <p className="mt-3 rounded-xl border border-[#f0d7d0] bg-[#fae8e4] px-4 py-3 text-sm text-[#8e4236]" role="alert">{error}</p>}
+      {error && <p className="mt-3 rounded-xl border-0 bg-[#8e4236]/10 px-4 py-3 text-sm text-[#8e4236]" role="alert">{error}</p>}
 
       {editing ? (
         <div className="mt-4">
@@ -195,15 +195,15 @@ export function ExpenseDetail() {
         </div>
       ) : (
         <>
-          <section className="mt-4 overflow-hidden rounded-[1.75rem] border border-[#e5e3db] bg-[#fffefa]">
-            <div className="bg-[#1d201b] p-5 text-white sm:p-7">
-              <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-white/55">
+          <section className="mt-4 overflow-hidden rounded-[1.75rem] border-0 bg-[#f3f2eb]">
+            <div className="bg-[#f3f2eb] p-5 sm:p-7">
+              <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
                 Expense details
               </p>
               <h1 className="mt-2 text-2xl font-semibold tracking-[-0.04em] sm:text-3xl">
                 {expense.title}
               </h1>
-              <p className="mt-3 font-display text-4xl font-semibold tracking-[-0.055em] tabular-nums text-[#d7ef91] sm:text-5xl">
+              <p className="mt-3 font-display text-4xl font-semibold tracking-[-0.055em] tabular-nums text-[#405424] sm:text-5xl">
                 {formatPaise(expense.amountPaise)}
               </p>
             </div>
@@ -253,7 +253,7 @@ export function ExpenseDetail() {
               <button
                 type="button"
                 onClick={() => setEditing(true)}
-                className="flex items-center gap-1.5 rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition"
+                className="flex items-center gap-1.5 rounded-xl border-0 bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition"
               >
                 <Pencil size={15} aria-hidden="true" />
                 Edit
@@ -272,7 +272,7 @@ export function ExpenseDetail() {
                     type="button"
                     onClick={() => setConfirmingDelete(false)}
                     disabled={busy}
-                    className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
+                    className="rounded-xl border-0 bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
                   >
                     Cancel
                   </button>
@@ -281,7 +281,7 @@ export function ExpenseDetail() {
                 <button
                   type="button"
                   onClick={() => setConfirmingDelete(true)}
-                  className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#8e4236] hover:bg-[#fae8e4] active:scale-[.98] transition"
+                  className="flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-sm font-semibold text-[#8e4236] hover:bg-[#8e4236]/10 active:scale-[.98] transition"
                 >
                   <Trash2 size={15} aria-hidden="true" />
                   Delete

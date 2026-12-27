@@ -26,7 +26,7 @@ export function AppHeader() {
 
   return (
     <header
-      className={`sticky top-0 z-20 border-b border-[#e5e3db] bg-[#fffefa]/95 backdrop-blur-md transition-shadow ${
+      className={`sticky top-0 z-20 bg-[#f3f2eb]/95 backdrop-blur-md transition-shadow ${
         scrolled ? 'shadow-header' : ''
       } safe-area-top safe-area-left safe-area-right`}
     >
@@ -48,7 +48,7 @@ export function AppHeader() {
           >
             <span
               aria-hidden="true"
-              className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1d201b] text-sm font-semibold text-[#d7ef91]"
+              className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f8f7f1] text-sm font-semibold text-[#59604f]"
             >
               ₹
             </span>
@@ -70,7 +70,7 @@ export function AppHeader() {
               type="button"
               onClick={logout}
               aria-label="Log out"
-              className="touch-target rounded-xl border border-[#e5e3db] bg-[#fffefa] p-2 text-[#59604f] hover:bg-[#f3f2eb] hover:text-[#20231d] active:scale-[.98] transition"
+              className="touch-target rounded-xl border-0 bg-[#f3f2eb] p-2 text-[#59604f] hover:bg-[#f3f2eb] hover:text-[#20231d] active:scale-[.98] transition"
             >
               <LogOut size={16} aria-hidden="true" />
             </button>

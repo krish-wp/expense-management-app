@@ -129,7 +129,7 @@ export function ExpenseSheet({
           aria-modal="true"
           aria-labelledby="expense-sheet-title"
           tabIndex={-1}
-          className={`relative z-10 flex h-[100dvh] w-full flex-col overflow-hidden bg-[#fffefa] outline-none sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-[1.75rem] sm:border sm:border-[#e5e3db] sm:shadow-card`}
+          className={`relative z-10 flex h-[100dvh] w-full flex-col overflow-hidden bg-[#f3f2eb] outline-none sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-[1.75rem] sm:border sm:border-[#e5e3db] sm:shadow-card`}
           style={{ transform: sheetTransform }}
         >
           {/* Header — grabber + title + close */}
@@ -194,19 +194,19 @@ export function ExpenseSheet({
               />
             </div>
             {/* Sticky CTA footer */}
-            <div className="border-t border-[#e9e7df] bg-[#fffefa] px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-5 sm:pt-4">
+            <div className="border-t border-[#e9e7df] bg-[#f3f2eb] px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-5 sm:pt-4">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => expenseFormRef.current?.requestSubmit()}
-                  className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] transition hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50"
+                  className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#526832] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#405424] active:scale-[.98] disabled:opacity-50"
                 >
                   Add expense
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] transition hover:bg-[#f8f7f1] active:scale-[.98]"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] transition hover:bg-[#f8f7f1] active:scale-[.98]"
                 >
                   Cancel
                 </button>

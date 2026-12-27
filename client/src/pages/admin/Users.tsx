@@ -25,7 +25,7 @@ export function AdminUsers() {
     return (
       <AdminLayout>
         <AdminPageHeader eyebrow="User management" title="All users" />
-        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 space-y-3">
+        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="flex gap-4">
               <Skeleton className="w-20 h-4" />
@@ -43,7 +43,7 @@ export function AdminUsers() {
     return (
       <AdminLayout>
         <AdminPageHeader eyebrow="User management" title="All users" />
-        <div className="rounded-[1.5rem] border border-[#fecaca] bg-[#fef2f2] p-6 text-[#991b1b]">
+        <div className="rounded-[1.5rem] border-0 bg-[#991b1b]/10 p-6 text-[#991b1b]">
           <p className="font-semibold">Couldn't load users</p>
           <p className="mt-1 text-sm">{error}</p>
         </div>
@@ -86,7 +86,7 @@ export function AdminUsers() {
       />
 
       {users.length === 0 ? (
-        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
+        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb]">
           <EmptyState icon={Users} title="No users yet" hint="Users will appear here once they sign up." />
         </div>
       ) : (
@@ -123,7 +123,7 @@ export function AdminUsers() {
                 <td className="px-4 py-3">
                   <button
                     onClick={() => setRoleModal({ open: true, user: u })}
-                    className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#405424] hover:bg-[#edf6da] active:scale-[.98] transition"
+                    className="rounded-lg px-3 py-1.5 text-xs font-semibold text-[#405424] hover:bg-[#526832]/10 active:scale-[.98] transition"
                   >
                     Edit role
                   </button>
@@ -137,7 +137,7 @@ export function AdminUsers() {
             <button
               onClick={loadMore}
               disabled={loadingMore}
-              className="rounded-xl border border-[#d9d9d1] bg-white px-6 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition disabled:opacity-50"
+              className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-6 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition disabled:opacity-50"
             >
               {loadingMore ? "Loading…" : "Load more"}
             </button>
@@ -154,7 +154,7 @@ export function AdminUsers() {
           aria-modal="true"
           aria-label="Change role"
         >
-          <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-6 w-full max-w-md shadow-xl">
+          <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5 sm:p-6 w-full max-w-md shadow-none">
             <p className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-[#73766d]">
               Change role
             </p>
@@ -173,7 +173,7 @@ export function AdminUsers() {
                 id="role-select"
                 name="role"
                 defaultValue={roleModal.user.role}
-                className="rounded-xl border border-[#d9d9d1] bg-white px-3 py-2.5 text-sm focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10 w-full"
+                className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-3 py-2.5 text-sm focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10 w-full"
               >
                 <option value="USER">User</option>
                 <option value="ADMIN">Admin</option>
@@ -183,14 +183,14 @@ export function AdminUsers() {
                   type="button"
                   onClick={() => setRoleModal({ open: false, user: null })}
                   disabled={saving}
-                  className="rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition disabled:opacity-50"
+                  className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition disabled:opacity-50"
+                  className="rounded-xl bg-[#526832] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] transition disabled:opacity-50"
                 >
                   {saving ? "Saving…" : "Save role"}
                 </button>

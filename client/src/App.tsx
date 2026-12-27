@@ -26,6 +26,7 @@ import { Requests } from './pages/Requests'
 import { ResetPassword } from './pages/ResetPassword'
 import { Signup } from './pages/Signup'
 import { Spinner } from './components/Spinner'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { AdminDashboard } from './pages/admin/Dashboard'
 import { AdminUsers } from './pages/admin/Users'
 import { AdminFriendships } from './pages/admin/Friendships'
@@ -47,7 +48,9 @@ function AppLayout() {
       </a>
       <AppHeader />
       <div id="main" tabIndex={-1} className="outline-none mobile-shell">
-        <Outlet />
+        <ErrorBoundary>
+          <Outlet />
+        </ErrorBoundary>
       </div>
       <BottomNav />
     </ToastProvider>

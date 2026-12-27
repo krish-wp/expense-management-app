@@ -21,9 +21,9 @@ type Props = {
 }
 
 const PRIMARY_ACTION =
-  'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#d7ef91] px-3 py-2.5 text-sm font-bold text-[#20231d] transition hover:bg-[#c8e47a] active:scale-[.98] sm:flex-none sm:px-4'
+  'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-[#526832] px-3 py-2.5 text-sm font-bold text-white transition hover:bg-[#405424] active:scale-[.98] sm:flex-none sm:px-4'
 const SECONDARY_ACTION =
-  'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#d9d9d1] bg-white px-3 py-2.5 text-sm font-semibold text-[#4c5145] transition hover:bg-[#f8f7f1] active:scale-[.98] sm:flex-none sm:px-4'
+  'inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-3 py-2.5 text-sm font-semibold text-[#4c5145] transition hover:bg-[#f8f7f1] active:scale-[.98] sm:flex-none sm:px-4'
 
 function whatsappUrl(message: string): string {
   return `https://wa.me/?text=${encodeURIComponent(message)}`
@@ -198,7 +198,7 @@ export function UpiPaymentPanel({
   }
 
   return (
-    <section className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-6">
+    <section className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-6">
       <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
         {viewerIsPayer ? `Pay ${friend.name}` : `${friend.name} pays you`}
       </p>
@@ -257,10 +257,10 @@ export function UpiPaymentPanel({
           <div className="mt-3 flex flex-col items-center gap-4 sm:flex-row sm:items-start">
             {/* QR Code Card */}
             <div
-              className="flex items-center justify-center rounded-2xl border border-[#e5e3db] bg-white p-6 sm:p-8 shadow-sm"
+              className="flex items-center justify-center rounded-2xl border-0 bg-[#fffefa] p-6 sm:p-8 shadow-sm"
             >
               {uri ? (
-                <div className="relative inline-block p-2 bg-white rounded-xl">
+                <div className="relative inline-block p-2 bg-[#fffefa] rounded-xl">
                   <QRCodeSVG
                     ref={qrRef}
                     value={uri}

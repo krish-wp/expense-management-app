@@ -50,7 +50,7 @@ function contribution(e: Expense, me: User) {
     label: iPaid ? 'You get' : 'You pay',
     amountPaise: amount,
     color: iPaid ? 'text-[#405424]' : 'text-[#8e4236]',
-    bg: iPaid ? 'bg-[#edf6da]' : 'bg-[#fae8e4]',
+    bg: iPaid ? 'bg-[#526832]/10' : 'bg-[#8e4236]/10',
   }
 }
 
@@ -117,7 +117,7 @@ export function ExpenseList({
 
   if (entries.length === 0) {
     return (
-      <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
+      <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb]">
         <EmptyState
           icon={Receipt}
           title="No expenses yet"
@@ -128,7 +128,7 @@ export function ExpenseList({
   }
 
   return (
-    <ul className="divide-y divide-[#eeece5] overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
+    <ul className="divide-y divide-[#eeece5] overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb]">
       {entries.map((entry) => {
         if (entry.kind === 'expense') {
           const e = entry.expense

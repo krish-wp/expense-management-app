@@ -111,7 +111,7 @@ export function Invite() {
   if (!user && status === 'ready') {
     return (
       <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 sm:py-12">
-        <div className="w-full rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-7">
+        <div className="w-full rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5 sm:p-7">
           <div className="flex items-center gap-2.5">
             <span
               aria-hidden="true"
@@ -133,7 +133,7 @@ export function Invite() {
               onClick={() => {
                 navigate(`/signup?next=${encodeURIComponent(invitePath(token, next))}`)
               }}
-              className="w-full rounded-xl bg-[#d7ef91] px-4 py-3 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition"
+              className="w-full rounded-xl bg-[#526832] px-4 py-3 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] transition"
             >
               Create account
             </button>
@@ -142,7 +142,7 @@ export function Invite() {
               onClick={() => {
                 navigate(`/login?next=${encodeURIComponent(invitePath(token, next))}`)
               }}
-              className="w-full rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-3 text-sm font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] transition"
+              className="w-full rounded-xl border-0 bg-[#fffefa] px-4 py-3 text-sm font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] transition"
             >
               Log in
             </button>
@@ -162,14 +162,14 @@ export function Invite() {
   if (status === 'self') {
     return (
       <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 sm:py-12">
-        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 text-center sm:p-7">
+        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5 text-center sm:p-7">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight">This is your invite link</h1>
           <p className="mt-2 text-sm text-neutral-500">
             Share this link with friends so they can connect with you.
           </p>
           <Link
             to="/invite-friend"
-            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#d7ef91] px-4 py-3 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#526832] px-4 py-3 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] transition"
           >
             <Link2 size={16} aria-hidden="true" />
             Create Invite Link
@@ -189,14 +189,14 @@ export function Invite() {
   if (status === 'connected') {
     return (
       <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 sm:py-12">
-        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 text-center sm:p-7">
+        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5 text-center sm:p-7">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Already connected</h1>
           <p className="mt-2 text-sm text-neutral-500">
             You&rsquo;re already connected with {inviter?.name}.
           </p>
           <Link
             to="/"
-            className="mt-4 inline-flex rounded-xl bg-[#d7ef91] px-4 py-3 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition"
+            className="mt-4 inline-flex rounded-xl bg-[#526832] px-4 py-3 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] transition"
           >
             Go to friends
           </Link>
@@ -208,7 +208,7 @@ export function Invite() {
   if (status === 'expired') {
     return (
       <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 sm:py-12">
-        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 text-center sm:p-7">
+        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5 text-center sm:p-7">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Invite link expired</h1>
           <p className="mt-2 text-sm text-neutral-500">
             This invite link has expired. Ask your friend for a new one.
@@ -228,7 +228,7 @@ export function Invite() {
   if (status === 'invalid') {
     return (
       <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 sm:py-12">
-        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 text-center sm:p-7">
+        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5 text-center sm:p-7">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Invalid invite link</h1>
           <p className="mt-2 text-sm text-neutral-500">
             This link is no longer valid. Ask your friend for a new one.
@@ -248,7 +248,7 @@ export function Invite() {
   // status === 'ready' && user is logged in
   return (
     <main className="mx-auto w-full max-w-xl px-4 py-8 sm:px-6 sm:py-12">
-      <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-7">
+      <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5 sm:p-7">
         <div className="flex flex-col items-center text-center">
           {inviter && (
             <div className="mb-4">
@@ -271,7 +271,7 @@ export function Invite() {
             type="button"
             onClick={acceptInvitation}
             disabled={busy}
-            className="mt-6 w-full rounded-xl bg-[#d7ef91] px-4 py-3 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition"
+            className="mt-6 w-full rounded-xl bg-[#526832] px-4 py-3 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] disabled:opacity-50 transition"
           >
             {busy ? 'Connecting…' : 'Connect'}
           </button>

@@ -42,7 +42,7 @@ const METHOD_OPTIONS: { value: SettlementMethod; label: string }[] = [
 
 const RADIO_ACTIVE = 'border-[#d7ef91] bg-[#d7ef91] text-[#20231d]'
 const RADIO_IDLE =
-  'border-[#d9d9d1] bg-white text-[#4c5145] hover:bg-[#f8f7f1] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#59604f]'
+  'border-[#d9d9d1] bg-[#fffefa] text-[#4c5145] hover:bg-[#f8f7f1] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#59604f]'
 
 export function SettleUpModal({
   me,
@@ -80,10 +80,9 @@ export function SettleUpModal({
   }, [])
 
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
-      document.body.style.overflow = previousOverflow
+      document.body.style.overflow = ''
     }
   }, [])
 
@@ -154,7 +153,7 @@ export function SettleUpModal({
         aria-labelledby="settle-up-title"
         aria-describedby="settle-up-outstanding"
         tabIndex={-1}
-        className="relative z-10 flex h-[100dvh] w-full max-w-xl flex-col overflow-hidden bg-[#fffefa] outline-none sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-[1.75rem] sm:border sm:border-[#e5e3db] sm:shadow-card"
+        className="relative z-10 flex h-[100dvh] w-full max-w-xl flex-col overflow-hidden bg-[#f3f2eb] outline-none sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-[1.75rem] sm:border sm:border-[#e5e3db] sm:shadow-card"
       >
         <div className="flex items-start justify-between gap-3 border-b border-[#e9e7df] px-4 pb-2.5 pt-[calc(0.5rem+env(safe-area-inset-top))] sm:border-b-0 sm:px-6 sm:pb-4 sm:pt-6">
           <div className="min-w-0">
@@ -263,7 +262,7 @@ export function SettleUpModal({
                   placeholder="Transaction ID or last 4 digits"
                   value={upiRef}
                   onChange={(e) => setUpiRef(e.target.value)}
-                  className="mt-1 min-h-11 w-full rounded-xl border border-[#d9d9d1] bg-white px-3 py-2.5 text-base text-[#20231d] placeholder:text-[#989990] focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10 sm:text-sm"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-3 py-2.5 text-base text-[#20231d] placeholder:text-[#989990] focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10 sm:text-sm"
                 />
               </div>
             )}
@@ -284,7 +283,7 @@ export function SettleUpModal({
                 placeholder="What was this for?"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                className="mt-1 min-h-11 w-full rounded-xl border border-[#d9d9d1] bg-white px-3 py-2.5 text-base text-[#20231d] placeholder:text-[#989990] focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10 sm:text-sm"
+                className="mt-1 min-h-11 w-full rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-3 py-2.5 text-base text-[#20231d] placeholder:text-[#989990] focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10 sm:text-sm"
               />
             </div>
 
@@ -295,10 +294,10 @@ export function SettleUpModal({
             </p>
           </div>
 
-          <div className="border-t border-[#e9e7df] bg-[#fffefa] px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-5 sm:pt-4">
+          <div className="border-t border-[#e9e7df] bg-[#f3f2eb] px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-5 sm:pt-4">
             {error && (
               <p
-                className="mb-3 rounded-xl bg-[#fae8e4] px-3 py-2 text-sm leading-5 text-[#8e4236]"
+                className="mb-3 rounded-xl bg-[#8e4236]/10 px-3 py-2 text-sm leading-5 text-[#8e4236]"
                 role="alert"
               >
                 {error}
@@ -308,7 +307,7 @@ export function SettleUpModal({
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] transition hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50"
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#526832] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#405424] active:scale-[.98] disabled:opacity-50"
               >
                 {submitting
                   ? 'Recording…'
@@ -320,7 +319,7 @@ export function SettleUpModal({
                 type="button"
                 onClick={onClose}
                 disabled={busy}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] transition hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50"
+                className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] transition hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50"
               >
                 Cancel
               </button>

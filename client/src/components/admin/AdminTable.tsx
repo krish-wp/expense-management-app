@@ -11,7 +11,7 @@ type Props = {
 /** Responsive table wrapper — scrolls horizontally on narrow screens. */
 export function AdminTable({ children, minWidth = "640px", label }: Props) {
   return (
-    <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] overflow-hidden">
+    <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left" style={{ minWidth }} aria-label={label}>
           {children}
@@ -73,8 +73,8 @@ export function AdminBadge({
   children: ReactNode
 }) {
   const styles = {
-    positive: "bg-[#edf6da] text-[#405424]",
-    negative: "bg-[#fae8e4] text-[#8e4236]",
+    positive: "bg-[#526832]/10 text-[#405424]",
+    negative: "bg-[#8e4236]/10 text-[#8e4236]",
     neutral: "bg-[#f1f0e9] text-[#73766d]",
   }
   return (

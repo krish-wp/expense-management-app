@@ -244,7 +244,7 @@ const ExpenseForm = forwardRef<FormHandle, Props>(
           plain
             ? ''
             : warm
-              ? 'rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5'
+              ? 'rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5'
               : 'rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 shadow-card'
         }
       >
@@ -280,7 +280,7 @@ const ExpenseForm = forwardRef<FormHandle, Props>(
                 setFieldErrors((current) => ({ ...current, title: undefined }))
                 setError(null)
               }}
-              className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
+              className={`w-full rounded-lg border bg-[#fffefa] px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
                 fieldErrors.title
                   ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                   : warm
@@ -368,7 +368,7 @@ const ExpenseForm = forwardRef<FormHandle, Props>(
               disabled={busy}
               className={
                 warm
-                  ? 'rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition'
+                  ? 'rounded-xl bg-[#526832] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] disabled:opacity-50 transition'
                   : 'rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 active:scale-[.98] disabled:opacity-50 transition'
               }
             >
@@ -381,8 +381,8 @@ const ExpenseForm = forwardRef<FormHandle, Props>(
                 disabled={busy}
                 className={
                   warm
-                    ? 'rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition'
-                    : 'rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition'
+                    ? 'rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition'
+                    : 'rounded-lg border border-neutral-300 bg-[#fffefa] px-4 py-2.5 text-sm font-semibold hover:bg-neutral-50 active:scale-[.98] disabled:opacity-50 transition'
                 }
               >
                 Cancel

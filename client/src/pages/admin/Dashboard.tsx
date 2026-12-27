@@ -22,7 +22,7 @@ function StatCard({
   tone?: "default" | "warning"
 }) {
   return (
-    <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5">
+    <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5">
       <div className="flex items-center justify-between">
         <p className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-[#73766d]">
           {label}
@@ -30,8 +30,8 @@ function StatCard({
         <span
           className={`flex h-8 w-8 items-center justify-center rounded-lg ${
             tone === "warning"
-              ? "bg-[#fae8e4] text-[#8e4236]"
-              : "bg-[#edf6da] text-[#405424]"
+              ? "bg-[#8e4236]/10 text-[#8e4236]"
+              : "bg-[#526832]/10 text-[#405424]"
           }`}
         >
           <Icon size={16} aria-hidden="true" />
@@ -47,7 +47,7 @@ function StatCard({
 function DashboardSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="rounded-[1.75rem] border border-[#272a25] bg-[#1d201b] p-6 sm:p-8">
+      <div className="rounded-[1.75rem] border-0 bg-[#f3f2eb] p-6 sm:p-8">
         <Skeleton className="w-24 h-3" />
         <Skeleton className="w-40 h-12 mt-4" />
         <Skeleton className="w-32 h-3 mt-3" />
@@ -56,7 +56,7 @@ function DashboardSkeleton() {
         {Array.from({ length: 6 }).map((_, i) => (
           <div
             key={i}
-            className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5"
+            className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5"
           >
             <Skeleton className="w-24 h-3" />
             <Skeleton className="w-16 h-8 mt-3" />
@@ -103,23 +103,22 @@ export function AdminDashboard() {
         description="Platform health at a glance."
       />
 
-      {/* Bold moment — dark hero card with oversized numeral */}
-      <div className="rounded-[1.75rem] border border-[#272a25] bg-[#1d201b] text-white p-6 sm:p-8">
+      <div className="rounded-[1.75rem] border-0 bg-[#f3f2eb] p-6 sm:p-8">
         <p className="text-[0.65rem] font-bold uppercase tracking-[0.2em] text-[#a0a399]">
           Total users
         </p>
-        <p className="mt-2 font-display text-6xl sm:text-7xl font-bold tracking-[-0.05em] tabular-nums text-[#d7ef91]">
+        <p className="mt-2 font-display text-6xl sm:text-7xl font-bold tracking-[-0.05em] tabular-nums text-[#405424]">
           {(s?.totalUsers ?? 0).toLocaleString("en-IN")}
         </p>
         <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#a0a399]">
           <span>
-            <strong className="text-white tabular-nums">{accepted}</strong> active friendships
+            <strong className="text-[#20231d] tabular-nums">{accepted}</strong> active friendships
           </span>
           <span>
-            <strong className="text-white tabular-nums">{pending}</strong> pending requests
+            <strong className="text-[#20231d] tabular-nums">{pending}</strong> pending requests
           </span>
           <span>
-            <strong className="text-white tabular-nums">
+            <strong className="text-[#20231d] tabular-nums">
               {(s?.unreadNotifications ?? 0).toLocaleString("en-IN")}
             </strong> unread notifications
           </span>
@@ -163,7 +162,7 @@ export function AdminDashboard() {
 
       {/* Breakdown */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5">
+        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5">
           <p className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-[#73766d]">
             Expenses
           </p>
@@ -183,7 +182,7 @@ export function AdminDashboard() {
           </div>
         </div>
 
-        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5">
+        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5">
           <p className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-[#73766d]">
             Invitations
           </p>

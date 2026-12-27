@@ -170,7 +170,7 @@ export function Notifications() {
           <button
             type="button"
             onClick={onMarkAll}
-            className="flex w-fit items-center gap-1.5 rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-3.5 py-2.5 text-xs font-semibold text-[#405424] hover:bg-[#edf6da] active:scale-[.98] transition"
+            className="flex w-fit items-center gap-1.5 rounded-xl border-0 bg-[#fffefa] px-3.5 py-2.5 text-xs font-semibold text-[#405424] hover:bg-[#526832]/10 active:scale-[.98] transition"
           >
             <CheckCheck size={14} aria-hidden="true" />
             Mark all read
@@ -180,7 +180,7 @@ export function Notifications() {
 
       {actionError && (
         <div
-          className="mb-4 flex items-start justify-between gap-3 rounded-xl border border-[#f0d7d0] bg-[#fae8e4] px-4 py-3"
+          className="mb-4 flex items-start justify-between gap-3 rounded-xl border-0 bg-[#8e4236]/10 px-4 py-3"
           role="alert"
         >
           <p className="text-sm text-[#8e4236]">{actionError}</p>
@@ -196,22 +196,22 @@ export function Notifications() {
       )}
 
       {loading ? (
-        <div className="flex min-h-[240px] items-center justify-center rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
+        <div className="flex min-h-[240px] items-center justify-center rounded-[1.5rem] border-0 bg-[#f3f2eb]">
           <Spinner label="Loading notifications…" />
         </div>
       ) : error ? (
-        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] px-4 py-7 text-center">
+        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] px-4 py-7 text-center">
           <p className="text-sm text-[#8e4236]" role="alert">{error}</p>
           <button
             type="button"
             onClick={loadItems}
-            className="mt-3 rounded-xl bg-[#d7ef91] px-4 py-2.5 text-xs font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition"
+            className="mt-3 rounded-xl bg-[#526832] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#405424] active:scale-[.98] transition"
           >
             Try again
           </button>
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
+        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb]">
           <EmptyState
             icon={Bell}
             accent
@@ -220,7 +220,7 @@ export function Notifications() {
           />
         </div>
       ) : (
-        <ul className="overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] divide-y divide-[#eeece5]">
+        <ul className="overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb] divide-y divide-[#eeece5]">
           {items.map((n) => {
             const confirming = deletingId === n.id
             return (
@@ -246,7 +246,7 @@ export function Notifications() {
                       <button
                         type="button"
                         onClick={onCancelDelete}
-                        className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-3.5 py-2 text-xs font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] transition"
+                        className="rounded-xl border-0 bg-[#fffefa] px-3.5 py-2 text-xs font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] transition"
                       >
                         Cancel
                       </button>

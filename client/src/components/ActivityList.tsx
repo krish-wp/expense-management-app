@@ -39,7 +39,7 @@ function groupByDay(activity: ActivityItem[]) {
 export function ActivityList({ activity, me, friend }: Props) {
   if (activity.length === 0) {
     return (
-      <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-6">
+      <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-6">
         <EmptyState
           icon={Clock}
           title="No activity yet"
@@ -65,7 +65,7 @@ export function ActivityList({ activity, me, friend }: Props) {
           >
             {group.label}
           </h3>
-          <ul className="mt-3 divide-y divide-[#eeece5] overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
+          <ul className="mt-3 divide-y divide-[#eeece5] overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb]">
             {group.items.map((item) =>
               item.kind === 'expense' ? (
                 <ExpenseRow

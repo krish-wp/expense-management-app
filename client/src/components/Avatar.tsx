@@ -7,7 +7,7 @@ type Props = {
 }
 
 const palettes = [
-  'bg-[#d7ef91] text-[#20231d]',
+  'bg-[#f1f0e9] text-[#59604f]',
   'bg-[#e8d8c6] text-[#72583d]',
   'bg-[#dbe7df] text-[#385a47]',
   'bg-[#e8dfe8] text-[#665267]',

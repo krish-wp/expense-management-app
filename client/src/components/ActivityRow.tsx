@@ -89,7 +89,7 @@ export function SettlementDisplay({
       <div className={warm ? 'flex items-center gap-3' : 'flex items-center justify-between gap-2'}>
         {warm && (
           <span
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#edf6da] text-[#526832]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#526832]/10 text-[#526832]"
             aria-hidden="true"
           >
             <ArrowLeftRight size={16} />
@@ -141,7 +141,7 @@ export function SettlementDisplay({
               onClick={() => onDelete(s.id)}
               className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold active:scale-[.98] transition ${
                 warm
-                  ? 'text-[#8e4236] hover:bg-[#fae8e4]'
+                  ? 'text-[#8e4236] hover:bg-[#8e4236]/10'
                   : 'text-red-700 hover:bg-red-50'
               }`}
             >
@@ -207,7 +207,7 @@ export function SettlementEdit({
             autoComplete="off"
             aria-label="Repayment amount"
             value={amount}
-            className={`w-full rounded-lg border bg-white pl-7 pr-3 py-2 text-xs placeholder:text-neutral-400 tabular-nums ${
+            className={`w-full rounded-lg border bg-[#fffefa] pl-7 pr-3 py-2 text-xs placeholder:text-neutral-400 tabular-nums ${
               warm
                 ? 'border-[#d9d9d1] focus:border-[#59604f] focus:ring-2 focus:ring-[#59604f]/10'
                 : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
@@ -239,7 +239,7 @@ export function SettlementEdit({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className={`rounded-lg border bg-white px-3 py-2 text-xs font-semibold active:scale-[.98] disabled:opacity-50 transition ${
+            className={`rounded-lg border bg-[#fffefa] px-3 py-2 text-xs font-semibold active:scale-[.98] disabled:opacity-50 transition ${
               warm
                 ? 'border-[#d9d9d1] text-[#4c5145] hover:bg-[#f8f7f1]'
                 : 'border-neutral-300 hover:bg-neutral-50'
@@ -292,7 +292,7 @@ export function SettlementConfirm({
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className={`rounded-lg border bg-white px-2.5 py-1.5 text-xs font-semibold active:scale-[.98] disabled:opacity-50 transition ${
+            className={`rounded-lg border bg-[#fffefa] px-2.5 py-1.5 text-xs font-semibold active:scale-[.98] disabled:opacity-50 transition ${
               warm
                 ? 'border-[#d9d9d1] text-[#4c5145] hover:bg-[#f8f7f1]'
                 : 'border-neutral-300 hover:bg-neutral-50'

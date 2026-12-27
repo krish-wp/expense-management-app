@@ -74,7 +74,7 @@ export function ForgotPassword() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className={`w-full rounded-xl border bg-white px-3.5 py-3 text-sm placeholder:text-neutral-400 ${
+              className={`w-full rounded-xl border bg-[#fffefa] px-3.5 py-3 text-sm placeholder:text-neutral-400 ${
                 error
                   ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                   : 'border-[#d9d9d1] focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10'
@@ -95,7 +95,7 @@ export function ForgotPassword() {
         <button
           type="submit"
           disabled={pending}
-          className="w-full rounded-xl bg-[#d7ef91] px-4 py-3 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition touch-active"
+          className="w-full rounded-xl bg-[#526832] px-4 py-3 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] disabled:opacity-50 transition touch-active"
         >
           {pending ? 'Sending…' : 'Send reset link'}
         </button>

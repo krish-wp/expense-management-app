@@ -72,9 +72,9 @@ export function AdminConfirm({
       aria-modal="true"
       aria-label={title}
     >
-      <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-6 w-full max-w-sm shadow-xl">
+      <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5 sm:p-6 w-full max-w-sm shadow-none">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#fae8e4] text-[#8e4236]">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#8e4236]/10 text-[#8e4236]">
             <AlertTriangle size={20} aria-hidden="true" />
           </span>
           <div>
@@ -90,7 +90,7 @@ export function AdminConfirm({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition disabled:opacity-50"
+            className="rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition disabled:opacity-50"
           >
             Cancel
           </button>

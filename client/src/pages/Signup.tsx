@@ -110,7 +110,7 @@ export function Signup() {
                 setName(e.target.value)
                 setFieldError((prev) => ({ ...prev, name: undefined }))
               }}
-              className={`w-full rounded-xl border bg-white px-3.5 py-3 text-sm placeholder:text-neutral-400 ${
+              className={`w-full rounded-xl border bg-[#fffefa] px-3.5 py-3 text-sm placeholder:text-neutral-400 ${
                 fieldError.name || error
                   ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                   : 'border-[#d9d9d1] focus:border-[#59604f] focus:ring-2 focus:ring-[#59604f]/10'
@@ -150,7 +150,7 @@ export function Signup() {
                 setEmail(e.target.value)
                 setFieldError((prev) => ({ ...prev, email: undefined }))
               }}
-              className={`w-full rounded-xl border bg-white px-3.5 py-3 text-sm placeholder:text-neutral-400 ${
+              className={`w-full rounded-xl border bg-[#fffefa] px-3.5 py-3 text-sm placeholder:text-neutral-400 ${
                 fieldError.email || error
                   ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                   : 'border-[#d9d9d1] focus:border-[#59604f] focus:ring-2 focus:ring-[#59604f]/10'
@@ -192,7 +192,7 @@ export function Signup() {
                 setPhone(e.target.value)
                 setFieldError((prev) => ({ ...prev, phone: undefined }))
               }}
-              className={`w-full rounded-xl border bg-white px-3.5 py-3 text-sm placeholder:text-neutral-400 tabular-nums ${
+              className={`w-full rounded-xl border bg-[#fffefa] px-3.5 py-3 text-sm placeholder:text-neutral-400 tabular-nums ${
                 fieldError.phone || error
                   ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                   : 'border-[#d9d9d1] focus:border-[#59604f] focus:ring-2 focus:ring-[#59604f]/10'
@@ -237,7 +237,7 @@ export function Signup() {
                 setPassword(e.target.value)
                 setFieldError((prev) => ({ ...prev, password: undefined }))
               }}
-              className={`w-full rounded-xl border bg-white px-3.5 py-3 pr-11 text-sm placeholder:text-neutral-400 ${
+              className={`w-full rounded-xl border bg-[#fffefa] px-3.5 py-3 pr-11 text-sm placeholder:text-neutral-400 ${
                 fieldError.password || error
                   ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                   : 'border-[#d9d9d1] focus:border-[#59604f] focus:ring-2 focus:ring-[#59604f]/10'
@@ -300,7 +300,7 @@ export function Signup() {
         <button
           type="submit"
           disabled={pending}
-          className="w-full rounded-xl bg-[#d7ef91] px-4 py-3 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50 transition sm:col-span-2 touch-active"
+          className="w-full rounded-xl bg-[#526832] px-4 py-3 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] disabled:opacity-50 transition sm:col-span-2 touch-active"
         >
           {pending ? 'Creating…' : 'Create account'}
         </button>

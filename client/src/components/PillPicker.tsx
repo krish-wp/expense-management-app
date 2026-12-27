@@ -31,8 +31,8 @@ export function PillPicker<T extends string>({
                   ? 'bg-[#d7ef91] text-[#20231d]'
                   : 'bg-indigo-600 text-white'
                 : warm
-                  ? 'border border-[#d9d9d1] bg-white text-[#4c5145] hover:bg-[#f8f7f1] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#59604f]'
-                  : 'border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-600'
+                  ? 'border border-[#d9d9d1] bg-[#fffefa] text-[#4c5145] hover:bg-[#f8f7f1] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#59604f]'
+                  : 'border border-neutral-300 bg-[#fffefa] text-neutral-700 hover:bg-neutral-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-600'
             }`}
           >
             <input

@@ -452,7 +452,7 @@ export function Friend() {
 
       {friendship ? (
         <>
-          <header className="mt-3 sm:mt-4 flex items-center gap-3 sm:gap-4 rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-3 sm:p-4">
+          <header className="mt-3 sm:mt-4 flex items-center gap-3 sm:gap-4 rounded-[1.5rem] border-0 bg-[#f3f2eb] p-3 sm:p-4">
             <Avatar name={friend!.name} size="md" ariaLabel={friend!.name} />
             <div className="min-w-0">
               <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
@@ -519,7 +519,7 @@ export function Friend() {
             </div>
             <div className="mt-4">
               {expensesLoading || settlementsLoading ? (
-                <div className="overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5">
+                <div className="overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5">
                   <div className="space-y-4">
                     <Skeleton width="75%" height="18px" />
                     <Skeleton width="45%" height="14px" />
@@ -528,7 +528,7 @@ export function Friend() {
                   </div>
                 </div>
               ) : !hasActiveLedger ? (
-                <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5">
+                <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5">
                   <EmptyState
                     icon={Receipt}
                     accent
@@ -538,7 +538,7 @@ export function Friend() {
                       <button
                         type="button"
                         onClick={() => setExpenseSheetOpen(true)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition touch-active"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#526832] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] transition touch-active"
                       >
                         <Plus size={16} aria-hidden="true" />
                         Add your first expense
@@ -560,7 +560,7 @@ export function Friend() {
                     <button
                       type="button"
                       onClick={() => void loadExpenses(nextExpenseCursor, true)}
-                      className="mt-4 w-full inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold text-[#405424] hover:bg-[#edf6da] active:scale-[.98] transition touch-active"
+                      className="mt-4 w-full inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold text-[#405424] hover:bg-[#526832]/10 active:scale-[.98] transition touch-active"
                     >
                       Load more expenses
                       <ChevronDown size={14} aria-hidden="true" />
@@ -578,7 +578,7 @@ export function Friend() {
             <h2 className="mt-1 text-lg font-semibold tracking-tight text-[#20231d]">
               Manage this connection
             </h2>
-            <div className="mt-3 rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5">
+            <div className="mt-3 rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5">
               <p className="text-sm leading-6 text-[#73766d]">
                 Removing {friend!.name} permanently deletes your shared expense
                 history and balances with them.
@@ -606,7 +606,7 @@ export function Friend() {
                     type="button"
                     onClick={() => setConfirmingRemove(false)}
                     disabled={removeBusy}
-                    className="w-full sm:w-auto rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition touch-active"
+                    className="w-full sm:w-auto rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition touch-active"
                   >
                     Cancel
                   </button>
@@ -615,7 +615,7 @@ export function Friend() {
                 <button
                   type="button"
                   onClick={() => setConfirmingRemove(true)}
-                  className="mt-3 w-full flex items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold text-[#8e4236] hover:bg-[#fae8e4] active:scale-[.98] transition touch-active"
+                  className="mt-3 w-full flex items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold text-[#8e4236] hover:bg-[#8e4236]/10 active:scale-[.98] transition touch-active"
                 >
                   <UserMinus size={15} aria-hidden="true" />
                   Remove friend
@@ -654,7 +654,7 @@ export function Friend() {
               <Skeleton width="220px" height="16px" />
             </div>
           </div>
-          <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5">
+          <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5">
             <div className="space-y-3">
               <Skeleton width="35%" height="14px" />
               <Skeleton width="60%" height="44px" />
@@ -664,7 +664,7 @@ export function Friend() {
               <Skeleton width="160px" height="40px" radius="sm" />
             </div>
           </div>
-          <div className="overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4">
+          <div className="overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4">
             <div className="space-y-4">
               <Skeleton width="75%" height="18px" />
               <Skeleton width="45%" height="14px" />
@@ -680,7 +680,7 @@ export function Friend() {
           <button
             type="button"
             onClick={() => void loadFriendship()}
-            className="mt-3 rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] transition hover:bg-[#c8e47a] active:scale-[.98]"
+            className="mt-3 rounded-xl bg-[#526832] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#405424] active:scale-[.98]"
           >
             Try again
           </button>
@@ -698,7 +698,7 @@ export function Friend() {
           type="button"
           onClick={() => setExpenseSheetOpen(true)}
           aria-label="Add expense"
-          className="fixed bottom-24 right-4 sm:right-6 rounded-full bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition shadow-card touch-active z-40"
+          className="fixed bottom-24 right-4 sm:right-6 rounded-full bg-[#526832] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] transition shadow-card touch-active z-40"
         >
           <Plus size={18} aria-hidden="true" />
           <span className="sr-only">Add expense</span>

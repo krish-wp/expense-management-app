@@ -22,7 +22,7 @@ export function EmptyState({
       <span
         className={`flex h-12 w-12 items-center justify-center rounded-full ${
           accent
-            ? 'bg-[#d7ef91] text-[#20231d]'
+            ? 'bg-[#f1f0e9] text-[#59604f]'
             : 'bg-neutral-100 text-neutral-400'
         }`}
       >

@@ -205,20 +205,20 @@ export function Home() {
     const b = balances.get(f.id)
     if (!b || b.netPaise === 0) {
       return (
-        <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-500 whitespace-nowrap">
+        <span className="rounded-full bg-[#f1f0e9] px-3 py-1 text-xs font-semibold text-[#73766d] whitespace-nowrap">
           Settled
         </span>
       )
     }
     if (b.netPaise > 0) {
       return (
-        <span className="rounded-full bg-[#edf6da] px-3 py-1 text-xs font-semibold text-[#405424] tabular-nums whitespace-nowrap">
+        <span className="rounded-full bg-[#526832]/10 px-3 py-1 text-xs font-semibold text-[#405424] tabular-nums whitespace-nowrap">
           Owed {formatPaise(b.netPaise)}
         </span>
       )
     }
     return (
-      <span className="rounded-full bg-[#fae8e4] px-3 py-1 text-xs font-semibold text-[#8e4236] tabular-nums whitespace-nowrap">
+      <span className="rounded-full bg-[#8e4236]/10 px-3 py-1 text-xs font-semibold text-[#8e4236] tabular-nums whitespace-nowrap">
         You owe {formatPaise(-b.netPaise)}
       </span>
     )
@@ -269,7 +269,7 @@ export function Home() {
               <button
                 type="button"
                 onClick={() => void loadBalances()}
-                className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#1d201b] transition hover:bg-[#c8e47a] active:scale-[.98]"
+                className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-[#526832] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#405424] active:scale-[.98]"
               >
                 Try again
               </button>
@@ -345,7 +345,7 @@ export function Home() {
         )}
       </section>
 
-      <section className="rounded-[1.75rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-6 lg:col-span-5 lg:p-7">
+      <section className="rounded-[1.75rem] border-0 bg-[#f3f2eb] p-5 sm:p-6 lg:col-span-5 lg:p-7">
         <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
           Bring someone in
         </p>
@@ -374,7 +374,7 @@ export function Home() {
                 setEmail(e.target.value)
                 setNotFound(false)
               }}
-              className={`w-full rounded-xl border bg-white px-3.5 py-3 text-sm text-[#20231d] placeholder:text-[#989990] ${
+              className={`w-full rounded-xl border bg-[#fffefa] px-3.5 py-3 text-sm text-[#20231d] placeholder:text-[#989990] ${
                 error
                   ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                   : 'border-[#d9d9d1] focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10'
@@ -392,7 +392,7 @@ export function Home() {
             type="submit"
             disabled={busy}
             aria-label="Send friend request"
-            className="w-full sm:w-auto flex items-center gap-1.5 rounded-xl bg-[#d7ef91] px-4 py-3 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] disabled:opacity-50"
+            className="w-full sm:w-auto flex items-center gap-1.5 rounded-xl bg-[#526832] px-4 py-3 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] disabled:opacity-50"
           >
             <UserPlus size={16} aria-hidden="true" />
             Add
@@ -456,7 +456,7 @@ export function Home() {
             </Link>
           )}
         </div>
-        <div className="overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
+        <div className="overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb]">
           {friendsLoading ? (
             <div className="px-4 py-4 space-y-4">
               {Array.from({ length: 3 }).map((_, i) => (
@@ -486,7 +486,7 @@ export function Home() {
                   <button
                     type="button"
                     onClick={focusFriendEmail}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#d7ef91] px-4 py-2.5 text-sm font-bold text-[#20231d] hover:bg-[#c8e47a] active:scale-[.98] transition touch-active"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#526832] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] transition touch-active"
                   >
                     <UserPlus size={16} aria-hidden="true" />
                     Add a friend
