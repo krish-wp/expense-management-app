@@ -395,6 +395,20 @@ try {
   assert.equal(fullSettlement.settlement.payee.id, alice.user.id);
   assert.equal(fullSettlement.settlement.method, "OTHER");
 
+  await api("/expenses", {
+    method: "POST",
+    token: alice.token,
+    body: {
+      friendshipId: friendship.id,
+      title: "Rejection flow",
+      amountPaise: 1_000,
+      paidById: alice.user.id,
+      splitMode: "NONE",
+    },
+  });
+  const beforeReject = await api(`/balances/${friendship.id}`, { token: alice.token });
+  assert.equal(beforeReject.netPaise, 1_000);
+
   // Reject flow: payee rejects a payee-claimed-at-first pending settlement.
   const rejectable = await api("/settlements", {
     method: "POST",
@@ -429,7 +443,7 @@ try {
   );
   assert.equal(rejectAgain.status, 409);
   const afterReject = await api(`/balances/${friendship.id}`, { token: alice.token });
-  assert.equal(afterReject.netPaise, 0);
+  assert.equal(afterReject.netPaise, 1_000);
   assert.equal(afterReject.pendingToGetPaise, 0);
   assert.equal(afterReject.pendingToPayPaise, 0);
 
