@@ -16,6 +16,7 @@ import { activityRouter } from "./features/activity/routes.js";
 import { notificationsRouter } from "./features/notifications/routes.js";
 import { invitationsRouter } from "./features/invitations/routes.js";
 import { eventsRouter } from "./features/events/routes.js";
+import { closeAllSubscriptions } from "./features/events/service.js";
 import { adminRouter } from "./features/admin/routes.js";
 import { errorHandler } from "./shared/errors.js";
 
@@ -26,7 +27,7 @@ const app = express();
 const port = Number(process.env.PORT) || 3001;
 const log = createLogger("yuno-server");
 
-const allowedOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:5173")
+const allowedOrigins = process.env.CLIENT_ORIGIN!
   .split(",")
   .map((s) => s.trim())
   .filter(Boolean);
@@ -106,6 +107,10 @@ async function gracefulShutdown(signal: string): Promise<void> {
     log.error("Error closing HTTP server", { error: String(err) });
   }
 
+  // Terminate all open SSE connections and clear their heartbeat intervals.
+  closeAllSubscriptions();
+  log.info("SSE subscriptions closed");
+
   // Disconnect Prisma (closes DB connections).
   try {
     await prisma.$disconnect();
@@ -135,4 +140,16 @@ process.on("SIGINT", () => {
     process.stderr.write(`[SHUTDOWN] Unhandled error: ${err}\n`);
     process.exit(1);
   });
+});
+
+process.on("unhandledRejection", (reason) => {
+  log.error("Unhandled promise rejection", {
+    error: reason instanceof Error ? reason.stack : String(reason),
+  });
+  void gracefulShutdown("unhandledRejection").catch(() => process.exit(1));
+});
+
+process.on("uncaughtException", (err) => {
+  log.error("Uncaught exception", { error: err.stack ?? String(err) });
+  void gracefulShutdown("uncaughtException").finally(() => process.exit(1));
 });
