@@ -77,7 +77,9 @@ export async function listSettlements(
   const rows = await prisma.settlement.findMany({
     where: { friendshipId, clearedAt: null },
     include: settlementInclude,
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    // id is unique, so cursor pagination on id is stable (no skipped/duplicate
+    // rows when createdAt ties).
+    orderBy: { id: "desc" },
     ...(cursor ? { cursor: { id: cursor } } : {}),
     take: take + 1,
   });

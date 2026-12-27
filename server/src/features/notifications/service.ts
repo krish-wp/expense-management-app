@@ -90,8 +90,9 @@ export async function markRead(
     where: { id: row.id },
     include: notificationInclude,
   });
+  if (!withActor) return { status: 404, error: "Notification not found" };
 
-  return { status: 200, notification: serializeNotification(withActor!) };
+  return { status: 200, notification: serializeNotification(withActor) };
 }
 
 export async function markAllRead(me: string): Promise<ReadAllResult> {
