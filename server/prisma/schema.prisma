@@ -26,6 +26,12 @@ enum NotificationType {
   SETTLEMENT_RECORDED
 }
 
+enum OtpPurpose {
+  SIGNUP
+  LOGIN
+  PASSWORD_RESET
+}
+
 enum SettlementMethod {
   UPI
   CASH
@@ -74,7 +80,6 @@ model User {
   otps                  OTP[]          @relation("OTPUser")
 
   @@index([role])
-  @@index([phone])
 }
 
 model RefreshToken {
@@ -97,7 +102,7 @@ model OTP {
   id           String   @id @default(cuid())
   phone        String
   codeHash     String
-  purpose      String   @default("LOGIN")
+  purpose      OtpPurpose @default(LOGIN)
   expiresAt    DateTime
   used         Boolean  @default(false)
   attempts     Int      @default(0)
@@ -169,8 +174,8 @@ model Expense {
   updatedAt    DateTime  @updatedAt
 
   friendship Friendship @relation(fields: [friendshipId], references: [id], onDelete: Cascade)
-  paidBy     User       @relation("PaidBy", fields: [paidById], references: [id])
-  addedBy    User       @relation("AddedBy", fields: [addedById], references: [id])
+  paidBy     User       @relation("PaidBy", fields: [paidById], references: [id], onDelete: Cascade)
+  addedBy    User       @relation("AddedBy", fields: [addedById], references: [id], onDelete: Cascade)
 
   @@index([friendshipId, createdAt(sort: Desc)])
   @@index([friendshipId, clearedAt])
@@ -195,9 +200,9 @@ model Settlement {
   confirmedAt  DateTime?
 
   friendship Friendship @relation(fields: [friendshipId], references: [id], onDelete: Cascade)
-  payer      User       @relation("SettlementPayer", fields: [payerId], references: [id])
-  payee      User       @relation("SettlementPayee", fields: [payeeId], references: [id])
-  addedBy    User       @relation("SettlementAddedBy", fields: [addedById], references: [id])
+  payer      User       @relation("SettlementPayer", fields: [payerId], references: [id], onDelete: Cascade)
+  payee      User       @relation("SettlementPayee", fields: [payeeId], references: [id], onDelete: Cascade)
+  addedBy    User       @relation("SettlementAddedBy", fields: [addedById], references: [id], onDelete: Cascade)
 
   @@index([friendshipId])
   @@index([friendshipId, clearedAt])
@@ -216,8 +221,6 @@ model Invitation {
 
   inviter User @relation("InvitationInviter", fields: [inviterId], references: [id], onDelete: Cascade)
 
-  @@index([token])
-  @@index([tokenHash])
   @@index([inviterId])
   @@index([expiresAt])
   @@index([inviterId, revokedAt, expiresAt])
