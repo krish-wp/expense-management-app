@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "../../shared/prisma.js";
 
 export type SearchResult = { user: { id: string; email: string; name: string } | null };
@@ -53,14 +54,28 @@ export async function updateMe(
     }
   }
 
-  const user = await prisma.user.update({
-    where: { id: me },
-    data: {
-      ...(input.name !== undefined ? { name: input.name } : {}),
-      ...(input.phone !== undefined ? { phone: input.phone } : {}),
-    },
-    select: { id: true, email: true, name: true, phone: true, upiId: true },
-  });
+  const user = await prisma.user
+    .update({
+      where: { id: me },
+      data: {
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.phone !== undefined ? { phone: input.phone } : {}),
+      },
+      select: { id: true, email: true, name: true, phone: true, upiId: true },
+    })
+    .catch((err: unknown) => {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === "P2002"
+      ) {
+        return null as unknown as { id: string; email: string; name: string; phone: string; upiId: string | null };
+      }
+      throw err;
+    });
+
+  if (!user) {
+    return { error: "Mobile number already registered — one account per number" };
+  }
 
   return { user };
 }

@@ -36,21 +36,26 @@ export async function listExpenses(
 
   const take = Math.min(Math.max(Number(limit) || 50, 1), 100);
 
+  // Compound cursor (createdAt, id) because createdAt is not unique — a plain
+  // `createdAt < cursor` filter skips expenses that share the cursor's timestamp.
+  let cursorObj: { createdAt: Date; id: string } | undefined;
+  if (cursor) {
+    const [createdAtStr, id] = cursor.split("~");
+    cursorObj = { createdAt: new Date(createdAtStr), id };
+  }
+
   const rows = await prisma.expense.findMany({
-    where: {
-      friendshipId: friendship.id,
-      clearedAt: null,
-      ...(cursor ? { createdAt: { lt: new Date(cursor) } } : {}),
-    },
+    where: { friendshipId: friendship.id, clearedAt: null },
     include: expenseInclude,
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    ...(cursorObj ? { cursor: cursorObj } : {}),
     take: take + 1, // fetch one extra to detect next page
   });
 
   const hasNextPage = rows.length > take;
   const items = hasNextPage ? rows.slice(0, -1) : rows;
   const nextCursor = hasNextPage && items.length > 0
-    ? items[items.length - 1].createdAt.toISOString()
+    ? `${items[items.length - 1].createdAt.toISOString()}~${items[items.length - 1].id}`
     : null;
 
   return {

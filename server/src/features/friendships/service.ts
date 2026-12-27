@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "../../shared/prisma.js";
 import { loadFriendshipAccess } from "../../shared/friendshipAccess.js";
 import { createNotification } from "../notifications/service.js";
@@ -71,16 +72,40 @@ export async function sendRequest(
     return { status: 409, error: "Request already pending" };
   }
 
-  const friendship = existing
-    ? await prisma.friendship.update({
-        where: { id: existing.id },
-        data: { status: "PENDING", requestedById: me },
-        include: friendshipInclude,
-      })
-    : await prisma.friendship.create({
+  let friendship;
+  if (existing) {
+    friendship = await prisma.friendship.update({
+      where: { id: existing.id },
+      data: { status: "PENDING", requestedById: me },
+      include: friendshipInclude,
+    });
+  } else {
+    try {
+      friendship = await prisma.friendship.create({
         data: { user1Id, user2Id, requestedById: me, status: "PENDING" },
         include: friendshipInclude,
       });
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === "P2002"
+      ) {
+        // Another request created the row first — refetch and report the
+        // current state instead of surfacing a 500.
+        const reExisting = await prisma.friendship.findUnique({
+          where: { user1Id_user2Id: { user1Id, user2Id } },
+        });
+        if (reExisting?.status === "ACCEPTED") {
+          return { status: 409, error: "Already connected" };
+        }
+        if (reExisting?.status === "PENDING") {
+          return { status: 409, error: "Request already pending" };
+        }
+        return { status: 409, error: "Friendship already exists" };
+      }
+      throw err;
+    }
+  }
 
   await createNotification({
     userId: other.id,

@@ -206,7 +206,7 @@ export async function listAdminUsers(
       upiId: true,
       createdAt: true,
     },
-    orderBy: { createdAt: "desc" },
+    orderBy: { id: "desc" },
     ...(cursor ? { cursor: { id: cursor } } : {}),
     take: take + 1,
   });
@@ -240,53 +240,58 @@ export async function updateAdminUserRole(
   newRole: "ADMIN" | "USER",
   actorId: string,
 ): Promise<ServiceResult<AdminUser & { previousRole: string }>> {
-  // Prevent self-demotion: actor cannot demote themselves if they are the last admin
-  if (actorId === targetUserId && newRole !== "ADMIN") {
-    const adminCount = await prisma.user.count({ where: { role: "ADMIN" } });
-    if (adminCount <= 1) {
-      return {
-        status: 409,
-        error: "Cannot demote the last admin",
-      };
+  return prisma.$transaction(async (tx) => {
+    // Prevent self-demotion: actor cannot demote themselves if they are the last
+    // admin. Lock all admin rows so concurrent self-demotions serialize and can't
+    // both observe adminCount > 1, which would leave zero admins.
+    if (actorId === targetUserId && newRole !== "ADMIN") {
+      await tx.$queryRawUnsafe(`SELECT id FROM "User" WHERE role = 'ADMIN' FOR UPDATE`);
+      const adminCount = await tx.user.count({ where: { role: "ADMIN" } });
+      if (adminCount <= 1) {
+        return {
+          status: 409,
+          error: "Cannot demote the last admin",
+        } as { status: 409; error: string };
+      }
     }
-  }
 
-  const target = await prisma.user.findUnique({
-    where: { id: targetUserId },
-    select: { id: true, email: true, name: true, phone: true, role: true, upiId: true, createdAt: true },
+    const target = await tx.user.findUnique({
+      where: { id: targetUserId },
+      select: { id: true, email: true, name: true, phone: true, role: true, upiId: true, createdAt: true },
+    });
+    if (!target) {
+      return { status: 404, error: "User not found" } as { status: 404; error: string };
+    }
+
+    const updated = await tx.user.update({
+      where: { id: targetUserId },
+      data: { role: newRole },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        phone: true,
+        role: true,
+        upiId: true,
+        createdAt: true,
+      },
+    });
+
+    return {
+      status: 200,
+      data: {
+        id: updated.id,
+        email: updated.email,
+        name: updated.name,
+        phone: updated.phone,
+        role: updated.role,
+        upiId: updated.upiId,
+        createdAt: updated.createdAt.toISOString(),
+        // Role the target held before this update — used for the audit trail.
+        previousRole: target.role,
+      },
+    } as { status: 200; data: AdminUser & { previousRole: string } };
   });
-  if (!target) {
-    return { status: 404, error: "User not found" };
-  }
-
-  const updated = await prisma.user.update({
-    where: { id: targetUserId },
-    data: { role: newRole },
-    select: {
-      id: true,
-      email: true,
-      name: true,
-      phone: true,
-      role: true,
-      upiId: true,
-      createdAt: true,
-    },
-  });
-
-  return {
-    status: 200,
-    data: {
-      id: updated.id,
-      email: updated.email,
-      name: updated.name,
-      phone: updated.phone,
-      role: updated.role,
-      upiId: updated.upiId,
-      createdAt: updated.createdAt.toISOString(),
-      // Role the target held before this update — used for the audit trail.
-      previousRole: target.role,
-    },
-  };
 }
 
 /** ── listFriendships ── */
@@ -311,7 +316,7 @@ export async function listAdminFriendships(
       user2: { select: { id: true, name: true } },
       _count: { select: { expenses: true, settlements: true } },
     },
-    orderBy: { createdAt: "desc" },
+    orderBy: { id: "desc" },
     ...(cursor ? { cursor: { id: cursor } } : {}),
     take: take + 1,
   });
@@ -383,7 +388,7 @@ export async function listAdminExpenses(
       paidBy: { select: { id: true, name: true } },
       addedBy: { select: { id: true, name: true } },
     },
-    orderBy: { createdAt: "desc" },
+    orderBy: { id: "desc" },
     ...(cursor ? { cursor: { id: cursor } } : {}),
     take: take + 1,
   });
@@ -453,7 +458,7 @@ export async function listAdminSettlements(
       payer: { select: { id: true, name: true } },
       payee: { select: { id: true, name: true } },
     },
-    orderBy: { createdAt: "desc" },
+    orderBy: { id: "desc" },
     ...(cursor ? { cursor: { id: cursor } } : {}),
     take: take + 1,
   });
@@ -517,7 +522,7 @@ export async function listAdminInvitations(
     include: {
       inviter: { select: { id: true, name: true } },
     },
-    orderBy: { createdAt: "desc" },
+    orderBy: { id: "desc" },
     ...(cursor ? { cursor: { id: cursor } } : {}),
     take: take + 1,
   });
@@ -591,7 +596,7 @@ export async function listAdminNotifications(
       user: { select: { id: true, name: true } },
       actor: { select: { id: true, name: true } },
     },
-    orderBy: { createdAt: "desc" },
+    orderBy: { id: "desc" },
     ...(cursor ? { cursor: { id: cursor } } : {}),
     take: take + 1,
   });
