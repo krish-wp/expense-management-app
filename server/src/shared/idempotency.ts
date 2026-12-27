@@ -1,5 +1,9 @@
+import { Prisma } from "@prisma/client";
 import { type NextFunction, type Request, type Response } from "express";
 import { prisma } from "./prisma.js";
+import { createLogger } from "./logger.js";
+
+const log = createLogger("yuno-idempotency");
 
 /**
  * Idempotency middleware for mutation routes.
@@ -9,7 +13,16 @@ import { prisma } from "./prisma.js";
  * re-executing the handler. Prevents duplicate expenses, settlements, and
  * friend requests from network retries.
  *
+ * The key row is RESERVED before the handler runs, so a concurrent retry with
+ * the same key sees an in-progress marker instead of re-executing the mutation.
+ * This closes the window where a retry arriving right after the response is
+ * sent would re-execute because the record wasn't stored yet.
+ *
  * Keys expire after 24 hours to prevent unbounded growth.
+ *
+ * Routes that do not send an `Idempotency-Key` proceed without idempotency
+ * (backward compatible) — the server cannot distinguish retries without a
+ * client-provided token.
  */
 export async function idempotencyMiddleware(
   req: Request,
@@ -28,22 +41,46 @@ export async function idempotencyMiddleware(
   }
 
   // Check if this key was already processed
-  const existing = await prisma.idempotencyKey.findUnique({
+  let existing = await prisma.idempotencyKey.findUnique({
     where: { key },
   });
 
   if (existing) {
-    // Return cached response
-    res.status(existing.statusCode).json(JSON.parse(existing.responseBody));
+    if (existing.responseBody) {
+      // Fully processed — replay cached response
+      res.status(existing.statusCode).json(JSON.parse(existing.responseBody));
+      return;
+    }
+    // In progress — ask the client to retry
+    res.status(409).json({ error: "Request already in progress" });
     return;
   }
 
-  // Capture the response to cache it
+  // Reserve the key BEFORE the handler runs so a concurrent retry with the
+  // same key sees an in-progress marker instead of re-executing the mutation.
+  try {
+    await prisma.idempotencyKey.create({
+      data: {
+        key,
+        statusCode: 200,
+        responseBody: '',
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      },
+    });
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      // Another request reserved it first — treat as in progress.
+      res.status(409).json({ error: "Request already in progress" });
+      return;
+    }
+    throw err;
+  }
+
+  // Capture the response to finalize the reserved row
   const originalJson = res.json.bind(res);
   const originalStatus = res.status.bind(res);
 
   let statusCode = 200;
-  let responseBody: any = null;
 
   res.status = function (code: number) {
     statusCode = code;
@@ -51,19 +88,17 @@ export async function idempotencyMiddleware(
   };
 
   res.json = function (body: any) {
-    responseBody = body;
-    // Store in database asynchronously — don't block the response
-    prisma.idempotencyKey
-      .create({
-        data: {
-          key,
-          statusCode,
-          responseBody: JSON.stringify(body),
-          expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
-        },
+    // Finalize the reserved row (best-effort; the row already exists so a retry
+    // arriving after this point replays the cached response).
+    void prisma.idempotencyKey
+      .update({
+        where: { key },
+        data: { statusCode, responseBody: JSON.stringify(body) },
       })
-      .catch(() => {
-        // Ignore storage errors — idempotency is best-effort
+      .catch((err) => {
+        log.error("Failed to finalize idempotency key", {
+          error: err instanceof Error ? err.message : String(err),
+        });
       });
     return originalJson.call(this, body);
   };
