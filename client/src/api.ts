@@ -1,8 +1,10 @@
 /** API base: '/api' in dev (Vite proxy strips it); absolute URL in APK/production builds via VITE_API_URL. */
-const API_BASE = (
-  (import.meta.env as { VITE_API_URL?: string } | undefined)?.VITE_API_URL ??
-  "/api"
-).replace(/\/+$/, "");
+const API_BASE = import.meta.env.DEV
+  ? "/api"
+  : (
+      (import.meta.env as { VITE_API_URL?: string } | undefined)?.VITE_API_URL ??
+      "/api"
+    ).replace(/\/+$/, "");
 
 /**
  * Public origin for shareable links (invite URLs).
@@ -51,6 +53,18 @@ const cache = new Map<string, { data: unknown; expiry: number }>()
 const CACHE_TTL = 30_000
 /** Maximum positive value storable by the PostgreSQL `Int` money columns. */
 export const MAX_AMOUNT_PAISE = 2_147_483_647
+
+/** Generate an idempotency key for mutation requests, so retries (e.g. after a
+ * 401 + refresh) don't create duplicate expenses or settlements. */
+function generateIdempotencyKey(): string {
+  if (
+    typeof crypto !== 'undefined' &&
+    typeof crypto.randomUUID === 'function'
+  ) {
+    return crypto.randomUUID()
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 14)}`
+}
 
 function cacheGet<T>(key: string): T | null {
   const entry = cache.get(key)
@@ -371,6 +385,9 @@ export const api = {
     request<{ expense: Expense }>('/expenses', {
       method: 'POST',
       body: JSON.stringify(body),
+      headers: {
+        'Idempotency-Key': generateIdempotencyKey(),
+      },
     }),
   updateExpense: (
     id: string,
@@ -405,6 +422,9 @@ export const api = {
     request<{ settlement: Settlement }>('/settlements', {
       method: 'POST',
       body: JSON.stringify(body),
+      headers: {
+        'Idempotency-Key': generateIdempotencyKey(),
+      },
     }),
   confirmSettlement: (id: string) =>
     request<{ settlement: Settlement }>(
@@ -636,7 +656,28 @@ export const api = {
       { cache: 'no-store' },
     ),
   logout: () => request<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
-  refresh: () => request<{ accessToken: string }>('/auth/refresh', { method: 'POST' }),
+  refresh: async () => {
+    const token = await refreshAccessToken()
+    if (!token) {
+      throw new ApiError('Refresh failed', 401)
+    }
+    return { accessToken: token }
+  },
+  sendOtp: (body: { phone: string; purpose: 'SIGNUP' | 'LOGIN' | 'PASSWORD_RESET' }) =>
+    request<{ status: 200; code?: string }>('/auth/send-otp', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  verifyOtp: (body: { phone: string; code: string; purpose: 'SIGNUP' | 'LOGIN' | 'PASSWORD_RESET' }) =>
+    request<{ status: 200; userId?: string; userExists: boolean }>('/auth/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  resendOtp: (body: { phone: string; purpose: 'SIGNUP' | 'LOGIN' | 'PASSWORD_RESET' }) =>
+    request<{ status: 200; code?: string }>('/auth/resend-otp', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
 }
 
 /** ── Admin types ── */
