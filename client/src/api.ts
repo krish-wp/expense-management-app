@@ -238,6 +238,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!headers.has('Content-Type') && init.body) {
     headers.set('Content-Type', 'application/json')
   }
+  if (!isGet && !path.startsWith('/auth/') && !headers.has('Idempotency-Key')) {
+    headers.set('Idempotency-Key', generateIdempotencyKey())
+  }
 
   const token = getAccessToken()
   if (token) headers.set('Authorization', `Bearer ${token}`)
@@ -596,19 +599,36 @@ export const api = {
     friendshipId: string | null,
     onUpdate: () => void,
     signal: AbortSignal,
+    lastEventIdRef?: { current: string | null },
   ) => {
-    const token = getAccessToken()
-    if (!token) throw new ApiError('Unauthorized', 401)
+    let token = getAccessToken()
+    if (!token) {
+      token = await refreshAccessToken()
+      if (!token) throw new ApiError('Unauthorized', 401)
+    }
 
     const path = friendshipId
       ? `/events?friendshipId=${encodeURIComponent(friendshipId)}`
       : '/events'
-    const response = await fetch(`${API_BASE}${path}`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: 'no-store',
-      credentials: 'include',
-      signal,
-    })
+
+    const openStream = (bearer: string) =>
+      fetch(`${API_BASE}${path}`, {
+        headers: {
+          Authorization: `Bearer ${bearer}`,
+          ...(lastEventIdRef?.current ? { 'Last-Event-ID': lastEventIdRef.current } : {}),
+        },
+        cache: 'no-store',
+        credentials: 'include',
+        signal,
+      })
+
+    let response = await openStream(token)
+    if (response.status === 401) {
+      const refreshed = await refreshAccessToken()
+      if (refreshed) {
+        response = await openStream(refreshed)
+      }
+    }
     if (!response.ok) {
       const data = await response.json().catch(() => ({}))
       throw new ApiError(
@@ -629,8 +649,15 @@ export const api = {
         const frames = buffer.split(/\r?\n\r?\n/)
         buffer = frames.pop() ?? ''
         for (const frame of frames) {
+          const lines = frame.split(/\r?\n/)
+          for (const line of lines) {
+            if (line.startsWith('id:')) {
+              const eventId = line.slice(3).trim()
+              if (eventId && lastEventIdRef) lastEventIdRef.current = eventId
+            }
+          }
           if (
-            frame.split(/\r?\n/).some((line) =>
+            lines.some((line) =>
               line === 'event: friendship.connected' ||
               line === 'event: friendship.updated' ||
               line === 'event: friendship.removed',
@@ -644,7 +671,6 @@ export const api = {
       reader.releaseLock()
     }
   },
-
   /** ── Admin API methods ── */
   adminGetStats: () =>
     request<AdminStats>('/admin/stats', { cache: 'no-store' }),

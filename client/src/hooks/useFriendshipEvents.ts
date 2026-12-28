@@ -18,6 +18,7 @@ export function useFriendshipEvents(
     let retryTimer: number | undefined
     let retryDelay = 1000
     let controller: AbortController | undefined
+    const lastEventIdRef = { current: null as string | null }
 
     async function connect() {
       const connectionController = new AbortController()
@@ -27,6 +28,7 @@ export function useFriendshipEvents(
           activeFriendshipId,
           () => onUpdateRef.current(),
           connectionController.signal,
+          lastEventIdRef,
         )
         retryDelay = 1000
       } catch (error) {
