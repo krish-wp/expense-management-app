@@ -36,19 +36,36 @@ export async function listExpenses(
 
   const take = Math.min(Math.max(Number(limit) || 50, 1), 100);
 
-  // Compound cursor (createdAt, id) because createdAt is not unique — a plain
-  // `createdAt < cursor` filter skips expenses that share the cursor's timestamp.
-  let cursorObj: { createdAt: Date; id: string } | undefined;
+  // Compound keyset cursor (`createdAt~id`) because createdAt is not unique —
+  // avoids Prisma's cursor constraint error (Expense has no @@unique([createdAt, id])).
+  let cursorFilter:
+    | { OR: [{ createdAt: { lt: Date } }, { createdAt: Date; id: { lt: string } }] }
+    | undefined;
   if (cursor) {
-    const [createdAtStr, id] = cursor.split("~");
-    cursorObj = { createdAt: new Date(createdAtStr), id };
+    const parts = cursor.split("~");
+    if (parts.length !== 2 || !parts[0] || !parts[1]) {
+      return { status: 400, error: "Invalid cursor" };
+    }
+    const cursorDate = new Date(parts[0]);
+    if (Number.isNaN(cursorDate.getTime())) {
+      return { status: 400, error: "Invalid cursor" };
+    }
+    cursorFilter = {
+      OR: [
+        { createdAt: { lt: cursorDate } },
+        { createdAt: cursorDate, id: { lt: parts[1] } },
+      ],
+    };
   }
 
   const rows = await prisma.expense.findMany({
-    where: { friendshipId: friendship.id, clearedAt: null },
+    where: {
+      friendshipId: friendship.id,
+      clearedAt: null,
+      ...(cursorFilter ? { AND: [cursorFilter] } : {}),
+    },
     include: expenseInclude,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    ...(cursorObj ? { cursor: cursorObj } : {}),
     take: take + 1, // fetch one extra to detect next page
   });
 
