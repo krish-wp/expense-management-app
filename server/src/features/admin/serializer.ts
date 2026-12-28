@@ -29,7 +29,11 @@ export function serializeAdminSettlement(data: AdminSettlement): AdminSettlement
 }
 
 export function serializeAdminInvitation(data: AdminInvitation): AdminInvitation {
-  return data;
+  // Never expose usable plaintext invite tokens to the admin UI.
+  return {
+    ...data,
+    token: `${data.token.slice(0, 8)}••••`,
+  };
 }
 
 export function serializeAdminNotification(data: AdminNotification): AdminNotification {
