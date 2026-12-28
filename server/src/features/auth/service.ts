@@ -394,6 +394,10 @@ export async function changePassword(
     }
     const passwordHash = await bcrypt.hash(newPassword, 12);
     await tx.user.update({ where: { id: userId }, data: { passwordHash } });
+    await tx.refreshToken.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
     return { status: 200, ok: true };
   });
 }
@@ -469,6 +473,10 @@ export async function resetPassword(
         passwordResetToken: null,
         passwordResetExpires: null,
       },
+    });
+    await tx.refreshToken.updateMany({
+      where: { userId: current.id, revokedAt: null },
+      data: { revokedAt: new Date() },
     });
 
     return { status: 200, ok: true };
