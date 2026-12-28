@@ -198,7 +198,7 @@ export function Activity() {
         {friend.name}
       </Link>
 
-      <header className="mt-4 flex items-center gap-4 rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5">
+      <header className="mt-4 flex items-center gap-4 rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5">
         <Avatar name={friend.name} size="lg" />
         <div className="min-w-0">
           <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
@@ -222,7 +222,7 @@ export function Activity() {
         </div>
         <div className="mt-3">
           {activityLoading ? (
-            <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5" aria-hidden="true">
+            <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5" aria-hidden="true">
               <div className="space-y-4">
                 <Skeleton width="85%" height="16px" />
                 <Skeleton width="65%" height="16px" />
@@ -231,7 +231,7 @@ export function Activity() {
               </div>
             </div>
           ) : activityError ? (
-            <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] px-4 py-7 text-center">
+            <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] px-4 py-7 text-center">
               <p className="text-sm text-[#8e4236]" role="alert">
                 Couldn&apos;t load activity — check your connection.
               </p>
@@ -244,7 +244,7 @@ export function Activity() {
               </button>
             </div>
           ) : activity.length === 0 ? (
-            <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-6">
+            <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-6">
               <EmptyState
                 icon={Clock}
                 title="No activity yet"

@@ -459,7 +459,7 @@ export function Friend() {
 
       {friendship ? (
         <>
-          <header className="mt-3 sm:mt-4 flex items-center gap-3 sm:gap-4 rounded-[1.5rem] border-0 bg-[#f3f2eb] p-3 sm:p-4">
+          <header className="mt-3 sm:mt-4 flex items-center gap-3 sm:gap-4 rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-3 sm:p-4">
             <Avatar name={friend!.name} size="md" ariaLabel={friend!.name} />
             <div className="min-w-0">
               <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
@@ -475,7 +475,10 @@ export function Friend() {
           </header>
 
           {error && (
-            <p className="mt-3 text-sm text-[#8e4236]" role="alert">
+            <p
+              className="mt-3 rounded-xl border border-[#8e4236]/20 bg-[#8e4236]/10 px-4 py-3 text-sm text-[#8e4236]"
+              role="alert"
+            >
               {error}
             </p>
           )}
@@ -526,7 +529,7 @@ export function Friend() {
             </div>
             <div className="mt-4">
               {expensesLoading || settlementsLoading ? (
-                <div className="overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5">
+                <div className="overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5">
                   <div className="space-y-4">
                     <Skeleton width="75%" height="18px" />
                     <Skeleton width="45%" height="14px" />
@@ -535,7 +538,7 @@ export function Friend() {
                   </div>
                 </div>
               ) : !hasActiveLedger ? (
-                <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5">
+                <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5">
                   <EmptyState
                     icon={Receipt}
                     accent
@@ -586,7 +589,7 @@ export function Friend() {
             <h2 className="mt-1 text-lg font-semibold tracking-tight text-[#20231d]">
               Manage this connection
             </h2>
-            <div className="mt-3 rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5">
+            <div className="mt-3 rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5">
               <p className="text-sm leading-6 text-[#73766d]">
                 Removing {friend!.name} permanently deletes your shared expense
                 history and balances with them.
@@ -662,17 +665,17 @@ export function Friend() {
               <Skeleton width="220px" height="16px" />
             </div>
           </div>
-          <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5">
+          <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5">
             <div className="space-y-3">
               <Skeleton width="35%" height="14px" />
               <Skeleton width="60%" height="44px" />
             </div>
-            <div className="mt-4 h-px bg-neutral-200" />
+            <div className="mt-4 h-px bg-[#e9e7df]" />
             <div className="mt-4">
-              <Skeleton width="160px" height="40px" radius="sm" />
+              <Skeleton width="160px" height="40px" radius="lg" />
             </div>
           </div>
-          <div className="overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4">
+          <div className="overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4">
             <div className="space-y-4">
               <Skeleton width="75%" height="18px" />
               <Skeleton width="45%" height="14px" />

@@ -96,7 +96,24 @@ export function ExpenseDetail() {
   if (error && !expense) {
     return (
       <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
-        <p className="rounded-xl border-0 bg-[#8e4236]/10 px-4 py-3 text-sm text-[#8e4236]" role="alert">{error}</p>
+        <div
+          className="flex items-center justify-between gap-3 rounded-xl border border-[#8e4236]/20 bg-[#8e4236]/10 px-4 py-3 text-sm text-[#8e4236]"
+          role="alert"
+        >
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setError(null)
+              void load().catch((err) =>
+                setError(err instanceof Error ? err.message : 'Failed to load'),
+              )
+            }}
+            className="shrink-0 rounded-lg bg-[#8e4236] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#75362d] active:scale-[.98] transition"
+          >
+            Try again
+          </button>
+        </div>
         <Link
           to="/"
           className="mt-4 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d]"
@@ -195,8 +212,8 @@ export function ExpenseDetail() {
         </div>
       ) : (
         <>
-          <section className="mt-4 overflow-hidden rounded-[1.75rem] border-0 bg-[#f3f2eb]">
-            <div className="bg-[#f3f2eb] p-5 sm:p-7">
+          <section className="mt-4 overflow-hidden rounded-[1.75rem] border border-[#e5e3db] bg-[#fffefa]">
+            <div className="border-b border-[#eeece5] bg-[#f8f7f1] p-5 sm:p-7">
               <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
                 Expense details
               </p>
@@ -209,7 +226,7 @@ export function ExpenseDetail() {
             </div>
 
             <div className="p-4 sm:p-6">
-            <div className="flex items-center gap-3 rounded-xl bg-[#f3f2eb] px-3 py-3">
+            <div className="flex items-center gap-3 rounded-xl border border-[#eeece5] bg-[#f8f7f1] px-3 py-3">
               <Avatar name={expense.paidBy.name} size="sm" />
               <div className="min-w-0 flex-1">
                 <p className="text-xs text-[#73766d]">Paid by</p>
@@ -253,7 +270,7 @@ export function ExpenseDetail() {
               <button
                 type="button"
                 onClick={() => setEditing(true)}
-                className="flex items-center gap-1.5 rounded-xl border-0 bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition"
+                className="flex items-center gap-1.5 rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition"
               >
                 <Pencil size={15} aria-hidden="true" />
                 Edit
@@ -272,7 +289,7 @@ export function ExpenseDetail() {
                     type="button"
                     onClick={() => setConfirmingDelete(false)}
                     disabled={busy}
-                    className="rounded-xl border-0 bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
+                    className="rounded-xl border border-[#d9d9d1] bg-white px-4 py-2.5 text-sm font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
                   >
                     Cancel
                   </button>
