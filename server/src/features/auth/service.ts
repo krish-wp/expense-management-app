@@ -617,6 +617,7 @@ export async function verifyOtpAndLogin(
       status: 200;
       userId: string;
       userExists: true;
+      accessToken: string;
       rawRefreshToken: string;
       user: {
         id: string;
@@ -657,6 +658,7 @@ export async function verifyOtpAndLogin(
     status: 200,
     userId: user.id,
     userExists: true,
+    accessToken,
     rawRefreshToken,
     user: {
       id: user.id,
