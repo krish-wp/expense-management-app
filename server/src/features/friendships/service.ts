@@ -136,6 +136,7 @@ export async function respond(
       id,
       status: "PENDING",
       requestedById: { not: me },
+      OR: [{ user1Id: me }, { user2Id: me }],
     },
     data: { status: targetStatus },
   });
@@ -146,7 +147,7 @@ export async function respond(
       include: friendshipInclude,
     });
 
-    if (!existing) {
+    if (!existing || (existing.user1Id !== me && existing.user2Id !== me)) {
       return { status: 404, error: "Friendship not found" };
     }
     if (existing.status !== "PENDING") {
