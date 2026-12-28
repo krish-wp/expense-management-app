@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { orderedPair } from "../friendships/pair.js";
 import { prisma } from "../../shared/prisma.js";
 
 export type SearchResult = { user: { id: string; email: string; name: string } | null };
@@ -20,8 +21,19 @@ export type GetUserResult =
   | { status: 404; error: string }
   | { status: 200; user: { id: string; email: string; name: string } };
 
-/** Public profile for invite links — id, name, email only. */
-export async function getUserById(id: string): Promise<GetUserResult> {
+/** Profile lookup — only self or accepted friends may view email/profile. */
+export async function getUserById(me: string, id: string): Promise<GetUserResult> {
+  if (id !== me) {
+    const [user1Id, user2Id] = orderedPair(me, id);
+    const friendship = await prisma.friendship.findUnique({
+      where: { user1Id_user2Id: { user1Id, user2Id } },
+      select: { status: true },
+    });
+    if (!friendship || friendship.status !== "ACCEPTED") {
+      return { status: 404, error: "User not found" };
+    }
+  }
+
   const user = await prisma.user.findUnique({
     where: { id },
     select: { id: true, email: true, name: true },
@@ -44,14 +56,16 @@ export async function updateMe(
   me: string,
   input: { name?: string; phone?: string },
 ): Promise<UpdateResult> {
+  let phoneChanged = false;
   if (input.phone !== undefined) {
-    const existing = await prisma.user.findUnique({
-      where: { phone: input.phone },
-      select: { id: true },
-    });
+    const [current, existing] = await Promise.all([
+      prisma.user.findUnique({ where: { id: me }, select: { phone: true } }),
+      prisma.user.findUnique({ where: { phone: input.phone }, select: { id: true } }),
+    ]);
     if (existing && existing.id !== me) {
       return { error: "Mobile number already registered — one account per number" };
     }
+    phoneChanged = current?.phone !== input.phone;
   }
 
   const user = await prisma.user
@@ -60,6 +74,7 @@ export async function updateMe(
       data: {
         ...(input.name !== undefined ? { name: input.name } : {}),
         ...(input.phone !== undefined ? { phone: input.phone } : {}),
+        ...(phoneChanged ? { phoneVerified: false } : {}),
       },
       select: { id: true, email: true, name: true, phone: true, upiId: true },
     })

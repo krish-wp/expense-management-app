@@ -28,7 +28,7 @@ export async function searchHandler(req: Request, res: Response) {
 }
 
 export async function getUserHandler(req: Request, res: Response) {
-  const result = await getUserById(String(req.params.id));
+  const result = await getUserById(userId(req), String(req.params.id));
   if (result.status === 404) {
     notFound(res, result.error);
     return;
