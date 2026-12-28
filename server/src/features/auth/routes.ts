@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { requireAuth } from "../../shared/http.js";
-import { idempotencyMiddleware } from "../../shared/idempotency.js";
 import {
   changePasswordHandler,
   forgotPasswordHandler,
@@ -37,8 +36,8 @@ const refreshLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-authRouter.post("/signup", authLimiter, idempotencyMiddleware, signupHandler);
-authRouter.post("/login", authLimiter, idempotencyMiddleware, loginHandler);
+authRouter.post("/signup", authLimiter, signupHandler);
+authRouter.post("/login", authLimiter, loginHandler);
 authRouter.post("/forgot-password", authLimiter, forgotPasswordHandler);
 authRouter.post("/reset-password/:token", authLimiter, resetPasswordHandler);
 authRouter.post("/refresh", refreshLimiter, refreshHandler);
@@ -47,4 +46,4 @@ authRouter.post("/send-otp", authLimiter, sendOtpHandler);
 authRouter.post("/verify-otp", authLimiter, verifyOtpHandler);
 authRouter.post("/resend-otp", authLimiter, resendOtpHandler);
 authRouter.get("/me", requireAuth, meHandler);
-authRouter.patch("/password", requireAuth, idempotencyMiddleware, changePasswordHandler);
+authRouter.patch("/password", requireAuth, changePasswordHandler);
