@@ -125,29 +125,48 @@ export function Friends() {
       </header>
 
       {error && (
-        <p className="mb-4 rounded-xl border-0 bg-[#8e4236]/10 px-4 py-3 text-sm text-[#8e4236]" role="alert">
-          {error}
-        </p>
+        <div
+          className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-[#8e4236]/20 bg-[#8e4236]/10 px-4 py-3 text-sm text-[#8e4236]"
+          role="alert"
+        >
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setError(null)
+              setItemsLoading(true)
+              setBalancesLoading(true)
+              loadAll().catch((err: unknown) => {
+                setItemsLoading(false)
+                setBalancesLoading(false)
+                setError(err instanceof Error ? err.message : 'Failed to load friends')
+              })
+            }}
+            className="shrink-0 rounded-lg bg-[#8e4236] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#75362d] active:scale-[.98] transition"
+          >
+            Try again
+          </button>
+        </div>
       )}
 
       {itemsLoading || balancesLoading ? (
-        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 space-y-3">
+        <ul
+          className="divide-y divide-[#eeece5] overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]"
+          aria-hidden="true"
+        >
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="flex items-center gap-3 px-4 py-4 first:border-t-0 border-t border-[#eeece5]">
+            <li key={i} className="flex items-center gap-3 px-4 py-4 sm:px-5">
               <Skeleton className="shrink-0" width="40px" height="40px" radius="full" />
-              <div className="ml-3 space-y-2">
-                <Skeleton width="55%" height="20px" radius="sm" />
-                <Skeleton width="75%" height="16px" radius="sm" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Skeleton width="42%" height="16px" radius="sm" />
+                <Skeleton width="62%" height="12px" radius="sm" />
               </div>
-              <div className="mt-1 flex items-center gap-2">
-                <Skeleton width="35%" height="16px" radius="sm" />
-                <Skeleton width="20%" height="20px" radius="full" />
-              </div>
-            </div>
+              <Skeleton className="shrink-0" width="76px" height="24px" radius="full" />
+            </li>
           ))}
-        </div>
+        </ul>
       ) : items.length === 0 ? (
-        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5 sm:p-7">
+        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-7">
           <EmptyState
             icon={Users}
             accent
@@ -165,7 +184,7 @@ export function Friends() {
           />
         </div>
       ) : (
-        <ul className="divide-y divide-[#eeece5] overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb]">
+        <ul className="divide-y divide-[#eeece5] overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
           {sortedItems.map((f) => {
             return (
               <li key={f.id}>

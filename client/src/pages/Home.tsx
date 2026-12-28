@@ -114,18 +114,18 @@ export function Home() {
 
   if (loading) {
     return (
-      <main className="px-4 pt-4 sm:px-6 sm:py-6 lg:px-8">
+      <main className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 sm:py-6 lg:px-8">
         <div className="space-y-6">
-          <Skeleton width="30%" height="32px" />
-          <div className="grid gap-4 lg:grid-cols-12">
-            <div className="space-y-5 rounded-[1.75rem] bg-[#1d201b] p-5 sm:p-7 lg:col-span-7">
-              <Skeleton width="28%" height="14px" />
-              <Skeleton width="60%" height="60px" />
-              <Skeleton width="100%" height="54px" />
+          <Skeleton width="30%" height="32px" radius="md" />
+          <div className="grid gap-4 lg:grid-cols-12 lg:gap-5">
+            <div className="space-y-5 rounded-[1.75rem] border border-[#272a25] bg-[#1d201b] p-5 sm:p-7 lg:col-span-7 lg:p-8">
+              <Skeleton className="!bg-white/15" width="28%" height="14px" />
+              <Skeleton className="!bg-white/15" width="60%" height="60px" radius="md" />
+              <Skeleton className="!bg-white/15" width="100%" height="54px" radius="md" />
             </div>
-            <Skeleton className="rounded-[1.75rem]" width="100%" height="280px" />
+            <Skeleton className="rounded-[1.75rem] lg:col-span-5" width="100%" height="280px" radius="lg" />
           </div>
-          <Skeleton width="100%" height="240px" />
+          <Skeleton className="rounded-[1.5rem]" width="100%" height="240px" radius="lg" />
         </div>
       </main>
     )
@@ -247,11 +247,11 @@ export function Home() {
       >
         {balancesLoading ? (
           <div className="space-y-5">
-            <Skeleton width="28%" height="14px" />
-            <Skeleton width="60%" height="60px" />
+            <Skeleton className="!bg-white/15" width="28%" height="14px" />
+            <Skeleton className="!bg-white/15" width="60%" height="60px" radius="md" />
             <div className="grid grid-cols-2 gap-6 border-t border-white/15 pt-5">
-              <Skeleton width="70%" height="34px" />
-              <Skeleton width="70%" height="34px" />
+              <Skeleton className="!bg-white/15" width="70%" height="34px" radius="md" />
+              <Skeleton className="!bg-white/15" width="70%" height="34px" radius="md" />
             </div>
           </div>
         ) : balancesError ? (
@@ -282,7 +282,7 @@ export function Home() {
                 Net position
               </p>
               {!friendsLoading && (
-                <span className="rounded-full border border-white/15 px-3 py-1 text-xs font-medium text-white/70">
+                <span className="rounded-full border border-white/15 px-3 py-1 text-xs font-medium text-white/70 tabular-nums">
                   {friends.length} {friends.length === 1 ? 'friend' : 'friends'}
                 </span>
               )}
@@ -345,7 +345,7 @@ export function Home() {
         )}
       </section>
 
-      <section className="rounded-[1.75rem] border-0 bg-[#f3f2eb] p-5 sm:p-6 lg:col-span-5 lg:p-7">
+      <section className="rounded-[1.75rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-6 lg:col-span-5 lg:p-7">
         <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
           Bring someone in
         </p>
@@ -374,7 +374,7 @@ export function Home() {
                 setEmail(e.target.value)
                 setNotFound(false)
               }}
-              className={`w-full rounded-xl border bg-[#fffefa] px-3.5 py-3 text-sm text-[#20231d] placeholder:text-[#989990] ${
+              className={`w-full rounded-xl border bg-white px-3.5 py-3 text-sm text-[#20231d] placeholder:text-[#989990] ${
                 error
                   ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                   : 'border-[#d9d9d1] focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10'
@@ -456,25 +456,20 @@ export function Home() {
             </Link>
           )}
         </div>
-        <div className="overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb]">
+        <div className="overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
           {friendsLoading ? (
-            <div className="px-4 py-4 space-y-4">
+            <ul className="divide-y divide-[#eeece5]" aria-hidden="true">
               {Array.from({ length: 3 }).map((_, i) => (
-                <li key={i} className="border-t border-neutral-100 first:border-t-0 py-4">
-                  <div className="flex items-center gap-3">
-                    <Skeleton className="shrink-0" width="40px" height="40px" radius="full" />
-                    <div className="ml-3 space-y-2">
-                      <Skeleton width="55%" height="20px" radius="sm" />
-                      <Skeleton width="75%" height="16px" radius="sm" />
-                    </div>
-                    <div className="mt-1 flex items-center gap-2">
-                      <Skeleton width="35%" height="16px" radius="sm" />
-                      <Skeleton width="20%" height="20px" radius="full" />
-                    </div>
+                <li key={i} className="flex items-center gap-3 px-4 py-4 sm:px-5">
+                  <Skeleton className="shrink-0" width="40px" height="40px" radius="full" />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <Skeleton width="42%" height="16px" radius="sm" />
+                    <Skeleton width="62%" height="12px" radius="sm" />
                   </div>
+                  <Skeleton className="shrink-0" width="76px" height="24px" radius="full" />
                 </li>
               ))}
-            </div>
+            </ul>
           ) : friends.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-5 py-10 text-center">
               <EmptyState

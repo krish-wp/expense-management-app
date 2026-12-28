@@ -154,16 +154,34 @@ export function Requests() {
         </p>
       </header>
       {error && (
-        <p className="mb-4 rounded-xl border-0 bg-[#8e4236]/10 px-4 py-3 text-sm text-[#8e4236]" role="alert">
-          {error}
-        </p>
+        <div
+          className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-[#8e4236]/20 bg-[#8e4236]/10 px-4 py-3 text-sm text-[#8e4236]"
+          role="alert"
+        >
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setError(null)
+              setItemsLoading(true)
+              load()
+                .catch((err) =>
+                  setError(err instanceof Error ? err.message : 'Failed to load'),
+                )
+                .finally(() => setItemsLoading(false))
+            }}
+            className="shrink-0 rounded-lg bg-[#8e4236] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#75362d] active:scale-[.98] transition"
+          >
+            Try again
+          </button>
+        </div>
       )}
 
       <section className="mt-6">
         <h2 className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
           Incoming requests
         </h2>
-        <ul className="mt-3 overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb]">
+        <ul className="mt-3 overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
           {itemsLoading ? (
             <>
               <RequestRowSkeleton />
@@ -205,7 +223,7 @@ export function Requests() {
                   type="button"
                   disabled={busyId === f.id}
                   onClick={() => respond(f.id, 'reject')}
-                  className="rounded-xl border-0 bg-[#fffefa] px-3.5 py-2 text-xs font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] disabled:opacity-50 transition"
+                  className="rounded-xl border border-[#d9d9d1] bg-white px-3.5 py-2 text-xs font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
                 >
                   Reject
                 </button>
@@ -220,7 +238,7 @@ export function Requests() {
         <h2 className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
           Sent requests
         </h2>
-        <ul className="mt-3 overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb]">
+        <ul className="mt-3 overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
           {itemsLoading ? (
             <>
               <RequestRowSkeleton />
