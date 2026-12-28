@@ -416,7 +416,7 @@ export async function forgotPassword(email: string): Promise<{
   }
 
   const token = generateResetToken();
-  const tokenHash = await bcrypt.hash(token, 10);
+  const tokenHash = hashToken(token);
   const expiresAt = new Date(Date.now() + RESET_TOKEN_EXPIRY_MS);
 
   await prisma.user.update({
@@ -440,44 +440,30 @@ export async function resetPassword(
   token: string,
   newPassword: string,
 ): Promise<{ status: 200; ok: true } | { status: 400 | 410; error: string }> {
-  const user = await prisma.user.findFirst({
-    where: {
-      passwordResetToken: { not: null },
-      passwordResetExpires: { gt: new Date() },
-    },
-  });
-  if (!user) {
-    return { status: 410, error: "Invalid or expired reset link" };
-  }
+  const tokenHash = hashToken(token);
 
-  const valid = await bcrypt.compare(token, user.passwordResetToken!);
-  if (!valid) {
-    return { status: 400, error: "Invalid reset token" };
-  }
-
-  const result = await prisma.$transaction<{ status: 200; ok: true } | { status: 400 | 410; error: string }>(async (tx) => {
-    await tx.$queryRawUnsafe(
-      `SELECT id FROM "User" WHERE id = $1 FOR UPDATE`,
-      user.id,
+  return prisma.$transaction<{ status: 200; ok: true } | { status: 400 | 410; error: string }>(async (tx) => {
+    const locked = await tx.$queryRawUnsafe<{ id: string }[]>(
+      `SELECT id FROM "User" WHERE "passwordResetToken" = $1 FOR UPDATE`,
+      tokenHash,
     );
+    if (locked.length === 0) {
+      return { status: 410, error: "Invalid or expired reset link" };
+    }
 
-    const current = await tx.user.findUnique({ where: { id: user.id } });
+    const current = await tx.user.findUnique({ where: { id: locked[0].id } });
     if (
       !current ||
-      !current.passwordResetToken ||
+      current.passwordResetToken !== tokenHash ||
       !current.passwordResetExpires ||
       current.passwordResetExpires < new Date()
     ) {
       return { status: 410, error: "Invalid or expired reset link" };
     }
-    const stillValid = await bcrypt.compare(token, current.passwordResetToken);
-    if (!stillValid) {
-      return { status: 400, error: "Invalid reset token" };
-    }
 
     const passwordHash = await bcrypt.hash(newPassword, 12);
     await tx.user.update({
-      where: { id: user.id },
+      where: { id: current.id },
       data: {
         passwordHash,
         passwordResetToken: null,
@@ -487,8 +473,6 @@ export async function resetPassword(
 
     return { status: 200, ok: true };
   });
-
-  return result;
 }
 
 // ============================================================================
