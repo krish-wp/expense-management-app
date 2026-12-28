@@ -5,7 +5,7 @@ import {
   signAccessToken,
   signRefreshToken,
 } from "../../shared/jwt.js";
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { createHash } from "node:crypto";
 import { createLogger } from "../../shared/logger.js";
 import { sendSms } from "../../shared/sms.js";
@@ -484,11 +484,8 @@ const OTP_EXPIRY_MS = 10 * 60 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
 
 function generateOtp(): string {
-  let code = "";
-  for (let i = 0; i < OTP_CODE_LENGTH; i++) {
-    code += Math.floor(Math.random() * 10);
-  }
-  return code;
+  const max = 10 ** OTP_CODE_LENGTH;
+  return String(randomInt(0, max)).padStart(OTP_CODE_LENGTH, "0");
 }
 
 export async function sendOtp(
@@ -538,45 +535,52 @@ export async function verifyOtp(
     return { status: 400, error: "Enter a valid 10-digit mobile number" };
   }
 
-  const otp = await prisma.oTP.findFirst({
-    where: {
-      phone: normalized,
+  const txResult = await prisma.$transaction<
+    | { status: 200 }
+    | { status: 400 | 410; error: string }
+  >(async (tx) => {
+    // Lock the latest active OTP row for this phone/purpose so concurrent
+    // guesses serialize their attempts increment and cannot bypass OTP_MAX_ATTEMPTS.
+    const locked = await tx.$queryRawUnsafe<{ id: string }[]>(
+      `SELECT id FROM "OTP"
+       WHERE "phone" = $1 AND "purpose" = $2::"OtpPurpose" AND "used" = false AND "expiresAt" > now()
+       ORDER BY "createdAt" DESC
+       LIMIT 1
+       FOR UPDATE`,
+      normalized,
       purpose,
-      used: false,
-      expiresAt: { gt: new Date() },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-
-  if (!otp) {
-    return { status: 410, error: "Invalid or expired verification code" };
-  }
-
-  const valid = await bcrypt.compare(code, otp.codeHash);
-  if (!valid) {
-    await prisma.oTP.update({
-      where: { id: otp.id },
-      data: { attempts: { increment: 1 } },
-    });
-
-    const updated = await prisma.oTP.findUnique({ where: { id: otp.id } });
-    if (updated && updated.attempts >= OTP_MAX_ATTEMPTS) {
-      await prisma.oTP.update({
-        where: { id: otp.id },
-        data: { used: true },
-      });
+    );
+    if (locked.length === 0) {
+      return { status: 410, error: "Invalid or expired verification code" };
     }
-    return { status: 400, error: "Invalid verification code" };
-  }
 
-  // Atomically mark the OTP used only if it hasn't been consumed by a
-  // concurrent request. Prevents a single code from being verified twice.
-  const consumed = await prisma.oTP.updateMany({
-    where: { id: otp.id, used: false },
-    data: { used: true },
+    const otp = await tx.oTP.findUnique({ where: { id: locked[0].id } });
+    if (!otp || otp.used || otp.expiresAt <= new Date() || otp.attempts >= OTP_MAX_ATTEMPTS) {
+      return { status: 410, error: "Invalid or expired verification code" };
+    }
+
+    const valid = await bcrypt.compare(code, otp.codeHash);
+    if (!valid) {
+      const nextAttempts = otp.attempts + 1;
+      await tx.oTP.update({
+        where: { id: otp.id },
+        data: {
+          attempts: nextAttempts,
+          ...(nextAttempts >= OTP_MAX_ATTEMPTS ? { used: true } : {}),
+        },
+      });
+      return { status: 400, error: "Invalid verification code" };
+    }
+
+    await tx.oTP.update({
+      where: { id: otp.id },
+      data: { used: true },
+    });
+    return { status: 200 };
   });
-  if (consumed.count === 0) {
-    return { status: 410, error: "Invalid or expired verification code" };
+
+  if (txResult.status !== 200) {
+    return txResult;
   }
 
   const user = await prisma.user.findUnique({ where: { phone: normalized } });
