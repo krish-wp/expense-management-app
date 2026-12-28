@@ -93,11 +93,11 @@ export function computePendingTotals(
 async function loadLedger(friendshipId: string) {
   const [expenses, settlements] = await Promise.all([
     prisma.expense.findMany({
-      where: { friendshipId },
+      where: { friendshipId, clearedAt: null },
       select: { amountPaise: true, paidById: true, splitMode: true, otherSharePaise: true },
     }),
     prisma.settlement.findMany({
-      where: { friendshipId },
+      where: { friendshipId, clearedAt: null },
       select: { amountPaise: true, payerId: true, payeeId: true, status: true },
     }),
   ]);
@@ -141,11 +141,11 @@ export async function getAllBalances(
   const ids = friendships.map((f) => f.id);
   const [expenses, settlements] = await Promise.all([
     prisma.expense.findMany({
-      where: { friendshipId: { in: ids } },
+      where: { friendshipId: { in: ids }, clearedAt: null },
       select: { friendshipId: true, amountPaise: true, paidById: true, splitMode: true, otherSharePaise: true },
     }),
     prisma.settlement.findMany({
-      where: { friendshipId: { in: ids } },
+      where: { friendshipId: { in: ids }, clearedAt: null },
       select: {
         friendshipId: true,
         amountPaise: true,
