@@ -98,12 +98,12 @@ export function UpiIdForm({ upiId, onUpdated }: Props) {
     <form
       onSubmit={handleSave}
       noValidate
-      className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5"
+      className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5"
       aria-busy={busy}
     >
       <div>
         {upiId && (
-          <div className="mt-1 flex items-center gap-2">
+          <div className="mb-3 flex items-center gap-2">
             <span
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#d9d9d1] bg-[#f8f7f1] px-3 py-2 text-sm font-semibold text-[#4c5145]"
             >

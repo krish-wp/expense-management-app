@@ -138,7 +138,7 @@ export function Profile() {
         Friends
       </Link>
 
-      <header className="mt-3 sm:mt-4 flex items-center gap-3 sm:gap-4 rounded-[1.5rem] border-0 bg-[#f3f2eb] p-3 sm:p-4">
+      <header className="mt-3 sm:mt-4 flex items-center gap-3 sm:gap-4 rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-3 sm:p-4">
         <Avatar name={user.name} size="md" />
         <div className="min-w-0">
           <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
@@ -164,7 +164,7 @@ export function Profile() {
         </div>
         <form
           onSubmit={onSaveDetails}
-          className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5"
+          className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5"
         >
           <div className="grid gap-3">
             <div>
@@ -186,7 +186,7 @@ export function Profile() {
                     setName(e.target.value)
                     setFieldError((prev) => ({ ...prev, name: undefined }))
                   }}
-                  className={`w-full rounded-lg border bg-[#fffefa] px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
+                  className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
                     fieldError.name || detailsError
                       ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                       : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
@@ -224,7 +224,7 @@ export function Profile() {
                     setPhone(e.target.value)
                     setFieldError((prev) => ({ ...prev, phone: undefined }))
                   }}
-                  className={`w-full rounded-lg border bg-[#fffefa] px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
+                  className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
                     fieldError.phone || detailsError
                       ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                       : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
@@ -296,7 +296,7 @@ export function Profile() {
       </section>
       </div>
 
-      <section className="mt-5 sm:mt-6">
+      <section className="mt-5 sm:mt-6 lg:mt-0">
         <div className="mb-3">
           <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
             Keep your account secure
@@ -307,7 +307,7 @@ export function Profile() {
         </div>
         <form
           onSubmit={onChangePassword}
-          className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5"
+          className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5"
         >
           <div className="grid gap-3">
             <div>
@@ -329,7 +329,7 @@ export function Profile() {
                     setCurrentPassword(e.target.value)
                     setPwFieldError((prev) => ({ ...prev, current: undefined }))
                   }}
-                  className={`w-full rounded-lg border bg-[#fffefa] px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
+                  className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
                     pwFieldError.current || pwError
                       ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                       : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
@@ -418,7 +418,7 @@ export function Profile() {
                     setConfirmPassword(e.target.value)
                     setPwFieldError((prev) => ({ ...prev, confirm: undefined }))
                   }}
-                  className={`w-full rounded-lg border bg-[#fffefa] px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
+                  className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
                     pwFieldError.confirm || pwError
                       ? 'border-red-500 focus:ring-red-500 focus:ring-1'
                       : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'

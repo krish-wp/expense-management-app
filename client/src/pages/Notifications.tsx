@@ -5,7 +5,7 @@ import { api, formatPaise, type AppNotification } from '../api'
 import { useAuth } from '../auth'
 import { useAutoRefresh } from '../hooks/useAutoRefresh'
 import { EmptyState } from '../components/EmptyState'
-import { Spinner } from '../components/Spinner'
+import { Skeleton } from '../components/Skeleton'
 
 function messageFor(n: AppNotification): string {
   const { actor, data } = n
@@ -180,7 +180,7 @@ export function Notifications() {
           <button
             type="button"
             onClick={onMarkAll}
-            className="flex w-fit items-center gap-1.5 rounded-xl border-0 bg-[#fffefa] px-3.5 py-2.5 text-xs font-semibold text-[#405424] hover:bg-[#526832]/10 active:scale-[.98] transition"
+            className="flex w-fit items-center gap-1.5 rounded-xl border border-[#e5e3db] bg-[#fffefa] px-3.5 py-2.5 text-xs font-semibold text-[#405424] hover:bg-[#526832]/10 active:scale-[.98] transition"
           >
             <CheckCheck size={14} aria-hidden="true" />
             Mark all read
@@ -206,11 +206,23 @@ export function Notifications() {
       )}
 
       {loading ? (
-        <div className="flex min-h-[240px] items-center justify-center rounded-[1.5rem] border-0 bg-[#f3f2eb]">
-          <Spinner label="Loading notifications…" />
-        </div>
+        <ul
+          className="divide-y divide-[#eeece5] overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]"
+          aria-hidden="true"
+        >
+          {Array.from({ length: 4 }).map((_, i) => (
+            <li key={i} className="flex items-start gap-3 px-4 py-4 sm:px-5">
+              <Skeleton className="mt-1.5 shrink-0" width="8px" height="8px" radius="full" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <Skeleton width="78%" height="15px" radius="sm" />
+                <Skeleton width="36%" height="12px" radius="sm" />
+              </div>
+              <Skeleton className="shrink-0" width="28px" height="28px" radius="lg" />
+            </li>
+          ))}
+        </ul>
       ) : error ? (
-        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] px-4 py-7 text-center">
+        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] px-4 py-7 text-center">
           <p className="text-sm text-[#8e4236]" role="alert">{error}</p>
           <button
             type="button"
@@ -221,7 +233,7 @@ export function Notifications() {
           </button>
         </div>
       ) : items.length === 0 ? (
-        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb]">
+        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
           <EmptyState
             icon={Bell}
             accent
@@ -230,7 +242,7 @@ export function Notifications() {
           />
         </div>
       ) : (
-        <ul className="overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb] divide-y divide-[#eeece5]">
+        <ul className="overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] divide-y divide-[#eeece5]">
           {items.map((n) => {
             const confirming = deletingId === n.id
             return (
@@ -256,7 +268,7 @@ export function Notifications() {
                       <button
                         type="button"
                         onClick={onCancelDelete}
-                        className="rounded-xl border-0 bg-[#fffefa] px-3.5 py-2 text-xs font-semibold text-[#4c5145] hover:bg-[#f1f0e9] active:scale-[.98] transition"
+                        className="rounded-xl border border-[#d9d9d1] bg-white px-3.5 py-2 text-xs font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] transition"
                       >
                         Cancel
                       </button>
