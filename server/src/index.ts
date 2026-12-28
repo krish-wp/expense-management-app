@@ -27,7 +27,7 @@ const app = express();
 const port = Number(process.env.PORT) || 3001;
 const log = createLogger("yuno-server");
 
-const allowedOrigins = process.env.CLIENT_ORIGIN!
+const allowedOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:5173")
   .split(",")
   .map((s) => s.trim())
   .filter(Boolean);
