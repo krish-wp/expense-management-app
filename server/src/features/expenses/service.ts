@@ -182,17 +182,17 @@ export async function updateExpense(
     otherSharePaise?: number;
   },
 ): Promise<ExpenseResult | ServiceError> {
-  const existing = await prisma.expense.findUnique({
+  const initial = await prisma.expense.findUnique({
     where: { id: expenseId },
-    include: { friendship: true },
+    select: { id: true, friendshipId: true, clearedAt: true, addedById: true },
   });
-  if (!existing) return { status: 404, error: "Expense not found" };
+  if (!initial) return { status: 404, error: "Expense not found" };
 
-  const friendship = await loadAcceptedFriendship(existing.friendshipId, me);
+  const friendship = await loadAcceptedFriendship(initial.friendshipId, me);
   if (!friendship) return { status: 404, error: "Friendship not found" };
-  if (existing.clearedAt) return { status: 404, error: "Expense not found" };
+  if (initial.clearedAt) return { status: 404, error: "Expense not found" };
 
-  if (existing.addedById !== me) {
+  if (initial.addedById !== me) {
     return { status: 403, error: "Only the creator can edit this expense" };
   }
 
@@ -203,71 +203,116 @@ export async function updateExpense(
     }
   }
 
-  // Effective post-update values — a custom split must stay valid after
-  // the amount and/or split mode change.
-  const splitMode = input.splitMode ?? existing.splitMode;
-  const amountPaise = input.amountPaise ?? existing.amountPaise;
-  const otherSharePaise =
-    input.otherSharePaise ?? existing.otherSharePaise;
+  const result = await prisma.$transaction(async (tx) => {
+    // Lock the friendship row to serialize against settleFull() so cleared
+    // expenses can never be mutated.
+    await tx.$queryRawUnsafe(
+      `SELECT id FROM "Friendship" WHERE id = $1 FOR UPDATE`,
+      friendship.id,
+    );
 
-  if (splitMode === "CUSTOM") {
-    if (otherSharePaise === undefined || otherSharePaise === null) {
-      return { status: 400, error: "otherSharePaise is required for a custom split" };
+    const existing = await tx.expense.findUnique({
+      where: { id: expenseId },
+    });
+    if (!existing || existing.clearedAt) {
+      return { status: 404 as const, error: "Expense not found" };
     }
-    if (!isValidCustomSplit(amountPaise, otherSharePaise)) {
-      return {
-        status: 400,
-        error: "otherSharePaise must be a whole paise amount between 0 and the expense total",
-      };
+    if (existing.addedById !== me) {
+      return { status: 403 as const, error: "Only the creator can edit this expense" };
     }
-  }
 
-  const updateResult = await prisma.expense.updateMany({
-    where: {
-      id: expenseId,
-      updatedAt: existing.updatedAt,
-    },
-    data: {
-      ...(input.title !== undefined ? { title: input.title } : {}),
-      ...(input.amountPaise !== undefined ? { amountPaise: input.amountPaise } : {}),
-      ...(input.paidById !== undefined ? { paidById: input.paidById } : {}),
-      ...(input.splitMode !== undefined ? { splitMode: input.splitMode } : {}),
-      otherSharePaise: splitMode === "CUSTOM" ? otherSharePaise : null,
-    },
+    // Effective post-update values — a custom split must stay valid after
+    // the amount and/or split mode change.
+    const splitMode = input.splitMode ?? existing.splitMode;
+    const amountPaise = input.amountPaise ?? existing.amountPaise;
+    const otherSharePaise = input.otherSharePaise ?? existing.otherSharePaise;
+
+    if (splitMode === "CUSTOM") {
+      if (otherSharePaise === undefined || otherSharePaise === null) {
+        return { status: 400 as const, error: "otherSharePaise is required for a custom split" };
+      }
+      if (!isValidCustomSplit(amountPaise, otherSharePaise)) {
+        return {
+          status: 400 as const,
+          error: "otherSharePaise must be a whole paise amount between 0 and the expense total",
+        };
+      }
+    }
+
+    const updateResult = await tx.expense.updateMany({
+      where: {
+        id: expenseId,
+        updatedAt: existing.updatedAt,
+        clearedAt: null,
+        addedById: me,
+      },
+      data: {
+        ...(input.title !== undefined ? { title: input.title } : {}),
+        ...(input.amountPaise !== undefined ? { amountPaise: input.amountPaise } : {}),
+        ...(input.paidById !== undefined ? { paidById: input.paidById } : {}),
+        ...(input.splitMode !== undefined ? { splitMode: input.splitMode } : {}),
+        otherSharePaise: splitMode === "CUSTOM" ? otherSharePaise : null,
+      },
+    });
+
+    if (updateResult.count === 0) {
+      return { status: 409 as const, error: "Expense was modified by another user. Please reload." };
+    }
+
+    const expense = await tx.expense.findUnique({
+      where: { id: expenseId },
+      include: expenseInclude,
+    });
+    if (!expense) {
+      return { status: 404 as const, error: "Expense not found" };
+    }
+    return { status: 200 as const, expense };
   });
 
-  if (updateResult.count === 0) {
-    return { status: 409, error: "Expense was modified by another user. Please reload." };
-  }
-
-  const expense = await prisma.expense.findUnique({
-    where: { id: expenseId },
-    include: expenseInclude,
-  });
-  if (!expense) {
-    return { status: 404, error: "Expense not found" };
-  }
+  if (isServiceError(result)) return result;
   publishFriendshipUpdate(friendship.id);
 
-  return { status: 200, expense: serializeExpense(expense) };
+  return { status: 200, expense: serializeExpense(result.expense) };
 }
 
 export async function deleteExpense(
   me: string,
   expenseId: string,
 ): Promise<DeleteResult | ServiceError> {
-  const existing = await prisma.expense.findUnique({ where: { id: expenseId } });
-  if (!existing) return { status: 404, error: "Expense not found" };
+  const initial = await prisma.expense.findUnique({
+    where: { id: expenseId },
+    select: { id: true, friendshipId: true, clearedAt: true, addedById: true },
+  });
+  if (!initial) return { status: 404, error: "Expense not found" };
 
-  const friendship = await loadAcceptedFriendship(existing.friendshipId, me);
+  const friendship = await loadAcceptedFriendship(initial.friendshipId, me);
   if (!friendship) return { status: 404, error: "Friendship not found" };
-  if (existing.clearedAt) return { status: 404, error: "Expense not found" };
+  if (initial.clearedAt) return { status: 404, error: "Expense not found" };
 
-  if (existing.addedById !== me) {
+  if (initial.addedById !== me) {
     return { status: 403, error: "Only the creator can delete this expense" };
   }
 
-  await prisma.expense.delete({ where: { id: expenseId } });
+  const result = await prisma.$transaction(async (tx) => {
+    await tx.$queryRawUnsafe(
+      `SELECT id FROM "Friendship" WHERE id = $1 FOR UPDATE`,
+      friendship.id,
+    );
+
+    const deleteResult = await tx.expense.deleteMany({
+      where: {
+        id: expenseId,
+        clearedAt: null,
+        addedById: me,
+      },
+    });
+    if (deleteResult.count === 0) {
+      return { status: 404 as const, error: "Expense not found" };
+    }
+    return { status: 200 as const };
+  });
+
+  if (isServiceError(result)) return result;
   publishFriendshipUpdate(friendship.id);
   return { status: 200 };
 }
