@@ -11,6 +11,7 @@ import { api, clearAccessToken, getAccessToken, setAccessToken, type User } from
 type AuthState = {
   user: User | null
   loading: boolean
+  sessionExpired: boolean
   login: (email: string, password: string) => Promise<User>
   signup: (
     name: string,
@@ -27,6 +28,28 @@ const AuthContext = createContext<AuthState | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
+  const [sessionExpired, setSessionExpired] = useState(false)
+  const [refreshTimer, setRefreshTimer] = useState<ReturnType<typeof setTimeout> | null>(null)
+
+  // Access token expires in 15 minutes — proactively refresh at 12 minutes
+  // so the user never hits a 401 during normal usage.
+  useEffect(() => {
+    if (!user) {
+      if (refreshTimer) clearTimeout(refreshTimer)
+      setRefreshTimer(null)
+      return
+    }
+    const timer = setTimeout(async () => {
+      try {
+        const { accessToken } = await api.refresh()
+        setAccessToken(accessToken)
+      } catch {
+        // Refresh will be retried on next API call or page reload
+      }
+    }, 12 * 60 * 1000)
+    setRefreshTimer(timer)
+    return () => clearTimeout(timer)
+  }, [user])
 
   useEffect(() => {
     const initAuth = async () => {
@@ -37,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           const { user } = await api.me()
           setUser(user)
+          setSessionExpired(false)
         } catch {
           // /me failed (expired/invalid token) — try refreshing via cookie
           await refreshAndSetUser()
@@ -57,13 +81,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAccessToken(accessToken)
       const { user } = await api.me()
       setUser(user)
+      setSessionExpired(false)
     } catch {
       clearAccessToken()
       setUser(null)
+      setSessionExpired(true)
     }
   }
 
   const login = useCallback(async (email: string, password: string) => {
+    setSessionExpired(false)
     const { accessToken, user } = await api.login({ email, password })
     setAccessToken(accessToken)
     setUser(user)
@@ -72,6 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signup = useCallback(
     async (name: string, email: string, phone: string, password: string) => {
+      setSessionExpired(false)
       const { accessToken, user } = await api.signup({
         name,
         email,
@@ -92,15 +120,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     clearAccessToken()
     setUser(null)
+    setSessionExpired(false)
   }, [])
 
   const updateUser = useCallback((next: User) => {
     setUser(next)
   }, [])
 
+  // Cleanup timer on unmount
+  useEffect(() => {
+    return () => {
+      if (refreshTimer) clearTimeout(refreshTimer)
+    }
+  }, [refreshTimer])
+
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, signup, logout, updateUser }}
+      value={{ user, loading, sessionExpired, login, signup, logout, updateUser }}
     >
       {children}
     </AuthContext.Provider>

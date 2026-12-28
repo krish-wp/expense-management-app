@@ -103,10 +103,11 @@ export async function createSession(
  */
 export function setRefreshTokenCookie(res: Response, token: string): void {
   const isProd = process.env.NODE_ENV === "production";
+  const isSecure = isProd || process.env.COOKIE_SECURE === "true";
   res.cookie("refresh_token", token, {
     httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? "none" : "lax",
+    secure: isSecure,
+    sameSite: isSecure ? "none" : "lax",
     path: "/",
     maxAge: REFRESH_TOKEN_EXPIRY_MS,
   });
