@@ -42,8 +42,16 @@ export async function sendSms(phone: string, message: string): Promise<boolean> 
     } catch (err) {
       const errMessage = err instanceof Error ? err.message : String(err);
       log.error("Failed to send SMS", { phone: phone, error: errMessage });
-      // Fall through to dev logging so the user isn't blocked
+      if (process.env.NODE_ENV === "production") {
+        return false;
+      }
+      // Fall through to dev logging outside production so local testing isn't blocked.
     }
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    log.error("SMS credentials not configured in production — message dropped", { phone });
+    return false;
   }
 
   // Dev fallback: log the message so it can be copied/tested without credentials.
