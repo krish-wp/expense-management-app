@@ -70,6 +70,8 @@ export function AdminExpenses() {
       const res = await api.adminGetExpenses(nextCursor, 50)
       setExpenses((prev) => [...prev, ...res.expenses])
       setNextCursor(res.nextCursor)
+    } catch (err) {
+      showToast("error", err instanceof Error ? err.message : "Failed to load more expenses")
     } finally {
       setLoadingMore(false)
     }

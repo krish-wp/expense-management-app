@@ -4,6 +4,7 @@ import { api, type AdminStats, type AdminUser, type User } from "../api"
 export function useAdmin(): {
   stats: AdminStats | null
   users: AdminUser[]
+  setUsers: React.Dispatch<React.SetStateAction<AdminUser[]>>
   nextCursor: string | null
   loadMoreUsers: () => Promise<void>
   loading: boolean
@@ -55,7 +56,7 @@ export function useAdmin(): {
 
   const isAdmin = (user: User | null | undefined) => user?.role === "ADMIN"
 
-  return { stats, users, nextCursor, loadMoreUsers, loading, error, isAdmin }
+  return { stats, users, setUsers, nextCursor, loadMoreUsers, loading, error, isAdmin }
 }
 
 export function requireAdminUser(user: User | null | undefined, navigate: (to: string) => void) {

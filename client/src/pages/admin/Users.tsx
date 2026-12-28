@@ -12,7 +12,7 @@ import { Users } from "lucide-react"
 type ModalUser = { id: string; name: string; email: string; role: string }
 
 export function AdminUsers() {
-  const { stats, users, nextCursor, loadMoreUsers, loading, error } = useAdmin()
+  const { stats, users, setUsers, nextCursor, loadMoreUsers, loading, error } = useAdmin()
   const { showToast } = useToast()
   const [roleModal, setRoleModal] = useState<{
     open: boolean
@@ -59,7 +59,10 @@ export function AdminUsers() {
     setSaving(true)
     try {
       await api.adminUpdateUserRole(roleModal.user.id, role)
+      const targetId = roleModal.user.id
+      setUsers((prev) => prev.map((u) => (u.id === targetId ? { ...u, role } : u)))
       setRoleModal({ open: false, user: null })
+      showToast("success", "Role updated")
     } catch (err) {
       showToast("error", err instanceof Error ? err.message : "Action failed")
     } finally {
@@ -72,6 +75,8 @@ export function AdminUsers() {
     setLoadingMore(true)
     try {
       await loadMoreUsers()
+    } catch (err) {
+      showToast("error", err instanceof Error ? err.message : "Failed to load more users")
     } finally {
       setLoadingMore(false)
     }

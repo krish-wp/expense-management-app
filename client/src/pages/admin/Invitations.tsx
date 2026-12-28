@@ -72,6 +72,8 @@ export function AdminInvitations() {
       const res = await api.adminGetInvitations(nextCursor, 50)
       setInvitations((prev) => [...prev, ...res.invitations])
       setNextCursor(res.nextCursor)
+    } catch (err) {
+      showToast("error", err instanceof Error ? err.message : "Failed to load more invitations")
     } finally {
       setLoadingMore(false)
     }

@@ -53,6 +53,7 @@ export function Friend() {
   const [friendshipLoading, setFriendshipLoading] = useState(true);
   const [balanceLoading, setBalanceLoading] = useState(true);
   const [expensesLoading, setExpensesLoading] = useState(true);
+  const [loadingMoreExpenses, setLoadingMoreExpenses] = useState(false);
   const [settlementsLoading, setSettlementsLoading] = useState(true);
   const [nextExpenseCursor, setNextExpenseCursor] = useState<string | null>(
     null,
@@ -136,8 +137,11 @@ export function Friend() {
     async (cursor?: string, append = false) => {
       const id = friendshipId;
       try {
-        if (!append) setExpensesLoading(true);
-        if (!append) setError(null);
+        if (append) setLoadingMoreExpenses(true);
+        else {
+          setExpensesLoading(true);
+          setError(null);
+        }
         const exp = await api.listExpenses(id, cursor, 50, !append);
         if (idRef.current !== id) return;
         if (append) {
@@ -156,7 +160,10 @@ export function Friend() {
           err instanceof Error ? err.message : 'Failed to load expenses',
         );
       } finally {
-        if (idRef.current === id) setExpensesLoading(false);
+        if (idRef.current === id) {
+          setExpensesLoading(false);
+          setLoadingMoreExpenses(false);
+        }
       }
     },
     [friendshipId, showToast],
@@ -559,10 +566,11 @@ export function Friend() {
                   {nextExpenseCursor && !expensesLoading && (
                     <button
                       type="button"
+                      disabled={loadingMoreExpenses}
                       onClick={() => void loadExpenses(nextExpenseCursor, true)}
-                      className="mt-4 w-full inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold text-[#405424] hover:bg-[#526832]/10 active:scale-[.98] transition touch-active"
+                      className="mt-4 w-full inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-semibold text-[#405424] hover:bg-[#526832]/10 active:scale-[.98] disabled:opacity-50 transition touch-active"
                     >
-                      Load more expenses
+                      {loadingMoreExpenses ? 'Loading…' : 'Load more expenses'}
                       <ChevronDown size={14} aria-hidden="true" />
                     </button>
                   )}

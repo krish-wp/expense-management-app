@@ -69,6 +69,8 @@ export function AdminSettlements() {
       const res = await api.adminGetSettlements(nextCursor, 50)
       setSettlements((prev) => [...prev, ...res.settlements])
       setNextCursor(res.nextCursor)
+    } catch (err) {
+      showToast("error", err instanceof Error ? err.message : "Failed to load more settlements")
     } finally {
       setLoadingMore(false)
     }
