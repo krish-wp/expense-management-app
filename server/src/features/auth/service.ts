@@ -67,6 +67,14 @@ function hashToken(token: string): string {
 
 const REFRESH_TOKEN_BYTES = 48;
 const REFRESH_TOKEN_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000;
+/**
+ * Grace window for a just-rotated refresh token presented again (e.g. a
+ * mobile client whose HTTP response dropped during app-switch, network
+ * handoff, or Render cold start). Only applies when `replacedByHash` is set
+ * (never to explicitly logged-out or family-revoked tokens) and the
+ * replacement token is still active.
+ */
+const ROTATION_GRACE_MS = 15 * 1000;
 
 const isProd = process.env.NODE_ENV === "production";
 
@@ -170,6 +178,52 @@ export async function rotateRefreshToken(
   }
 
   if (existing.revokedAt !== null) {
+    const withinGrace =
+      existing.replacedByHash !== null &&
+      Date.now() - existing.revokedAt.getTime() <= ROTATION_GRACE_MS;
+
+    if (withinGrace) {
+      const replacementRows = await tx.$queryRawUnsafe(
+        `SELECT * FROM "RefreshToken" WHERE "tokenHash" = $1 FOR UPDATE`,
+        existing.replacedByHash,
+      );
+      const replacement = replacementRows[0] ?? null;
+
+      if (
+        replacement &&
+        replacement.revokedAt === null &&
+        replacement.expiresAt > new Date()
+      ) {
+        const newRawToken = generateRefreshToken();
+        const newTokenHash = hashToken(newRawToken);
+        const newExpiresAt = new Date(Date.now() + REFRESH_TOKEN_EXPIRY_MS);
+
+        await tx.refreshToken.update({
+          where: { id: replacement.id },
+          data: { revokedAt: new Date(), replacedByHash: newTokenHash },
+        });
+        await tx.refreshToken.update({
+          where: { id: existing.id },
+          data: { replacedByHash: newTokenHash },
+        });
+        await tx.refreshToken.create({
+          data: {
+            tokenHash: newTokenHash,
+            userId: existing.userId,
+            familyId: existing.familyId,
+            expiresAt: newExpiresAt,
+          },
+        });
+
+        const accessToken = signAccessToken(existing.userId);
+        log.info("Refresh token rotated within grace window", {
+          userId: existing.userId,
+          familyId: existing.familyId,
+        });
+        return { ok: true, accessToken, rawRefreshToken: newRawToken };
+      }
+    }
+
     const revokedCount = await tx.refreshToken.updateMany({
       where: {
         familyId: existing.familyId,
