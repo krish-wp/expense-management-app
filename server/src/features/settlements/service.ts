@@ -288,20 +288,51 @@ async function transitionPending(
   action: "confirm" | "reject",
 ): Promise<TransitionResult | ServiceError> {
   const result = await prisma.$transaction(async (tx) => {
-    const existing = await tx.settlement.findUnique({
+    const initial = await tx.settlement.findUnique({
       where: { id: settlementId },
-      select: { id: true, payeeId: true, status: true },
+      select: { id: true, friendshipId: true, payeeId: true, status: true, clearedAt: true },
     });
-    if (!existing) {
+    if (!initial || initial.clearedAt) {
       return { status: 404 as const, error: "Settlement not found" };
     }
-    if (existing.payeeId !== me) {
+    if (initial.payeeId !== me) {
       return {
         status: 403 as const,
         error: action === "confirm"
           ? "Only the payee can confirm this settlement"
           : "Only the payee can reject this settlement",
       };
+    }
+    if (initial.status !== "PENDING") {
+      return {
+        status: 409 as const,
+        error: initial.status === "CONFIRMED"
+          ? "Settlement is already confirmed"
+          : "Settlement is already rejected",
+      };
+    }
+
+    // Serialize against settleFull, createSettlement, editSettlement, and
+    // concurrent confirm/reject on the same friendship.
+    await tx.$queryRawUnsafe(
+      `SELECT id FROM "Friendship" WHERE id = $1 FOR UPDATE`,
+      initial.friendshipId,
+    );
+
+    const existing = await tx.settlement.findUnique({
+      where: { id: settlementId },
+      select: {
+        id: true,
+        friendshipId: true,
+        payerId: true,
+        payeeId: true,
+        amountPaise: true,
+        status: true,
+        clearedAt: true,
+      },
+    });
+    if (!existing || existing.clearedAt) {
+      return { status: 404 as const, error: "Settlement not found" };
     }
     if (existing.status !== "PENDING") {
       return {
@@ -312,8 +343,35 @@ async function transitionPending(
       };
     }
 
+    if (action === "confirm") {
+      const expenses = await tx.expense.findMany({
+        where: { friendshipId: existing.friendshipId },
+        select: { amountPaise: true, paidById: true, splitMode: true, otherSharePaise: true },
+      });
+      const existingSettlements = await tx.settlement.findMany({
+        where: { friendshipId: existing.friendshipId },
+        select: { amountPaise: true, payerId: true, payeeId: true, status: true },
+      });
+      const netFromPayer = computeNet(
+        existing.payerId,
+        existing.payeeId,
+        expenses,
+        existingSettlements,
+      );
+      const confirmedOwed = netFromPayer < 0 ? -netFromPayer : 0;
+      if (confirmedOwed <= 0) {
+        return { status: 400 as const, error: "No outstanding balance to settle" };
+      }
+      if (existing.amountPaise > confirmedOwed) {
+        return {
+          status: 400 as const,
+          error: `Amount cannot exceed outstanding balance of ₹${(confirmedOwed / 100).toFixed(2)}`,
+        };
+      }
+    }
+
     const updatedCount = await tx.settlement.updateMany({
-      where: { id: settlementId, payeeId: me, status: "PENDING" },
+      where: { id: settlementId, payeeId: me, status: "PENDING", clearedAt: null },
       data: action === "confirm"
         ? { status: "CONFIRMED", confirmedAt: new Date() }
         : { status: "REJECTED" },
