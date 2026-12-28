@@ -69,7 +69,11 @@ export function subscribeToFriendships(
         unsubscribe(subscriber);
         return;
       }
-      response.write(": ping\n\n");
+      try {
+        response.write(": ping\n\n");
+      } catch {
+        unsubscribe(subscriber);
+      }
     }, 25_000),
   };
 
@@ -132,6 +136,7 @@ export function removeFriendshipSubscriptions(friendshipId: string) {
     }
   }
   subscribers.delete(friendshipId);
+  eventBuffers.delete(friendshipId);
 }
 
 /** End every open SSE response and clear all heartbeat intervals. For graceful shutdown. */
