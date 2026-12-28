@@ -276,6 +276,7 @@ export function Friend() {
         prev.map((e) => (e.id === optimisticExpense.id ? result.expense : e)),
       );
       await loadBalance(true);
+      setExpenseSheetOpen(false);
     } catch (err) {
       setExpenses((prev) => prev.filter((e) => e.id !== optimisticExpense.id));
       setError(err instanceof Error ? err.message : 'Failed to add expense');

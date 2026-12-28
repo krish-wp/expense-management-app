@@ -129,7 +129,7 @@ export function ExpenseSheet({
           aria-modal="true"
           aria-labelledby="expense-sheet-title"
           tabIndex={-1}
-          className={`relative z-10 flex h-[100dvh] w-full flex-col overflow-hidden bg-[#f3f2eb] outline-none sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-[1.75rem] sm:border sm:border-[#e5e3db] sm:shadow-card`}
+          className="relative z-10 flex h-[100dvh] w-full flex-col overflow-hidden bg-[#fffefa] outline-none sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:max-w-xl sm:rounded-[1.75rem] sm:border sm:border-[#e5e3db] sm:shadow-card"
           style={{ transform: sheetTransform }}
         >
           {/* Header — grabber + title + close */}
@@ -163,9 +163,9 @@ export function ExpenseSheet({
             </button>
           </div>
 
-          {/* Grabber handle */}
+          {/* Grabber handle (mobile only) */}
           <div
-            className="mx-auto w-12 h-1.5 rounded-full bg-[#e5e3db] mt-2 mb-3 sm:mt-4 sm:mb-6"
+            className="mx-auto mt-2 mb-1 h-1.5 w-12 rounded-full bg-[#e5e3db] sm:hidden"
             aria-hidden="true"
           />
 
@@ -194,7 +194,7 @@ export function ExpenseSheet({
               />
             </div>
             {/* Sticky CTA footer */}
-            <div className="border-t border-[#e9e7df] bg-[#f3f2eb] px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-5 sm:pt-4">
+            <div className="border-t border-[#e9e7df] bg-[#f8f7f1] px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-5 sm:pt-4">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
