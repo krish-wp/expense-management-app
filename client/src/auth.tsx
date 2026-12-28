@@ -3,10 +3,22 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
-import { api, clearAuthTokens, getAccessToken, getRefreshToken, setAccessToken, setRefreshToken, type User } from './api'
+import {
+  api,
+  clearAuthTokens,
+  getAccessToken,
+  getRefreshToken,
+  setAccessToken,
+  setOnSessionExpired,
+  setRefreshToken,
+  type User,
+} from './api'
+
+const PROACTIVE_REFRESH_MS = 12 * 60 * 1000
 
 type AuthState = {
   user: User | null
@@ -29,21 +41,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [sessionExpired, setSessionExpired] = useState(false)
+  const userRef = useRef<User | null>(null)
+  const lastRefreshAtRef = useRef<number>(0)
 
-  // Access token expires in 15 minutes — proactively refresh at 12 minutes
-  // so the user never hits a 401 during normal usage.
+  useEffect(() => {
+    userRef.current = user
+  }, [user])
+
+  // Sync definitive refresh failures (401/403) from api.ts back into React
+  // state so protected components unmount instead of polling with 401s.
+  useEffect(() => {
+    setOnSessionExpired(() => {
+      if (!userRef.current) return
+      userRef.current = null
+      setUser(null)
+      setSessionExpired(true)
+    })
+    return () => setOnSessionExpired(null)
+  }, [])
+
+  // Access token expires in 15 minutes — proactively refresh every 12 minutes
+  // (and immediately when a tab resumes after being hidden past 12 minutes)
+  // so active sessions stay alive across hours without hitting 401s.
   useEffect(() => {
     if (!user) return
-    const timer = setTimeout(async () => {
+    lastRefreshAtRef.current = Date.now()
+    let cancelled = false
+
+    const doRefresh = async () => {
       try {
         const { accessToken, refreshToken } = await api.refresh()
+        if (cancelled) return
+        lastRefreshAtRef.current = Date.now()
         setAccessToken(accessToken)
         setRefreshToken(refreshToken)
       } catch {
-        // Refresh will be retried on next API call or page reload
+        // Definitive 401/403 is handled via setOnSessionExpired above.
+        // Transient failures (offline/5xx) retry on next tick or API call.
       }
-    }, 12 * 60 * 1000)
-    return () => clearTimeout(timer)
+    }
+
+    const timer = window.setInterval(() => {
+      void doRefresh()
+    }, PROACTIVE_REFRESH_MS)
+
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return
+      if (Date.now() - lastRefreshAtRef.current >= PROACTIVE_REFRESH_MS) {
+        void doRefresh()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisible)
+
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [user])
 
   useEffect(() => {

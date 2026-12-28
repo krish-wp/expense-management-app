@@ -31,6 +31,14 @@ let refreshPromise: Promise<string | null> | null = null;
 /** Callbacks waiting on an in-flight refresh. */
 let refreshWaiters: Array<(token: string | null) => void> = [];
 
+/** Optional listener invoked when a refresh is definitively rejected (401/403). */
+let onSessionExpiredListener: (() => void) | null = null;
+
+/** Register a callback fired when the server definitively rejects the session. */
+export function setOnSessionExpired(listener: (() => void) | null) {
+  onSessionExpiredListener = listener;
+}
+
 /**
  * Set the in-memory access token. Called after login/signup/refresh.
  */
@@ -338,8 +346,9 @@ async function runRefresh(): Promise<string | null> {
     if (!res.ok) {
       // A definitive rejection ends the session; anything else (429, 5xx)
       // is transient — keep the token so the next attempt can succeed.
-      if ((res.status === 401 || res.status === 403) && rt) {
-        clearAuthTokens()
+      if (res.status === 401 || res.status === 403) {
+        if (rt) clearAuthTokens()
+        onSessionExpiredListener?.()
       }
       return null
     }
