@@ -41,15 +41,12 @@ export async function generateInvitation(
   inviterId: string,
 ): Promise<InvitationResult> {
   return prisma.$transaction(async (tx) => {
-    // Lock the inviter's existing active invitation row so concurrent
-    // generateInvitation calls for the same inviter are serialized.
-    // Prevents two requests from both revoking and then both creating
-    // a new active invitation.
+    // Lock the inviter's User row so concurrent generateInvitation calls are
+    // serialized even when zero active invitations exist yet (locking only
+    // existing Invitation rows misses the empty-set phantom case).
     await tx.$queryRawUnsafe(
-      `SELECT id FROM "Invitation"
-       WHERE "inviterId" = $1 AND "revokedAt" IS NULL AND "expiresAt" > now()
-       FOR UPDATE`,
-      inviterId
+      `SELECT id FROM "User" WHERE id = $1 FOR UPDATE`,
+      inviterId,
     );
 
     // Revoke any existing active (unrevoked, unexpired) invitation
