@@ -102,22 +102,47 @@ try {
   const alice = await signup("Alice");
   const bob = await signup("Bob");
 
+  // --- Auth regression: login must return a refresh token ---
+  // /auth/login used to omit refreshToken, so the client stored `undefined`
+  // (wiping its saved token) and every page refresh logged the user out.
+  const login = await api("/auth/login", {
+    method: "POST",
+    body: { email: alice.user.email, password: "secret123" },
+  });
+  assert.ok(login.accessToken, "login must return an accessToken");
+  assert.ok(login.refreshToken, "login must return a refreshToken");
+
+  // A stored refresh token (as after a page reload) must exchange for a new
+  // access token, and the rotation must yield a fresh refresh token.
+  const refreshed = await api("/auth/refresh", {
+    method: "POST",
+    token: login.refreshToken,
+  });
+  assert.ok(refreshed.accessToken, "refresh must return a new accessToken");
+  assert.ok(refreshed.refreshToken, "refresh must rotate the refreshToken");
+  assert.notEqual(refreshed.refreshToken, login.refreshToken);
+
+  // The rotated token must be immediately usable — this is the exact call the
+  // client makes on page load (initAuth → /auth/me).
+  const meAfterRefresh = await api("/auth/me", { token: refreshed.accessToken });
+  assert.equal(meAfterRefresh.user.id, alice.user.id);
+
   const { friendship } = await api("/friendships", {
     method: "POST",
-    token: alice.token,
+    token: alice.accessToken,
     body: { email: bob.user.email },
   });
 
   await api(`/friendships/${friendship.id}`, {
     method: "PATCH",
-    token: bob.token,
+    token: bob.accessToken,
     body: { action: "accept" },
   });
 
   const invalidUpi = await fetch(`${baseUrl}/users/me/upi`, {
     method: "PATCH",
     headers: {
-      Authorization: `Bearer ${alice.token}`,
+      Authorization: `Bearer ${alice.accessToken}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ upiId: "not-a-upi" }),
@@ -126,18 +151,18 @@ try {
 
   const aliceUpi = await api("/users/me/upi", {
     method: "PATCH",
-    token: alice.token,
+    token: alice.accessToken,
     body: { upiId: "alice@okaxis" },
   });
   assert.equal(aliceUpi.user.upiId, "alice@okaxis");
   const bobUpi = await api("/users/me/upi", {
     method: "PATCH",
-    token: bob.token,
+    token: bob.accessToken,
     body: { upiId: "9876543210@okicici" },
   });
   assert.equal(bobUpi.user.upiId, "9876543210@okicici");
   const friendshipForBob = await api(`/friendships/${friendship.id}`, {
-    token: bob.token,
+    token: bob.accessToken,
   });
   assert.equal(friendshipForBob.friendship.friend.upiId, "alice@okaxis");
 
@@ -148,7 +173,7 @@ try {
 
   const streamResponse = await fetch(
     `${baseUrl}/events?friendshipId=${encodeURIComponent(friendship.id)}`,
-    { headers: { Authorization: `Bearer ${bob.token}` } },
+    { headers: { Authorization: `Bearer ${bob.accessToken}` } },
   );
   assert.equal(streamResponse.status, 200);
   assert.match(streamResponse.headers.get("content-type") ?? "", /text\/event-stream/);
@@ -157,7 +182,7 @@ try {
 
   await api("/expenses", {
     method: "POST",
-    token: alice.token,
+    token: alice.accessToken,
     body: {
       friendshipId: friendship.id,
       title: "Dinner",
@@ -168,13 +193,13 @@ try {
   });
   await updateReceived;
 
-  const beforeSettlement = await api(`/balances/${friendship.id}`, { token: alice.token });
+  const beforeSettlement = await api(`/balances/${friendship.id}`, { token: alice.accessToken });
   assert.equal(beforeSettlement.netPaise, 5_000);
 
   const settlementUpdateReceived = waitForFriendshipUpdate(streamReader);
   const pendingSettlement = await api("/settlements", {
     method: "POST",
-    token: bob.token,
+    token: bob.accessToken,
     body: {
       payerId: bob.user.id,
       payeeId: alice.user.id,
@@ -192,18 +217,18 @@ try {
   assert.equal(pendingSettlement.settlement.method, "UPI");
 
   const pendingForAlice = await api(`/balances/${friendship.id}`, {
-    token: alice.token,
+    token: alice.accessToken,
   });
   assert.equal(pendingForAlice.netPaise, 5_000);
   assert.equal(pendingForAlice.pendingToGetPaise, 2_000);
   assert.equal(pendingForAlice.pendingToPayPaise, 0);
   const pendingForBob = await api(`/balances/${friendship.id}`, {
-    token: bob.token,
+    token: bob.accessToken,
   });
   assert.equal(pendingForBob.pendingToPayPaise, 2_000);
 
   const pendingActivity = await api(`/activity/${friendship.id}`, {
-    token: alice.token,
+    token: alice.accessToken,
   });
   assert.equal(
     pendingActivity.activity.filter((item) => item.kind === "settlement").length,
@@ -214,7 +239,7 @@ try {
     `${baseUrl}/settlements/${pendingSettlement.settlement.id}/confirm`,
     {
       method: "PATCH",
-      headers: { Authorization: `Bearer ${bob.token}` },
+      headers: { Authorization: `Bearer ${bob.accessToken}` },
     },
   );
   assert.equal(payerConfirm.status, 403);
@@ -222,7 +247,7 @@ try {
   const confirmUpdateReceived = waitForFriendshipUpdate(streamReader);
   const partialSettlement = await api(
     `/settlements/${pendingSettlement.settlement.id}/confirm`,
-    { method: "PATCH", token: alice.token },
+    { method: "PATCH", token: alice.accessToken },
   );
   await confirmUpdateReceived;
   await streamReader.cancel();
@@ -233,19 +258,19 @@ try {
     `${baseUrl}/settlements/${partialSettlement.settlement.id}/confirm`,
     {
       method: "PATCH",
-      headers: { Authorization: `Bearer ${alice.token}` },
+      headers: { Authorization: `Bearer ${alice.accessToken}` },
     },
   );
   assert.equal(reconfirm.status, 409);
 
-  const afterSettlement = await api(`/balances/${friendship.id}`, { token: alice.token });
+  const afterSettlement = await api(`/balances/${friendship.id}`, { token: alice.accessToken });
   assert.equal(afterSettlement.netPaise, 3_000);
   assert.equal(afterSettlement.pendingToGetPaise, 0);
 
   const tooLarge = await fetch(`${baseUrl}/expenses`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${alice.token}`,
+      Authorization: `Bearer ${alice.accessToken}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -263,7 +288,7 @@ try {
   // 3_000 already outstanding (EQUAL + settlement above) → net 6_000.
   const customExpense = await api("/expenses", {
     method: "POST",
-    token: alice.token,
+    token: alice.accessToken,
     body: {
       friendshipId: friendship.id,
       title: "Cab",
@@ -275,14 +300,14 @@ try {
   });
   assert.equal(customExpense.expense.otherSharePaise, 3_000);
 
-  const afterCustom = await api(`/balances/${friendship.id}`, { token: alice.token });
+  const afterCustom = await api(`/balances/${friendship.id}`, { token: alice.accessToken });
   assert.equal(afterCustom.netPaise, 6_000);
 
   // CUSTOM without a share is rejected; a share above the total too.
   const customNoShare = await fetch(`${baseUrl}/expenses`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${alice.token}`,
+      Authorization: `Bearer ${alice.accessToken}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -298,7 +323,7 @@ try {
   const customTooLarge = await fetch(`${baseUrl}/expenses`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${alice.token}`,
+      Authorization: `Bearer ${alice.accessToken}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -315,23 +340,23 @@ try {
   // Updating to EQUAL must clear the stored custom share.
   await api(`/expenses/${customExpense.expense.id}`, {
     method: "PATCH",
-    token: alice.token,
+    token: alice.accessToken,
     body: { splitMode: "EQUAL" },
   });
   const customAfterUpdate = await api(
     `/expenses/${customExpense.expense.id}`,
-    { token: alice.token },
+    { token: alice.accessToken },
   );
   assert.equal(customAfterUpdate.expense.splitMode, "EQUAL");
   assert.equal(customAfterUpdate.expense.otherSharePaise, null);
   // EQUAL on ₹100 gives the friend 5_000 (vs 3_000 custom) → net 8_000.
-  const afterEqualUpdate = await api(`/balances/${friendship.id}`, { token: alice.token });
+  const afterEqualUpdate = await api(`/balances/${friendship.id}`, { token: alice.accessToken });
   assert.equal(afterEqualUpdate.netPaise, 8_000);
 
   // A pending claim must not change the balance before confirmation.
   const pendingBeforeClear = await api("/settlements", {
     method: "POST",
-    token: bob.token,
+    token: bob.accessToken,
     body: {
       payerId: bob.user.id,
       payeeId: alice.user.id,
@@ -340,29 +365,29 @@ try {
     },
   });
   assert.equal(pendingBeforeClear.settlement.status, "PENDING");
-  const beforeSettle = await api(`/balances/${friendship.id}`, { token: alice.token });
+  const beforeSettle = await api(`/balances/${friendship.id}`, { token: alice.accessToken });
   assert.equal(beforeSettle.netPaise, 8_000);
   assert.equal(beforeSettle.pendingToGetPaise, 500);
 
   // --- Settle full archives active rows, rejects pending claims, keeps history ---
   const settleResult = await api(`/settlements/${friendship.id}/settle-full`, {
     method: "POST",
-    token: alice.token,
+    token: alice.accessToken,
   });
   assert.equal(settleResult.netPaise, 0);
 
-  const afterSettle = await api(`/balances/${friendship.id}`, { token: alice.token });
+  const afterSettle = await api(`/balances/${friendship.id}`, { token: alice.accessToken });
   assert.equal(afterSettle.netPaise, 0);
   assert.equal(afterSettle.pendingToGetPaise, 0);
   assert.equal(afterSettle.pendingToPayPaise, 0);
 
   const remainingExpenses = await api(`/expenses?friendshipId=${friendship.id}`, {
-    token: alice.token,
+    token: alice.accessToken,
   });
   assert.equal(remainingExpenses.expenses.length, 0);
 
   const activeSettlements = await api(`/settlements?friendshipId=${friendship.id}`, {
-    token: alice.token,
+    token: alice.accessToken,
   });
   assert.equal(
     activeSettlements.settlements.filter((s) => s.status !== "REJECTED").length,
@@ -375,7 +400,7 @@ try {
   assert.equal(rejectedPending.status, "REJECTED");
 
   const activity = await api(`/activity/${friendship.id}`, {
-    token: alice.token,
+    token: alice.accessToken,
   });
   assert.equal(activity.activity.length, 4);
   assert.equal(
@@ -397,7 +422,7 @@ try {
 
   await api("/expenses", {
     method: "POST",
-    token: alice.token,
+    token: alice.accessToken,
     body: {
       friendshipId: friendship.id,
       title: "Rejection flow",
@@ -406,13 +431,13 @@ try {
       splitMode: "NONE",
     },
   });
-  const beforeReject = await api(`/balances/${friendship.id}`, { token: alice.token });
+  const beforeReject = await api(`/balances/${friendship.id}`, { token: alice.accessToken });
   assert.equal(beforeReject.netPaise, 1_000);
 
   // Reject flow: payee rejects a payee-claimed-at-first pending settlement.
   const rejectable = await api("/settlements", {
     method: "POST",
-    token: bob.token,
+    token: bob.accessToken,
     body: {
       payerId: bob.user.id,
       payeeId: alice.user.id,
@@ -424,13 +449,13 @@ try {
     `${baseUrl}/settlements/${rejectable.settlement.id}/reject`,
     {
       method: "PATCH",
-      headers: { Authorization: `Bearer ${bob.token}` },
+      headers: { Authorization: `Bearer ${bob.accessToken}` },
     },
   );
   assert.equal(rejectByPayer.status, 403);
   const rejected = await api(
     `/settlements/${rejectable.settlement.id}/reject`,
-    { method: "PATCH", token: alice.token },
+    { method: "PATCH", token: alice.accessToken },
   );
   assert.equal(rejected.settlement.status, "REJECTED");
   assert.equal(rejected.settlement.confirmedAt, null);
@@ -438,11 +463,11 @@ try {
     `${baseUrl}/settlements/${rejectable.settlement.id}/reject`,
     {
       method: "PATCH",
-      headers: { Authorization: `Bearer ${alice.token}` },
+      headers: { Authorization: `Bearer ${alice.accessToken}` },
     },
   );
   assert.equal(rejectAgain.status, 409);
-  const afterReject = await api(`/balances/${friendship.id}`, { token: alice.token });
+  const afterReject = await api(`/balances/${friendship.id}`, { token: alice.accessToken });
   assert.equal(afterReject.netPaise, 1_000);
   assert.equal(afterReject.pendingToGetPaise, 0);
   assert.equal(afterReject.pendingToPayPaise, 0);
@@ -453,7 +478,7 @@ try {
     {
       method: "PUT",
       headers: {
-        Authorization: `Bearer ${bob.token}`,
+        Authorization: `Bearer ${bob.accessToken}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ amountPaise: 2_500 }),
@@ -470,17 +495,17 @@ try {
   const dave = await signup("Dave");
   const nonParticipantStream = await fetch(
     `${baseUrl}/events?friendshipId=${encodeURIComponent(friendship.id)}`,
-    { headers: { Authorization: `Bearer ${carol.token}` } },
+    { headers: { Authorization: `Bearer ${carol.accessToken}` } },
   );
   assert.equal(nonParticipantStream.status, 404);
 
   const { invitation: daveInvite } = await api("/invitations", {
     method: "POST",
-    token: dave.token,
+    token: dave.accessToken,
   });
   const inviteAccept = await api(
     `/invitations/${daveInvite.token}/accept`,
-    { method: "POST", token: carol.token },
+    { method: "POST", token: carol.accessToken },
   );
   assert.equal(inviteAccept.inviterId, dave.user.id);
   assert.equal(inviteAccept.recipientId, carol.user.id);
@@ -488,7 +513,7 @@ try {
   const dupRequest = await fetch(`${baseUrl}/friendships`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${carol.token}`,
+      Authorization: `Bearer ${carol.accessToken}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ email: dave.user.email }),
@@ -502,24 +527,24 @@ try {
   const frank = await signup("Frank");
   const eveRequest = await api("/friendships", {
     method: "POST",
-    token: eve.token,
+    token: eve.accessToken,
     body: { email: frank.user.email },
   });
   await api(`/friendships/${eveRequest.friendship.id}`, {
     method: "PATCH",
-    token: frank.token,
+    token: frank.accessToken,
     body: { action: "reject" },
   });
 
   const { invitation: eveInvite } = await api("/invitations", {
     method: "POST",
-    token: eve.token,
+    token: eve.accessToken,
   });
   const reopenAccept = await fetch(
     `${baseUrl}/invitations/${eveInvite.token}/accept`,
     {
       method: "POST",
-      headers: { Authorization: `Bearer ${frank.token}` },
+      headers: { Authorization: `Bearer ${frank.accessToken}` },
     },
   );
   assert.equal(reopenAccept.status, 200);

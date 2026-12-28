@@ -66,6 +66,7 @@ export async function loginHandler(req: Request, res: Response) {
     }
     res.json({
       accessToken: result.accessToken,
+      refreshToken: result.rawRefreshToken,
       user: result.user,
     });
   } catch (err) {

@@ -25,8 +25,8 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// Refresh tokens are short-lived (15m) and rotated with reuse detection,
-// so legitimate multi-tab usage can trigger multiple refreshes. Allow a
+// Refresh tokens are 30-day rotating tokens with reuse detection, so
+// legitimate multi-tab usage can trigger multiple refreshes. Allow a
 // higher limit than login/signup to avoid false positives.
 const refreshLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
