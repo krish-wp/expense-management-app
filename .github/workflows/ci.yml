@@ -11,17 +11,25 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: postgres:16-alpine
         env:
           POSTGRES_USER: expense
           POSTGRES_PASSWORD: expense
-          POSTGRES_DB: expense
-        ports: ["5432:5432"]
+          POSTGRES_DB: expense_test
+        ports:
+          - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U expense -d expense"
+          --health-cmd "pg_isready -U expense -d expense_test"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://expense:expense@localhost:5432/expense_test?schema=public
+      DATABASE_URL_TEST: postgresql://expense:expense@localhost:5432/expense_test?schema=public
+      JWT_ACCESS_SECRET: ci-access-secret-not-for-production
+      JWT_REFRESH_SECRET: ci-refresh-secret-not-for-production
+      CLIENT_ORIGIN: http://localhost:5173
 
     steps:
       - name: Checkout repository
@@ -37,28 +45,26 @@ jobs:
             server/package-lock.json
 
       - name: Install server dependencies
-        run: npm ci
         working-directory: ./server
+        run: npm ci
 
       - name: Install client dependencies
-        run: npm ci
         working-directory: ./client
+        run: npm ci
 
-      - name: Generate Prisma client
-        run: npx prisma generate
+      - name: Generate Prisma client and deploy migrations
         working-directory: ./server
+        run: |
+          npx prisma generate
+          npx prisma migrate deploy
 
-      - name: Run quality gates (tsc + lint)
-        run: npm run check:fast
+      - name: Run quality gates and full build (client + server)
+        run: npm run check:task
 
-      - name: Run full build (client + server)
-        run: npm run check:build
+      - name: Run server test suite
+        run: npm test --prefix server
 
       - name: Run API smoke integration tests
         env:
-          DATABASE_URL: "postgresql://expense:expense@localhost:5432/expense?schema=public"
-          DATABASE_URL_TEST: "postgresql://expense:expense@localhost:5432/expense_test?schema=public"
           PORT: 3001
-          CLIENT_ORIGIN: "http://localhost:5173"
-          JWT_SECRET: "ci-test-secret-do-not-use-in-production"
         run: npm run build --prefix server && node server/scripts/api-smoke.mjs
