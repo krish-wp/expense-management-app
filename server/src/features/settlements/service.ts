@@ -353,49 +353,124 @@ export async function editSettlement(
   settlementId: string,
   amountPaise: number,
 ): Promise<EditResult | ServiceError> {
-  const settlement = await prisma.settlement.findUnique({
-    where: { id: settlementId },
-    select: { id: true, friendshipId: true, addedById: true, clearedAt: true, status: true },
+  const result = await prisma.$transaction(async (tx) => {
+    const initial = await tx.settlement.findUnique({
+      where: { id: settlementId },
+      select: { id: true, friendshipId: true, addedById: true, clearedAt: true, status: true },
+    });
+    if (!initial || initial.clearedAt) {
+      return { status: 404 as const, error: "Settlement not found" };
+    }
+    if (initial.status !== "PENDING") {
+      return { status: 409 as const, error: "Only pending settlements can be edited" };
+    }
+
+    const friendship = await tx.friendship.findUnique({
+      where: { id: initial.friendshipId },
+    });
+    if (
+      !friendship ||
+      friendship.status !== "ACCEPTED" ||
+      (friendship.user1Id !== me && friendship.user2Id !== me)
+    ) {
+      return { status: 403 as const, error: "Forbidden" };
+    }
+
+    // Only the creator (addedById) may edit a settlement.
+    if (initial.addedById !== me) {
+      return { status: 403 as const, error: "Only the creator can edit this settlement" };
+    }
+
+    // Serialize against createSettlement / settleFull / concurrent edits on the
+    // same friendship so the balance cap check cannot be bypassed.
+    await tx.$queryRawUnsafe(
+      `SELECT id FROM "Friendship" WHERE id = $1 FOR UPDATE`,
+      friendship.id,
+    );
+
+    const settlement = await tx.settlement.findUnique({
+      where: { id: settlementId },
+      select: {
+        id: true,
+        friendshipId: true,
+        payerId: true,
+        payeeId: true,
+        addedById: true,
+        clearedAt: true,
+        status: true,
+      },
+    });
+    if (!settlement || settlement.clearedAt) {
+      return { status: 404 as const, error: "Settlement not found" };
+    }
+    if (settlement.status !== "PENDING") {
+      return { status: 409 as const, error: "Settlement was modified by another user. Please reload." };
+    }
+
+    const expenses = await tx.expense.findMany({
+      where: { friendshipId: friendship.id },
+      select: { amountPaise: true, paidById: true, splitMode: true, otherSharePaise: true },
+    });
+    const existingSettlements = await tx.settlement.findMany({
+      where: { friendshipId: friendship.id },
+      select: { id: true, amountPaise: true, payerId: true, payeeId: true, status: true },
+    });
+
+    const netFromPayer = computeNet(
+      settlement.payerId,
+      settlement.payeeId,
+      expenses,
+      existingSettlements,
+    );
+    const otherSettlements = existingSettlements.filter((s) => s.id !== settlement.id);
+    const pending = computePendingTotals(
+      settlement.payerId,
+      settlement.payeeId,
+      otherSettlements,
+    );
+    const confirmedOwed = netFromPayer < 0 ? -netFromPayer : 0;
+    const remainingOwed = Math.max(0, confirmedOwed - pending.pendingToPayPaise);
+
+    if (remainingOwed <= 0) {
+      return { status: 400 as const, error: "No outstanding balance to settle" };
+    }
+    if (amountPaise > remainingOwed) {
+      return {
+        status: 400 as const,
+        error: `Amount cannot exceed outstanding balance of ₹${(remainingOwed / 100).toFixed(2)}`,
+      };
+    }
+
+    // Conditional update: only change if still PENDING, not cleared, and owned.
+    const updateResult = await tx.settlement.updateMany({
+      where: {
+        id: settlementId,
+        status: "PENDING",
+        clearedAt: null,
+        addedById: me,
+      },
+      data: { amountPaise },
+    });
+
+    if (updateResult.count === 0) {
+      return { status: 409 as const, error: "Settlement was modified by another user. Please reload." };
+    }
+
+    const updated = await tx.settlement.findUnique({
+      where: { id: settlementId },
+      include: settlementInclude,
+    });
+    if (!updated) {
+      return { status: 404 as const, error: "Settlement not found" };
+    }
+
+    return { status: 200 as const, settlement: updated };
   });
-  if (!settlement || settlement.clearedAt) {
-    return { status: 404, error: "Settlement not found" };
-  }
-  if (settlement.status !== "PENDING") {
-    return { status: 409, error: "Only pending settlements can be edited" };
-  }
 
-  const friendship = await loadAcceptedFriendship(settlement.friendshipId, me);
-  if (!friendship) return { status: 403, error: "Forbidden" };
+  if (isServiceError(result)) return result;
 
-  // Only the creator (addedById) may edit a settlement.
-  if (settlement.addedById !== me) {
-    return { status: 403, error: "Only the creator can edit this settlement" };
-  }
-
-  // Conditional update: only change if still PENDING and not cleared.
-  const updateResult = await prisma.settlement.updateMany({
-    where: {
-      id: settlementId,
-      status: "PENDING",
-      clearedAt: null,
-    },
-    data: { amountPaise },
-  });
-
-  if (updateResult.count === 0) {
-    return { status: 409, error: "Settlement was modified by another user. Please reload." };
-  }
-
-  const updated = await prisma.settlement.findUnique({
-    where: { id: settlementId },
-    include: settlementInclude,
-  });
-  if (!updated) {
-    return { status: 404, error: "Settlement not found" };
-  }
-  publishFriendshipUpdate(friendship.id);
-
-  return { status: 200, settlement: serializeSettlement(updated) };
+  publishFriendshipUpdate(result.settlement.friendshipId);
+  return { status: 200, settlement: serializeSettlement(result.settlement) };
 }
 
 export async function deleteSettlement(

@@ -156,14 +156,14 @@ test("editSettlement: owner (addedById) can edit their own settlement", async (t
   const settlement = await createSettlement(me.id, {
     payerId: me.id,
     payeeId: other.id,
-    amountPaise: 5_000,
+    amountPaise: 3_000,
     method: "UPI",
   });
   assert.equal((settlement as { status: number }).status, 201);
 
-  const result = await editSettlement(me.id, settlement.settlement.id, 7_000);
+  const result = await editSettlement(me.id, settlement.settlement.id, 5_000);
   assert.equal((result as { status: number }).status, 200);
-  assert.equal(result.settlement.amountPaise, 7_000);
+  assert.equal(result.settlement.amountPaise, 5_000);
 });
 
 test("deleteSettlement: owner (addedById) can delete their own settlement", async (t) => {
