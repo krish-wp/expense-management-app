@@ -1,4 +1,5 @@
 import { prisma } from "../../shared/prisma.js";
+import { publishFriendshipUpdate } from "../events/service.js";
 
 export type ServiceError = { status: 400 | 403 | 404 | 409; error: string };
 export type ServiceResult<T> = { status: 200; data: T } | ServiceError;
@@ -241,18 +242,10 @@ export async function updateAdminUserRole(
   actorId: string,
 ): Promise<ServiceResult<AdminUser & { previousRole: string }>> {
   return prisma.$transaction(async (tx) => {
-    // Prevent self-demotion: actor cannot demote themselves if they are the last
-    // admin. Lock all admin rows so concurrent self-demotions serialize and can't
-    // both observe adminCount > 1, which would leave zero admins.
-    if (actorId === targetUserId && newRole !== "ADMIN") {
+    // Lock all admin rows whenever demoting to USER so two admins cannot
+    // concurrently demote each other and leave zero admins.
+    if (newRole !== "ADMIN") {
       await tx.$queryRawUnsafe(`SELECT id FROM "User" WHERE role = 'ADMIN' FOR UPDATE`);
-      const adminCount = await tx.user.count({ where: { role: "ADMIN" } });
-      if (adminCount <= 1) {
-        return {
-          status: 409,
-          error: "Cannot demote the last admin",
-        } as { status: 409; error: string };
-      }
     }
 
     const target = await tx.user.findUnique({
@@ -261,6 +254,16 @@ export async function updateAdminUserRole(
     });
     if (!target) {
       return { status: 404, error: "User not found" } as { status: 404; error: string };
+    }
+
+    if (target.role === "ADMIN" && newRole !== "ADMIN") {
+      const adminCount = await tx.user.count({ where: { role: "ADMIN" } });
+      if (adminCount <= 1) {
+        return {
+          status: 409,
+          error: "Cannot demote the last admin",
+        } as { status: 409; error: string };
+      }
     }
 
     const updated = await tx.user.update({
@@ -427,13 +430,14 @@ export async function deleteAdminExpense(
 ): Promise<{ status: 200 } | ServiceError> {
   const existing = await prisma.expense.findUnique({
     where: { id: expenseId },
-    select: { id: true },
+    select: { id: true, friendshipId: true },
   });
   if (!existing) {
     return { status: 404, error: "Expense not found" };
   }
 
   await prisma.expense.delete({ where: { id: expenseId } });
+  publishFriendshipUpdate(existing.friendshipId);
   return { status: 200 };
 }
 
@@ -496,13 +500,14 @@ export async function deleteAdminSettlement(
 ): Promise<{ status: 200 } | ServiceError> {
   const existing = await prisma.settlement.findUnique({
     where: { id: settlementId },
-    select: { id: true },
+    select: { id: true, friendshipId: true },
   });
   if (!existing) {
     return { status: 404, error: "Settlement not found" };
   }
 
   await prisma.settlement.delete({ where: { id: settlementId } });
+  publishFriendshipUpdate(existing.friendshipId);
   return { status: 200 };
 }
 
