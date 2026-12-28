@@ -6,7 +6,7 @@ import {
   Routes,
   useLocation,
 } from 'react-router-dom'
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { AuthProvider } from './auth'
 import { AppHeader } from './components/AppHeader'
 import { BottomNav } from './components/BottomNav'
@@ -28,13 +28,13 @@ import { ResetPassword } from './pages/ResetPassword'
 import { Signup } from './pages/Signup'
 import { Spinner } from './components/Spinner'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import { AdminDashboard } from './pages/admin/Dashboard'
-import { AdminUsers } from './pages/admin/Users'
-import { AdminFriendships } from './pages/admin/Friendships'
-import { AdminExpenses } from './pages/admin/Expenses'
-import { AdminSettlements } from './pages/admin/Settlements'
-import { AdminInvitations } from './pages/admin/Invitations'
-import { AdminNotifications } from './pages/admin/Notifications'
+const AdminDashboard = lazy(() => import('./pages/admin/Dashboard').then((m) => ({ default: m.AdminDashboard })))
+const AdminUsers = lazy(() => import('./pages/admin/Users').then((m) => ({ default: m.AdminUsers })))
+const AdminFriendships = lazy(() => import('./pages/admin/Friendships').then((m) => ({ default: m.AdminFriendships })))
+const AdminExpenses = lazy(() => import('./pages/admin/Expenses').then((m) => ({ default: m.AdminExpenses })))
+const AdminSettlements = lazy(() => import('./pages/admin/Settlements').then((m) => ({ default: m.AdminSettlements })))
+const AdminInvitations = lazy(() => import('./pages/admin/Invitations').then((m) => ({ default: m.AdminInvitations })))
+const AdminNotifications = lazy(() => import('./pages/admin/Notifications').then((m) => ({ default: m.AdminNotifications })))
 import { useAuth } from './auth'
 
 /**
@@ -89,7 +89,15 @@ function AdminLayoutRoute() {
   if (user.role !== "ADMIN") {
     return <Navigate to="/" replace />
   }
-  return <ToastProvider><Outlet /></ToastProvider>
+  return (
+    <ToastProvider>
+      <ErrorBoundary>
+        <Suspense fallback={<Spinner label="Loading admin console…" />}>
+          <Outlet />
+        </Suspense>
+      </ErrorBoundary>
+    </ToastProvider>
+  )
 }
 
 export default function App() {
