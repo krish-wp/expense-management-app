@@ -39,11 +39,14 @@ if (!rawRefreshSecret) {
   refreshSecret = rawRefreshSecret;
 }
 
+const JWT_ALGORITHM = "HS256" as const;
+
 export type AccessTokenPayload = { sub: string };
 export type RefreshTokenPayload = { sub: string; fid: string };
 
 export function signAccessToken(userId: string): string {
   return jwt.sign({ sub: userId } satisfies AccessTokenPayload, accessSecret, {
+    algorithm: JWT_ALGORITHM,
     expiresIn: "15m",
   });
 }
@@ -52,12 +55,14 @@ export function signRefreshToken(userId: string, familyId: string): string {
   return jwt.sign(
     { sub: userId, fid: familyId } satisfies RefreshTokenPayload,
     refreshSecret,
-    { expiresIn: "30d" },
+    { algorithm: JWT_ALGORITHM, expiresIn: "30d" },
   );
 }
 
 export function verifyAccessToken(token: string): AccessTokenPayload {
-  const payload = jwt.verify(token, accessSecret) as AccessTokenPayload;
+  const payload = jwt.verify(token, accessSecret, {
+    algorithms: [JWT_ALGORITHM],
+  }) as AccessTokenPayload;
   if (!payload || typeof payload.sub !== "string") {
     throw new Error("Invalid token payload");
   }
@@ -65,7 +70,17 @@ export function verifyAccessToken(token: string): AccessTokenPayload {
 }
 
 export function verifyRefreshToken(token: string): RefreshTokenPayload {
-  return jwt.verify(token, refreshSecret) as RefreshTokenPayload;
+  const payload = jwt.verify(token, refreshSecret, {
+    algorithms: [JWT_ALGORITHM],
+  }) as RefreshTokenPayload;
+  if (
+    !payload ||
+    typeof payload.sub !== "string" ||
+    typeof payload.fid !== "string"
+  ) {
+    throw new Error("Invalid refresh token payload");
+  }
+  return payload;
 }
 
 const envSchema = z.object({
@@ -80,5 +95,7 @@ export function validateAuthEnv() {
   });
 }
 
-// Run env validation at import time so missing secrets fail fast.
-validateAuthEnv();
+// Fail fast in production; non-production uses the generated dev secrets above.
+if (process.env.NODE_ENV === "production") {
+  validateAuthEnv();
+}
