@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { api, clearAuthTokens, getAccessToken, setAccessToken, setRefreshToken, type User } from './api'
+import { api, clearAuthTokens, getAccessToken, getRefreshToken, setAccessToken, setRefreshToken, type User } from './api'
 
 type AuthState = {
   user: User | null
@@ -77,6 +77,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   async function refreshAndSetUser() {
+    // Captured before the attempt: a definitive failure clears stored tokens
+    // inside refreshAccessToken(), so "did we have a session?" must be read
+    // up front to tell an expired session apart from a first-time visitor.
+    const hadStoredSession = getRefreshToken() !== null
     try {
       const { accessToken, refreshToken } = await api.refresh()
       setAccessToken(accessToken)
@@ -85,9 +89,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(user)
       setSessionExpired(false)
     } catch {
-      clearAuthTokens()
+      // Tokens are cleared inside refreshAccessToken() only on a definitive
+      // 401/403 — never on a network error — so nothing to clear here.
       setUser(null)
-      setSessionExpired(true)
+      setSessionExpired(hadStoredSession)
     }
   }
 

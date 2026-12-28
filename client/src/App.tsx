@@ -6,10 +6,11 @@ import {
   Routes,
   useLocation,
 } from 'react-router-dom'
+import { useEffect } from 'react'
 import { AuthProvider } from './auth'
 import { AppHeader } from './components/AppHeader'
 import { BottomNav } from './components/BottomNav'
-import { ToastProvider } from './components/Toast'
+import { ToastProvider, useToast } from './components/Toast'
 import { useBackButton } from './hooks/useBackButton'
 import { Activity } from './pages/Activity'
 import { ExpenseDetail } from './pages/ExpenseDetail'
@@ -36,10 +37,29 @@ import { AdminInvitations } from './pages/admin/Invitations'
 import { AdminNotifications } from './pages/admin/Notifications'
 import { useAuth } from './auth'
 
+/**
+ * Explains an auth redirect instead of silently dumping the user on /login.
+ * Only fires when a real stored session was rejected (see auth.tsx) —
+ * first-time visitors never see it.
+ */
+function SessionExpiredNotice() {
+  const { sessionExpired } = useAuth()
+  const { showToast } = useToast()
+
+  useEffect(() => {
+    if (sessionExpired) {
+      showToast('error', 'Your session expired — please log in again.')
+    }
+  }, [sessionExpired, showToast])
+
+  return null
+}
+
 function AppLayout() {
   useBackButton()
   return (
     <ToastProvider>
+      <SessionExpiredNotice />
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[#526832] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-card"

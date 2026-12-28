@@ -21,7 +21,7 @@ export function Skeleton({
 
   return (
     <span
-      className={`block animate-pulse bg-neutral-200 rounded-${radiusMap[radius as keyof typeof radiusMap]} ${className}`}
+      className={`block animate-pulse bg-[#f1f0e9] rounded-${radiusMap[radius as keyof typeof radiusMap]} ${className}`}
       style={{ width, height }}
       aria-hidden="true"
     />

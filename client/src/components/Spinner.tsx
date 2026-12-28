@@ -12,7 +12,7 @@ export function Spinner({ label = 'Loading…' }: Props) {
     >
       <Loader2
         size={24}
-        className="animate-spin text-indigo-600"
+        className="animate-spin text-[#526832]"
         aria-hidden="true"
       />
       <p className="text-xs">{label}</p>

@@ -62,8 +62,14 @@ export function clearAuthTokens() {
   clearRefreshToken();
 }
 
-/** Set the refresh token in memory and localStorage. */
-export function setRefreshToken(token: string | null) {
+/**
+ * Set the refresh token in memory and localStorage.
+ * `undefined` is ignored on purpose: a response that omits the field must
+ * never wipe a valid stored token (that omission caused the original
+ * logout-on-every-refresh bug). Only an explicit `null` clears the session.
+ */
+export function setRefreshToken(token: string | null | undefined) {
+  if (token === undefined) return;
   refreshToken = token;
   if (typeof localStorage !== "undefined") {
     if (token) {
@@ -74,13 +80,18 @@ export function setRefreshToken(token: string | null) {
   }
 }
 
-/** Get the current refresh token from memory or localStorage. */
+/**
+ * Get the current refresh token. Storage is read first so a tab picks up
+ * rotations performed by other tabs; memory is the fallback for environments
+ * without localStorage. The two are always written together, so they never
+ * disagree within a single tab.
+ */
 export function getRefreshToken(): string | null {
-  if (refreshToken) return refreshToken;
   if (typeof localStorage !== "undefined") {
-    return localStorage.getItem("yuno_refresh_token");
+    const stored = localStorage.getItem("yuno_refresh_token");
+    if (stored) return stored;
   }
-  return null;
+  return refreshToken;
 }
 
 /** GET cache: key = path, value = { data, expiry }. TTL 30s. */
@@ -268,49 +279,32 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 /**
- * Single-flight refresh: only one POST /auth/refresh at a time.
- * Concurrent 401s await the same promise and retry once with the new token.
+ * Single-flight refresh: only one POST /auth/refresh at a time per tab, and
+ * only one across tabs (Web Locks). Concurrent 401s await the same promise
+ * and retry once with the new token.
+ *
+ * Session tokens are discarded ONLY on a definitive 401/403 from the server.
+ * Network errors, rate limits (429) and 5xx keep the stored token, so a
+ * transient failure (offline, API cold start) never logs the user out.
  */
 async function refreshAccessToken(): Promise<string | null> {
   if (refreshPromise) {
     return refreshPromise
   }
 
-  const rt = getRefreshToken()
-  if (!rt) {
-    clearAuthTokens()
-    return null
-  }
-
   refreshPromise = (async () => {
     try {
-      const res = await fetch(`${API_BASE}/auth/refresh`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${rt}`,
-        },
-        credentials: 'include',
-      })
-      if (!res.ok) {
-        clearAuthTokens()
-        return null
+      if (typeof navigator !== "undefined" && navigator.locks) {
+        // Serialize rotation across tabs: without this, two tabs presenting
+        // the same refresh token concurrently would trip the server's reuse
+        // detection and revoke the whole session family (both tabs logged
+        // out). After waiting, getRefreshToken() reads localStorage first,
+        // so this tab rotates the token the other tab just stored.
+        return await navigator.locks.request("yuno_token_refresh", () =>
+          runRefresh(),
+        )
       }
-      const data = await res.json().catch(() => ({}))
-      const token = data.accessToken as string | undefined
-      const newRefreshToken = data.refreshToken as string | undefined
-      if (!token) {
-        clearAuthTokens()
-        return null
-      }
-      setAccessToken(token)
-      if (newRefreshToken) {
-        setRefreshToken(newRefreshToken)
-      }
-      return token
-    } catch {
-      clearAuthTokens()
-      return null
+      return await runRefresh()
     } finally {
       refreshPromise = null
       // Resolve all waiters with the current token
@@ -321,6 +315,48 @@ async function refreshAccessToken(): Promise<string | null> {
   })()
 
   return refreshPromise
+}
+
+/** Perform one refresh round-trip. Must run while holding the refresh lock. */
+async function runRefresh(): Promise<string | null> {
+  const rt = getRefreshToken();
+  // No stored token? Try a cookie-only exchange — the server accepts its
+  // httpOnly refresh cookie, which keeps sessions alive even when
+  // localStorage is empty or unavailable (private mode, WebView quirks).
+  try {
+    const res = await fetch(`${API_BASE}/auth/refresh`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(rt ? { 'Authorization': `Bearer ${rt}` } : {}),
+      },
+      credentials: 'include',
+    })
+    if (!res.ok) {
+      // A definitive rejection ends the session; anything else (429, 5xx)
+      // is transient — keep the token so the next attempt can succeed.
+      if ((res.status === 401 || res.status === 403) && rt) {
+        clearAuthTokens()
+      }
+      return null
+    }
+    const data = await res.json().catch(() => ({}))
+    const token = data.accessToken as string | undefined
+    const newRefreshToken = data.refreshToken as string | undefined
+    if (!token) {
+      // Malformed 200 — retry later rather than destroying a valid session.
+      return null
+    }
+    setAccessToken(token)
+    if (newRefreshToken) {
+      setRefreshToken(newRefreshToken)
+    }
+    return token
+  } catch {
+    // Network error (offline, server restarting) — never clear the stored
+    // token here; the caller retries on the next request or page load.
+    return null
+  }
 }
 
 /** Register a waiter for an in-flight refresh. */
