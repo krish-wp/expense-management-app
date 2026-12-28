@@ -8,7 +8,7 @@ Read `CONSTRAINTS.md` too: it is the enforced quality floor (zero suppressions/s
 - Split modes: `NONE` = non-payer owes full amount; `EQUAL` = `splitEqual()` (remainder paise goes to payer); `CUSTOM` = `otherSharePaise` is the non-payer's share and the payer absorbs the remainder. Shares must always sum to `amountPaise`.
 - `addedById` and `paidById` are separate on expenses. Only the creator (`addedById`) may edit or delete an expense.
 - Balance semantics: `netPaise > 0` → friend owes you; `netPaise < 0` → you owe friend. A settlement from→to reduces `from`'s debt.
-- Ledger clearing: settle-full soft-archives active `Expense`/`Settlement` rows via `clearedAt` and records a full settlement; active list endpoints filter `clearedAt: null`, while `/activity` and balance calculations include all rows. Cleared rows are immutable.
+- Ledger clearing: settle-full soft-archives active `Expense`/`Settlement` rows via `clearedAt` and records a full settlement; active list endpoints and balance calculations filter `clearedAt: null`, while `/activity` includes all rows. Cleared rows are immutable.
 - Access control: load friendships through `server/src/shared/friendshipAccess.ts` (`loadAcceptedFriendship` for accepted-ledger operations, `loadFriendshipAccess` when any membership status matters). Never trust `friendshipId`/expense IDs from a request; map failed checks to the existing 404/403 responses.
 - Phone is the primary user key: one account per normalized 10-digit Indian mobile (`normalizePhone()` in `features/auth/service.ts`) and unique email; phone is required at signup.
 - Errors: JSON `{ error }` via `server/src/shared/errors.ts`; central `errorHandler` maps P2002→409, transient DB→503, unknown→500. Never leak raw Prisma/DB errors. `POST /auth/signup` and `/auth/login` are rate-limited (10 / 15 min).
@@ -70,3 +70,27 @@ Eyebrow:    text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]
 ## Multi-agent setup
 - Local OpenCode agents live in `.opencode/agents/` (gitignored, along with `.agents/` and `skills-lock.json`). Team Lead orchestrates via `Understand → Plan → Delegate → Develop → Test → Review → Report`; no feature is complete without QA review and passing `check:fast` + `check:build`. Build one feature at a time.
 - Ownership: Database Architect → `server/src/shared/*`, `server/prisma/schema.prisma`, `server/prisma/migrations/*`; Backend Developer → `server/src/features/**`, `server/src/index.ts`, `server/scripts/*`; Frontend Developer → `client/src/{api.ts,auth.tsx,App.tsx,hooks/*}`, component/page implementation, `client/capacitor.config.ts`, `client/android/*`; UI/UX Designer → `client/src/index.css` and component/page design; Team Lead → root docs (`agents.md`/`AGENTS.md`, `CONSTRAINTS.md`) and `.github/workflows/*`; Product Manager / QA Reviewer → review only, no file edits.
+
+## Model Selection & Routing Policy
+
+Model selection in Antigravity is manual via the chat/settings model picker (workspace rule files cannot auto-switch the active model). Enforce this routing policy via the pre-task check below.
+
+### 1. Default Tier — Gemini 4 Hydrogen (Low Usage)
+Use for routine execution (~75–80% of tasks):
+- Tailwind v4 / React 19 UI polish (`tabular-nums`, spacing, surface layers, loading/empty/error states)
+- Boilerplate Express routes, Zod schemas, DTO types, and single-file refactors
+- SSE heartbeats (`: ping\n\n`), `/health` endpoints, graceful `SIGTERM` shutdown
+- Test & verification scripts (`Promise.all` race tests, `k6` scripts, auth tests)
+- Documentation updates and `git diff` commit sorting
+
+### 2. Escalation Tier — Gemini 4 Helium (High Safety)
+Use ONLY when genuinely needed:
+- Read-only baseline security/architecture audits (`P0` / `P1` / `P2` triage)
+- Financial & concurrency logic: `SELECT ... FOR UPDATE`, canonical `[low, high].sort()` lock ordering, `Idempotency-Key`, `@@unique` constraints, integer paise math (`settle-full`, `POST /expenses`)
+- Auth & security boundaries: JWT `algorithms` pinning, SHA-256 refresh token hashing, rotation + `familyId` reuse detection, IDOR ownership checks
+- Any task where Hydrogen fails a typecheck, test, or misses an edge case twice
+
+### 3. Auto-Check Before Every Non-Trivial Task
+Before editing files or running heavy commands:
+- Output one line stating: `Task tier: Hydrogen` or `Task tier: Helium — <reason>`.
+- Because model switching is manual in this workspace, do NOT edit files yet when there is a mismatch between the active model and the required tier — stop and tell the user which model to switch to first.
