@@ -35,6 +35,7 @@ type AuthFailure = { status: 400 | 401 | 409; error: string };
 type AuthSuccess = {
   status: 200 | 201;
   accessToken: string;
+  rawRefreshToken: string;
   user: {
     id: string;
     email: string;
@@ -272,7 +273,7 @@ export async function signup(
   });
   setRefreshTokenCookie(res, rawRefreshToken);
 
-  return { status: 201, accessToken, user };
+  return { status: 201, accessToken, rawRefreshToken, user };
 }
 
 const MAX_FAILED_ATTEMPTS = 5;
@@ -340,6 +341,7 @@ export async function login(
   return {
     status: 200,
     accessToken,
+    rawRefreshToken,
     user: {
       id: user!.id,
       email: user!.email,
@@ -608,6 +610,7 @@ export async function verifyOtpAndLogin(
       status: 200;
       userId: string;
       userExists: true;
+      rawRefreshToken: string;
       user: {
         id: string;
         email: string;
@@ -647,6 +650,7 @@ export async function verifyOtpAndLogin(
     status: 200,
     userId: user.id,
     userExists: true,
+    rawRefreshToken,
     user: {
       id: user.id,
       email: user.email,

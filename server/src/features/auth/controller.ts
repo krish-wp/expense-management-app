@@ -39,6 +39,7 @@ export async function signupHandler(req: Request, res: Response) {
     }
     res.status(result.status).json({
       accessToken: result.accessToken,
+      refreshToken: result.rawRefreshToken,
       user: result.user,
     });
   } catch (err) {
@@ -111,7 +112,15 @@ export async function changePasswordHandler(req: Request, res: Response) {
 const refreshSchema = z.object({});
 
 export async function refreshHandler(req: Request, res: Response) {
-  const rawToken = req.cookies?.refresh_token;
+  // Prefer Authorization header (works on all mobile browsers & WebViews);
+  // fall back to httpOnly cookie for backwards compatibility.
+  const authHeader = req.headers.authorization;
+  let rawToken: string | undefined;
+  if (authHeader?.startsWith("Bearer ")) {
+    rawToken = authHeader.slice(7);
+  } else if (req.cookies?.refresh_token) {
+    rawToken = req.cookies.refresh_token;
+  }
   if (!rawToken) {
     res.status(401).json({ error: "No refresh token" });
     return;
@@ -122,7 +131,7 @@ export async function refreshHandler(req: Request, res: Response) {
     // Only set the cookie after the rotation transaction commits, so a
     // rolled-back rotation never leaves a stale cookie on the client.
     setRefreshTokenCookie(res, rawRefreshToken);
-    res.json({ accessToken });
+    res.json({ accessToken, refreshToken: rawRefreshToken });
   } catch (err) {
     if (err instanceof AuthError) {
       res.clearCookie("refresh_token", { path: "/" });
@@ -134,7 +143,14 @@ export async function refreshHandler(req: Request, res: Response) {
 }
 
 export async function logoutHandler(req: Request, res: Response) {
-  const rawToken = req.cookies?.refresh_token;
+  // Prefer Authorization header (refresh token); fall back to httpOnly cookie.
+  const authHeader = req.headers.authorization;
+  let rawToken: string | undefined;
+  if (authHeader?.startsWith("Bearer ")) {
+    rawToken = authHeader.slice(7);
+  } else if (req.cookies?.refresh_token) {
+    rawToken = req.cookies.refresh_token;
+  }
   if (rawToken) {
     try {
       await prismaRevokeSession(rawToken);

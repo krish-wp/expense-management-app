@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { api, clearAccessToken, getAccessToken, setAccessToken, type User } from './api'
+import { api, clearAuthTokens, getAccessToken, setAccessToken, setRefreshToken, type User } from './api'
 
 type AuthState = {
   user: User | null
@@ -41,8 +41,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const timer = setTimeout(async () => {
       try {
-        const { accessToken } = await api.refresh()
+        const { accessToken, refreshToken } = await api.refresh()
         setAccessToken(accessToken)
+        setRefreshToken(refreshToken)
       } catch {
         // Refresh will be retried on next API call or page reload
       }
@@ -77,13 +78,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function refreshAndSetUser() {
     try {
-      const { accessToken } = await api.refresh()
+      const { accessToken, refreshToken } = await api.refresh()
       setAccessToken(accessToken)
+      setRefreshToken(refreshToken)
       const { user } = await api.me()
       setUser(user)
       setSessionExpired(false)
     } catch {
-      clearAccessToken()
+      clearAuthTokens()
       setUser(null)
       setSessionExpired(true)
     }
@@ -91,8 +93,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     setSessionExpired(false)
-    const { accessToken, user } = await api.login({ email, password })
+    const { accessToken, refreshToken, user } = await api.login({ email, password })
     setAccessToken(accessToken)
+    setRefreshToken(refreshToken)
     setUser(user)
     return user
   }, [])
@@ -100,13 +103,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signup = useCallback(
     async (name: string, email: string, phone: string, password: string) => {
       setSessionExpired(false)
-      const { accessToken, user } = await api.signup({
+      const { accessToken, refreshToken, user } = await api.signup({
         name,
         email,
         phone,
         password,
       })
       setAccessToken(accessToken)
+      setRefreshToken(refreshToken)
       setUser(user)
     },
     [],
@@ -118,7 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore logout errors — clear state regardless
     }
-    clearAccessToken()
+    clearAuthTokens()
     setUser(null)
     setSessionExpired(false)
   }, [])

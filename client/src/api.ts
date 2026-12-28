@@ -22,6 +22,9 @@ export const PUBLIC_ORIGIN = (
  */
 let accessToken: string | null = null;
 
+/** Refresh token held in memory + localStorage. Survives page reloads. */
+let refreshToken: string | null = null;
+
 /** Single-flight mutex for refresh — only one POST /auth/refresh at a time. */
 let refreshPromise: Promise<string | null> | null = null;
 
@@ -46,6 +49,38 @@ export function getAccessToken(): string | null {
 /** Clear the access token and cache. */
 export function clearAccessToken() {
   setAccessToken(null);
+}
+
+/** Clear the refresh token from memory and localStorage. */
+export function clearRefreshToken() {
+  setRefreshToken(null);
+}
+
+/** Clear all auth tokens. */
+export function clearAuthTokens() {
+  clearAccessToken();
+  clearRefreshToken();
+}
+
+/** Set the refresh token in memory and localStorage. */
+export function setRefreshToken(token: string | null) {
+  refreshToken = token;
+  if (typeof localStorage !== "undefined") {
+    if (token) {
+      localStorage.setItem("yuno_refresh_token", token);
+    } else {
+      localStorage.removeItem("yuno_refresh_token");
+    }
+  }
+}
+
+/** Get the current refresh token from memory or localStorage. */
+export function getRefreshToken(): string | null {
+  if (refreshToken) return refreshToken;
+  if (typeof localStorage !== "undefined") {
+    return localStorage.getItem("yuno_refresh_token");
+  }
+  return null;
 }
 
 /** GET cache: key = path, value = { data, expiry }. TTL 30s. */
@@ -241,26 +276,40 @@ async function refreshAccessToken(): Promise<string | null> {
     return refreshPromise
   }
 
+  const rt = getRefreshToken()
+  if (!rt) {
+    clearAuthTokens()
+    return null
+  }
+
   refreshPromise = (async () => {
     try {
       const res = await fetch(`${API_BASE}/auth/refresh`, {
         method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${rt}`,
+        },
         credentials: 'include',
       })
       if (!res.ok) {
-        clearAccessToken()
+        clearAuthTokens()
         return null
       }
       const data = await res.json().catch(() => ({}))
       const token = data.accessToken as string | undefined
+      const newRefreshToken = data.refreshToken as string | undefined
       if (!token) {
-        clearAccessToken()
+        clearAuthTokens()
         return null
       }
       setAccessToken(token)
+      if (newRefreshToken) {
+        setRefreshToken(newRefreshToken)
+      }
       return token
     } catch {
-      clearAccessToken()
+      clearAuthTokens()
       return null
     } finally {
       refreshPromise = null
@@ -285,12 +334,12 @@ export function onRefresh(callback: (token: string | null) => void) {
 
 export const api = {
   signup: (body: { name: string; email: string; phone: string; password: string }) =>
-    request<{ accessToken: string; user: User }>('/auth/signup', {
+    request<{ accessToken: string; refreshToken: string; user: User }>('/auth/signup', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
   login: (body: { email: string; password: string }) =>
-    request<{ accessToken: string; user: User }>('/auth/login', {
+    request<{ accessToken: string; refreshToken: string; user: User }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(body),
     }),
@@ -655,13 +704,23 @@ export const api = {
       }`,
       { cache: 'no-store' },
     ),
-  logout: () => request<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
+  logout: async () => {
+    const rt = getRefreshToken()
+    await fetch(`${API_BASE}/auth/logout`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(rt ? { 'Authorization': `Bearer ${rt}` } : {}),
+      },
+      credentials: 'include',
+    }).catch(() => { /* ignore — logout is best-effort */ })
+  },
   refresh: async () => {
     const token = await refreshAccessToken()
     if (!token) {
       throw new ApiError('Refresh failed', 401)
     }
-    return { accessToken: token }
+    return { accessToken: token, refreshToken: getRefreshToken() }
   },
   sendOtp: (body: { phone: string; purpose: 'SIGNUP' | 'LOGIN' | 'PASSWORD_RESET' }) =>
     request<{ status: 200; code?: string }>('/auth/send-otp', {
