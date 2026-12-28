@@ -11,7 +11,7 @@ type Props = {
 /** Responsive table wrapper — scrolls horizontally on narrow screens. */
 export function AdminTable({ children, minWidth = "640px", label }: Props) {
   return (
-    <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] overflow-hidden">
+    <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left" style={{ minWidth }} aria-label={label}>
           {children}
@@ -54,7 +54,7 @@ export function AdminId({ id }: { id: string }) {
 /** Date cell using en-IN format per app conventions. */
 export function AdminDate({ value }: { value: string }) {
   return (
-    <span className="text-sm text-[#59604f] whitespace-nowrap">
+    <span className="text-sm text-[#59604f] whitespace-nowrap tabular-nums">
       {new Date(value).toLocaleDateString("en-IN", {
         day: "numeric",
         month: "short",

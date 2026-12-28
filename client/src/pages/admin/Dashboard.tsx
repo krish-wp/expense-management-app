@@ -22,7 +22,7 @@ function StatCard({
   tone?: "default" | "warning"
 }) {
   return (
-    <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5">
+    <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5">
       <div className="flex items-center justify-between">
         <p className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-[#73766d]">
           {label}
@@ -47,7 +47,7 @@ function StatCard({
 function DashboardSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="rounded-[1.75rem] border-0 bg-[#f3f2eb] p-6 sm:p-8">
+      <div className="rounded-[1.75rem] border border-[#e5e3db] bg-[#fffefa] p-6 sm:p-8">
         <Skeleton className="w-24 h-3" />
         <Skeleton className="w-40 h-12 mt-4" />
         <Skeleton className="w-32 h-3 mt-3" />
@@ -56,7 +56,7 @@ function DashboardSkeleton() {
         {Array.from({ length: 6 }).map((_, i) => (
           <div
             key={i}
-            className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5"
+            className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5"
           >
             <Skeleton className="w-24 h-3" />
             <Skeleton className="w-16 h-8 mt-3" />
@@ -103,14 +103,14 @@ export function AdminDashboard() {
         description="Platform health at a glance."
       />
 
-      <div className="rounded-[1.75rem] border-0 bg-[#f3f2eb] p-6 sm:p-8">
-        <p className="text-[0.65rem] font-bold uppercase tracking-[0.2em] text-[#a0a399]">
+      <div className="rounded-[1.75rem] border border-[#e5e3db] bg-[#fffefa] p-6 sm:p-8">
+        <p className="text-[0.65rem] font-bold uppercase tracking-[0.2em] text-[#73766d]">
           Total users
         </p>
         <p className="mt-2 font-display text-6xl sm:text-7xl font-bold tracking-[-0.05em] tabular-nums text-[#405424]">
           {(s?.totalUsers ?? 0).toLocaleString("en-IN")}
         </p>
-        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#a0a399]">
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#73766d]">
           <span>
             <strong className="text-[#20231d] tabular-nums">{accepted}</strong> active friendships
           </span>
@@ -162,7 +162,7 @@ export function AdminDashboard() {
 
       {/* Breakdown */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5">
+        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5">
           <p className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-[#73766d]">
             Expenses
           </p>
@@ -182,7 +182,7 @@ export function AdminDashboard() {
           </div>
         </div>
 
-        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5">
+        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5">
           <p className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-[#73766d]">
             Invitations
           </p>

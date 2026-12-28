@@ -80,7 +80,7 @@ export function AdminSettlements() {
     return (
       <AdminLayout>
         <AdminPageHeader eyebrow="Settlement management" title="All settlements" />
-        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 space-y-3">
+        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 space-y-3">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="flex gap-4">
               <Skeleton className="w-24 h-4" />
@@ -117,7 +117,7 @@ export function AdminSettlements() {
       />
 
       {settlements.length === 0 ? (
-        <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb]">
+        <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
           <EmptyState
             icon={Wallet}
             title="No settlements yet"
