@@ -114,18 +114,47 @@ export async function createExpense(
     }
   }
 
-  const expense = await prisma.expense.create({
-    data: {
-      friendshipId: friendship.id,
-      title: input.title,
-      amountPaise: input.amountPaise,
-      paidById: input.paidById,
-      addedById: me,
-      splitMode: input.splitMode,
-      otherSharePaise: input.splitMode === "CUSTOM" ? input.otherSharePaise : null,
-    },
-    include: expenseInclude,
+  const result = await prisma.$transaction(async (tx) => {
+    // Lock the friendship row to serialize against settleFull() — without this,
+    // a concurrent settleFull can clear a newly inserted expense without
+    // including its amount in the balancing settlement.
+    const locked = await tx.$queryRawUnsafe<{ id: string }[]>(
+      `SELECT id FROM "Friendship" WHERE id = $1 FOR UPDATE`,
+      friendship.id,
+    );
+    if (locked.length === 0) {
+      return { status: 404 as const, error: "Friendship not found" };
+    }
+
+    const currentFriendship = await tx.friendship.findUnique({
+      where: { id: friendship.id },
+      select: { status: true, user1Id: true, user2Id: true },
+    });
+    if (
+      !currentFriendship ||
+      currentFriendship.status !== "ACCEPTED" ||
+      (currentFriendship.user1Id !== me && currentFriendship.user2Id !== me)
+    ) {
+      return { status: 404 as const, error: "Friendship not found" };
+    }
+
+    const created = await tx.expense.create({
+      data: {
+        friendshipId: friendship.id,
+        title: input.title,
+        amountPaise: input.amountPaise,
+        paidById: input.paidById,
+        addedById: me,
+        splitMode: input.splitMode,
+        otherSharePaise: input.splitMode === "CUSTOM" ? input.otherSharePaise : null,
+      },
+      include: expenseInclude,
+    });
+    return { status: 201 as const, expense: created };
   });
+
+  if (isServiceError(result)) return result;
+  const { expense } = result;
   publishFriendshipUpdate(friendship.id);
 
   const other = participants.find((p) => p !== me);
