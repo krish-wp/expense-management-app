@@ -67,6 +67,23 @@ function hashToken(token: string): string {
 const REFRESH_TOKEN_BYTES = 48;
 const REFRESH_TOKEN_EXPIRY_MS = 30 * 24 * 60 * 60 * 1000;
 
+const isProd = process.env.NODE_ENV === "production";
+
+/** Cookie SameSite policy. Defaults to "lax" in dev, "none" in prod.
+ *  Override with COOKIE_SAME_SITE env var (e.g. "lax", "none", "strict"). */
+const cookieSameSite: "lax" | "none" | "strict" =
+  (process.env.COOKIE_SAME_SITE as "lax" | "none" | "strict") ??
+  (isProd ? "none" : "lax");
+
+/** Whether the cookie requires HTTPS. Defaults to true in prod, false in dev.
+ *  Override with COOKIE_SECURE=true/false. */
+const cookieSecure: boolean =
+  process.env.COOKIE_SECURE === "true"
+    ? true
+    : process.env.COOKIE_SECURE === "false"
+      ? false
+      : isProd;
+
 function generateRefreshToken(): string {
   return randomBytes(REFRESH_TOKEN_BYTES).toString("base64url");
 }
@@ -87,7 +104,7 @@ export async function createSession(
   const tokenHash = hashToken(rawRefreshToken);
   const expiresAt = new Date(Date.now() + REFRESH_TOKEN_EXPIRY_MS);
 
-  await prisma.refreshToken.create({
+  await tx.refreshToken.create({
     data: { tokenHash, userId, familyId, expiresAt },
   });
 
@@ -102,12 +119,10 @@ export async function createSession(
  * transaction that created/rotated the session has committed.
  */
 export function setRefreshTokenCookie(res: Response, token: string): void {
-  const isProd = process.env.NODE_ENV === "production";
-  const isSecure = isProd || process.env.COOKIE_SECURE === "true";
   res.cookie("refresh_token", token, {
     httpOnly: true,
-    secure: isSecure,
-    sameSite: isSecure ? "none" : "lax",
+    secure: cookieSecure,
+    sameSite: cookieSameSite,
     path: "/",
     maxAge: REFRESH_TOKEN_EXPIRY_MS,
   });
