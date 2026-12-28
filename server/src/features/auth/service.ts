@@ -129,16 +129,23 @@ export function setRefreshTokenCookie(res: Response, token: string): void {
   });
 }
 
+export type RotateRefreshResult =
+  | { ok: true; accessToken: string; rawRefreshToken: string }
+  | { ok: false; status: 401; error: string };
+
 /**
  * Rotate a refresh token: validate the old token (with row-level lock),
  * detect reuse (revoked token presented), mark old as revoked, insert new
  * token with same familyId, return new tokens. Runs inside a Prisma
  * transaction. The caller sets the cookie only after the transaction commits.
+ *
+ * Returns `{ ok: false, ... }` on reuse so the transaction commits the family
+ * revocation instead of rolling it back on throw.
  */
 export async function rotateRefreshToken(
   tx: any,
   rawToken: string,
-): Promise<{ accessToken: string; rawRefreshToken: string }> {
+): Promise<RotateRefreshResult> {
   const tokenHash = hashToken(rawToken);
 
   const existingResult = await tx.$queryRawUnsafe(
@@ -176,7 +183,11 @@ export async function rotateRefreshToken(
       revokedCount: revokedCount.count,
       presentedTokenHash: tokenHash.substring(0, 16),
     });
-    throw new AuthError(401, "Token reuse detected — session revoked");
+    return {
+      ok: false,
+      status: 401,
+      error: "Token reuse detected — session revoked",
+    };
   }
 
   const newRawToken = generateRefreshToken();
@@ -203,7 +214,7 @@ export async function rotateRefreshToken(
     userId: existing.userId,
     familyId: existing.familyId,
   });
-  return { accessToken, rawRefreshToken: newRawToken };
+  return { ok: true, accessToken, rawRefreshToken: newRawToken };
 }
 
 /**

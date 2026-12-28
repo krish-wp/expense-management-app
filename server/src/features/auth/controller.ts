@@ -257,9 +257,16 @@ async function prismaRotateRefreshToken(rawToken: string): Promise<{
   accessToken: string;
   rawRefreshToken: string;
 }> {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     return rotateRefreshToken(tx, rawToken);
   });
+  if (!result.ok) {
+    throw new AuthError(result.status, result.error);
+  }
+  return {
+    accessToken: result.accessToken,
+    rawRefreshToken: result.rawRefreshToken,
+  };
 }
 
 async function prismaRevokeSession(rawToken: string): Promise<void> {
