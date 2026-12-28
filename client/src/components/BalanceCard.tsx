@@ -37,16 +37,16 @@ export function BalanceCard({ balance, loading, friendName, onSettleUp }: Props)
   if (loading) {
     return (
       <div
-        className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5 sm:p-6"
+        className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-6"
         aria-hidden="true"
       >
         <div className="space-y-3">
-          <span className="block w-1/3 h-4 bg-neutral-200 rounded-sm animate-pulse" />
-          <span className="block w-3/5 h-10 bg-neutral-200 rounded-sm animate-pulse" />
+          <span className="block w-1/3 h-4 bg-[#e9e7df] rounded-sm animate-pulse" />
+          <span className="block w-3/5 h-10 bg-[#e9e7df] rounded-md animate-pulse" />
         </div>
         <div className="mt-4 h-px bg-[#e9e7df]" />
         <div className="mt-4">
-          <span className="block w-48 h-10 rounded-sm bg-[#e9e7df] animate-pulse" />
+          <span className="block w-48 h-10 rounded-xl bg-[#e9e7df] animate-pulse" />
         </div>
       </div>
     )
@@ -56,7 +56,7 @@ export function BalanceCard({ balance, loading, friendName, onSettleUp }: Props)
   const pendingToGet = balance?.pendingToGetPaise ?? 0
 
   return (
-    <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-5 sm:p-6">
+    <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-5 sm:p-6">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className={`text-xs font-normal whitespace-nowrap ${labelClass}`}>

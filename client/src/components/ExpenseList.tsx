@@ -117,7 +117,7 @@ export function ExpenseList({
 
   if (entries.length === 0) {
     return (
-      <div className="rounded-[1.5rem] border-0 bg-[#f3f2eb]">
+      <div className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
         <EmptyState
           icon={Receipt}
           title="No expenses yet"
@@ -128,7 +128,7 @@ export function ExpenseList({
   }
 
   return (
-    <ul className="divide-y divide-[#eeece5] overflow-hidden rounded-[1.5rem] border-0 bg-[#f3f2eb]">
+    <ul className="divide-y divide-[#eeece5] overflow-hidden rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa]">
       {entries.map((entry) => {
         if (entry.kind === 'expense') {
           const e = entry.expense

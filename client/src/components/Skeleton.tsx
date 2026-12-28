@@ -1,8 +1,18 @@
+const RADIUS_CLASS = {
+  sm: 'rounded-sm',
+  md: 'rounded-md',
+  lg: 'rounded-lg',
+  full: 'rounded-full',
+  none: 'rounded-none',
+} as const
+
+type Radius = keyof typeof RADIUS_CLASS
+
 type Props = {
   className?: string
   width?: string | number
   height?: string | number
-  radius?: string
+  radius?: Radius
 }
 
 export function Skeleton({
@@ -11,17 +21,9 @@ export function Skeleton({
   height = '1em',
   radius = 'sm',
 }: Props) {
-  const radiusMap = {
-    sm: '0.125rem',
-    md: '0.375rem',
-    lg: '0.5rem',
-    full: '9999px',
-    none: '0',
-  }
-
   return (
     <span
-      className={`block animate-pulse bg-[#f1f0e9] rounded-${radiusMap[radius as keyof typeof radiusMap]} ${className}`}
+      className={`block animate-pulse bg-[#e9e7df] ${RADIUS_CLASS[radius]} ${className}`}
       style={{ width, height }}
       aria-hidden="true"
     />

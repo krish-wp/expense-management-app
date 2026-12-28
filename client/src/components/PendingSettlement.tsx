@@ -37,7 +37,7 @@ export function PendingSettlement({
     .join(' · ')
 
   return (
-    <article className="rounded-[1.5rem] border-0 bg-[#f3f2eb] p-4 sm:p-5">
+    <article className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5">
       <div className="flex items-start gap-3">
         <span
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f1f0e9] text-[#59604f]"
