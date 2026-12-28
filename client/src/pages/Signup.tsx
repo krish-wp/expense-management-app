@@ -84,7 +84,7 @@ export function Signup() {
           Already have an account?{' '}
           <Link
             to={next === '/' ? '/login' : `/login?next=${encodeURIComponent(next)}`}
-            className="font-semibold text-[#405424] underline decoration-[#b4c58a] underline-offset-4 hover:text-[#20231d]"
+            className="inline-flex min-h-[44px] items-center px-1.5 -mx-1.5 -my-2 font-semibold text-[#405424] underline decoration-[#b4c58a] underline-offset-4 hover:text-[#20231d]"
           >
             Log in
           </Link>

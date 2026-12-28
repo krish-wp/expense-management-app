@@ -392,7 +392,7 @@ export function Home() {
             type="submit"
             disabled={busy}
             aria-label="Send friend request"
-            className="w-full sm:w-auto flex items-center gap-1.5 rounded-xl bg-[#526832] px-4 py-3 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] disabled:opacity-50"
+            className="w-full sm:w-auto flex items-center justify-center gap-1.5 rounded-xl bg-[#526832] px-4 py-3 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] disabled:opacity-50"
           >
             <UserPlus size={16} aria-hidden="true" />
             Add
@@ -438,7 +438,7 @@ export function Home() {
         <div className="mb-3 flex items-end justify-between gap-3">
           <div>
             <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
-              Frequent friends
+              Your circle
             </p>
             <h2
               id="frequent-friends-heading"
@@ -471,24 +471,22 @@ export function Home() {
               ))}
             </ul>
           ) : friends.length === 0 ? (
-            <div className="flex flex-col items-center justify-center px-5 py-10 text-center">
-              <EmptyState
-                icon={Users}
-                accent
-                title="Your circle starts here"
-                hint="Add a friend to start splitting expenses and settling up."
-                action={
-                  <button
-                    type="button"
-                    onClick={focusFriendEmail}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#526832] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] transition touch-active"
-                  >
-                    <UserPlus size={16} aria-hidden="true" />
-                    Add a friend
-                  </button>
-                }
-              />
-            </div>
+            <EmptyState
+              icon={Users}
+              accent
+              title="Your circle starts here"
+              hint="Add a friend to start splitting expenses and settling up."
+              action={
+                <button
+                  type="button"
+                  onClick={focusFriendEmail}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#526832] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] transition touch-active"
+                >
+                  <UserPlus size={16} aria-hidden="true" />
+                  Add a friend
+                </button>
+              }
+            />
           ) : (
             <ul className="divide-y divide-[#eeece5]">
               {friends.slice(0, 5).map((f) => {

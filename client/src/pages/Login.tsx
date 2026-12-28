@@ -79,7 +79,7 @@ export function Login() {
           No account?{' '}
           <Link
             to={next === '/' ? '/signup' : `/signup?next=${encodeURIComponent(next)}`}
-            className="font-semibold text-[#405424] underline decoration-[#b4c58a] underline-offset-4 hover:text-[#20231d]"
+            className="inline-flex min-h-[44px] items-center px-1.5 -mx-1.5 -my-2 font-semibold text-[#405424] underline decoration-[#b4c58a] underline-offset-4 hover:text-[#20231d]"
           >
             Sign up
           </Link>
@@ -202,7 +202,7 @@ export function Login() {
         <p className="text-right">
           <Link
             to={`/forgot-password?next=${encodeURIComponent(next)}`}
-            className="text-xs font-semibold text-[#405424] underline decoration-[#b4c58a] underline-offset-4 hover:text-[#20231d]"
+            className="inline-flex min-h-[44px] items-center px-1.5 -mx-1.5 -my-2 text-xs font-semibold text-[#405424] underline decoration-[#b4c58a] underline-offset-4 hover:text-[#20231d]"
           >
             Forgot password?
           </Link>

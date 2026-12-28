@@ -53,7 +53,7 @@ export function AppHeader() {
                 type="button"
                 onClick={() => setShowLogoutConfirm(true)}
                 aria-label="Log out"
-                className="touch-target rounded-xl border-0 bg-[#f3f2eb] p-2 text-[#59604f] hover:bg-[#f3f2eb] hover:text-[#20231d] active:scale-[.98] transition"
+                className="touch-target rounded-xl border-0 bg-[#f3f2eb] p-2 text-[#59604f] hover:bg-[#e5e3db] hover:text-[#20231d] active:scale-[.98] transition"
               >
                 <LogOut size={16} aria-hidden="true" />
               </button>
