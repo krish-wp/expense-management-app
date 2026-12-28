@@ -40,6 +40,8 @@ async function createUser(email: string, phone: string, name: string) {
   });
 }
 
+const mockRes = () => ({ cookie() {} }) as unknown as Parameters<typeof signup>[1];
+
 test("signup: generic 409 when email already registered (no enumeration)", async (t) => {
   const existing = await createUser(uniqueEmail("alice@example.com"), uniquePhone("9000000001"), "Alice");
   t.after(async () => { await cleanupUser(existing.id); });
@@ -49,7 +51,7 @@ test("signup: generic 409 when email already registered (no enumeration)", async
     password: PASSWORD,
     name: "Alice",
     phone: uniquePhone("9000000002"),
-  });
+  }, mockRes());
 
   assert.equal((result as { status: number }).status, 409);
   assert.equal((result as { error: string }).error, "Account already exists");
@@ -64,7 +66,7 @@ test("signup: generic 409 when phone already registered (no enumeration)", async
     password: PASSWORD,
     name: "Bob",
     phone: existing.phone,
-  });
+  }, mockRes());
 
   assert.equal((result as { status: number }).status, 409);
   assert.equal((result as { error: string }).error, "Account already exists");
@@ -79,13 +81,13 @@ test("signup: same generic error body for email vs phone collision", async (t) =
     password: PASSWORD,
     name: "Carol",
     phone: uniquePhone("9000000004"),
-  });
+  }, mockRes());
   const byPhone = await signup({
     email: uniqueEmail("carol2@example.com"),
     password: PASSWORD,
     name: "Carol",
     phone: existing.phone,
-  });
+  }, mockRes());
 
   assert.deepEqual(byEmail, byPhone);
 });
@@ -96,10 +98,11 @@ test("signup: valid signup succeeds", async (t) => {
     password: PASSWORD,
     name: "Dave",
     phone: uniquePhone("9000000004"),
-  });
+  }, mockRes());
 
   assert.equal((result as { status: number }).status, 201);
-  assert.ok((result as { token: string }).token);
+  assert.ok((result as { accessToken: string }).accessToken);
+  assert.ok((result as { rawRefreshToken: string }).rawRefreshToken);
   assert.equal((result as { user: { email: string } }).user.email, uniqueEmail("dave@example.com"));
 
   t.after(async () => {

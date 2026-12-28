@@ -7,7 +7,7 @@ import type { AddressInfo } from "node:net";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { adminRouter } from "../src/features/admin/routes.js";
-import { signToken } from "../src/shared/jwt.js";
+import { signAccessToken } from "../src/shared/jwt.js";
 
 process.env.DATABASE_URL =
   process.env.DATABASE_URL_TEST ??
@@ -65,7 +65,7 @@ test("admin mutation routes: 31 rapid DELETEs — first 30 → 404, 31st → 429
   });
 
   const base = await startAdminServer(t);
-  const headers = { Authorization: `Bearer ${signToken(admin.id, admin.role)}` };
+  const headers = { Authorization: `Bearer ${signAccessToken(admin.id)}` };
   const deleteUrl = `${base}/friendships/nonexistent-friendship-id`;
 
   // First 30 DELETEs reach the handler: the friendship does not exist → 404.

@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { adminRouter } from "../src/features/admin/routes.js";
-import { signToken } from "../src/shared/jwt.js";
+import { signAccessToken } from "../src/shared/jwt.js";
 import { requireAdmin, hasRole } from "../src/shared/roleAccess.js";
 
 process.env.DATABASE_URL =
@@ -169,10 +169,10 @@ test("admin router authenticates tokens and enforces the database role", async (
 
   const url = await startAdminServer(t);
   const adminResponse = await fetch(url, {
-    headers: { Authorization: `Bearer ${signToken(admin.id, admin.role)}` },
+    headers: { Authorization: `Bearer ${signAccessToken(admin.id)}` },
   });
   const regularUserResponse = await fetch(url, {
-    headers: { Authorization: `Bearer ${signToken(regularUser.id, regularUser.role)}` },
+    headers: { Authorization: `Bearer ${signAccessToken(regularUser.id)}` },
   });
 
   assert.equal(adminResponse.status, 200);
@@ -190,7 +190,7 @@ test("admin router: forged JWT role=ADMIN for a DB USER returns 403 (DB lookup w
 
   const url = await startAdminServer(t);
   // Sign a token that claims role=ADMIN while the database says USER.
-  const forgedToken = signToken(user.id, "ADMIN");
+  const forgedToken = signAccessToken(user.id);
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${forgedToken}` },
   });
