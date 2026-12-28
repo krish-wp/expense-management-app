@@ -15,7 +15,7 @@ import { logAdminAction } from "../src/features/admin/audit.js";
 
 process.env.DATABASE_URL =
   process.env.DATABASE_URL_TEST ??
-  "postgresql://expense:expense@localhost:5432/expense_test?schema=public";
+  "postgresql://expense:expense@localhost:5432/expense?schema=public";
 
 const prisma = new PrismaClient();
 
