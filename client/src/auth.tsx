@@ -29,16 +29,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [sessionExpired, setSessionExpired] = useState(false)
-  const [refreshTimer, setRefreshTimer] = useState<ReturnType<typeof setTimeout> | null>(null)
 
   // Access token expires in 15 minutes — proactively refresh at 12 minutes
   // so the user never hits a 401 during normal usage.
   useEffect(() => {
-    if (!user) {
-      if (refreshTimer) clearTimeout(refreshTimer)
-      setRefreshTimer(null)
-      return
-    }
+    if (!user) return
     const timer = setTimeout(async () => {
       try {
         const { accessToken, refreshToken } = await api.refresh()
@@ -48,7 +43,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Refresh will be retried on next API call or page reload
       }
     }, 12 * 60 * 1000)
-    setRefreshTimer(timer)
     return () => clearTimeout(timer)
   }, [user])
 
@@ -135,13 +129,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateUser = useCallback((next: User) => {
     setUser(next)
   }, [])
-
-  // Cleanup timer on unmount
-  useEffect(() => {
-    return () => {
-      if (refreshTimer) clearTimeout(refreshTimer)
-    }
-  }, [refreshTimer])
 
   return (
     <AuthContext.Provider
