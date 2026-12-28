@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { ArrowRight, UserPlus, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, UserPlus, Users } from 'lucide-react'
 import { api, formatPaise, type Balance, type Friendship } from '../api'
 import { useAuth } from '../auth'
 import { Avatar } from '../components/Avatar'
@@ -101,6 +101,15 @@ export function Friends() {
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
+      <Link
+        to="/"
+        aria-label="Back to home"
+        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d] touch-active"
+      >
+        <ArrowLeft size={16} aria-hidden="true" />
+        Home
+      </Link>
+
       <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">

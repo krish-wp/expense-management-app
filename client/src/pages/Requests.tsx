@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Navigate } from 'react-router-dom'
-import { Inbox, Send } from 'lucide-react'
+import { Link, Navigate } from 'react-router-dom'
+import { ArrowLeft, Inbox, Send } from 'lucide-react'
 import { api, type Friendship } from '../api'
 import { useAuth } from '../auth'
 import { useAutoRefresh } from '../hooks/useAutoRefresh'
@@ -133,6 +133,15 @@ export function Requests() {
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
+      <Link
+        to="/"
+        aria-label="Back to home"
+        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d] touch-active"
+      >
+        <ArrowLeft size={16} aria-hidden="true" />
+        Home
+      </Link>
+
       <header className="mb-7">
         <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
           Your circle
