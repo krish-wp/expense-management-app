@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
 import { useAuth } from '../auth'
 import { Avatar } from './Avatar'
@@ -7,8 +7,15 @@ import { ConfirmDialog } from './ConfirmDialog'
 
 export function AppHeader() {
   const { user, logout } = useAuth()
+  const navigate = useNavigate()
   const [scrolled, setScrolled] = useState(false)
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
+
+  function handleConfirmLogout() {
+    setShowLogoutConfirm(false)
+    void logout()
+    navigate('/login', { replace: true })
+  }
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 4)
@@ -65,7 +72,7 @@ export function AppHeader() {
       <ConfirmDialog
         isOpen={showLogoutConfirm}
         onClose={() => setShowLogoutConfirm(false)}
-        onConfirm={logout}
+        onConfirm={handleConfirmLogout}
         title="Log out?"
         description="You'll be signed out of your account. Your data stays safe on our servers."
         confirmLabel="Log out"

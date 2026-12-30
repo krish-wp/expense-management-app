@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Bell, CheckCheck, Trash2, X } from 'lucide-react'
 import { api, formatPaise, type AppNotification } from '../api'
@@ -151,7 +151,7 @@ export function Notifications() {
     [],
   )
 
-  if (!user) return null
+  if (!user) return <Navigate to="/login" replace />
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">

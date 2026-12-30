@@ -49,9 +49,9 @@ export function ConfirmDialog({
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 bg-[#1d201b]/45"
+        className="absolute inset-0 bg-[#1d201b]/50"
         aria-hidden="true"
         onClick={onClose}
       />
@@ -61,9 +61,9 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         tabIndex={-1}
-        className="relative z-10 flex h-[100dvh] w-full max-w-md flex-col overflow-hidden bg-[#f3f2eb] outline-none sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-[1.75rem] sm:border sm:border-[#e5e3db] sm:shadow-card"
+        className="relative z-10 flex w-full max-w-md flex-col overflow-hidden rounded-[1.75rem] border border-[#e5e3db] bg-[#fffefa] shadow-card outline-none"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[#e9e7df] px-4 pb-2.5 pt-[calc(0.5rem+env(safe-area-inset-top))] sm:border-b-0 sm:px-6 sm:pb-4 sm:pt-6">
+        <div className="flex items-start justify-between gap-3 border-b border-[#e9e7df] px-5 pb-3 pt-5 sm:border-b-0 sm:px-6 sm:pb-3 sm:pt-6">
           <div className="min-w-0">
             <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
               Confirm
@@ -87,18 +87,18 @@ export function ConfirmDialog({
         </div>
 
         {description && (
-          <div className="px-4 py-3 sm:px-6 sm:pt-4 sm:pb-3">
+          <div className="px-5 py-4 sm:px-6 sm:pt-2 sm:pb-4">
             <p className="text-sm text-[#73766d] leading-relaxed">{description}</p>
           </div>
         )}
 
-        <div className="border-t border-[#e9e7df] bg-[#f3f2eb] px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-5 sm:pt-4">
-          <div className="flex items-center gap-2">
+        <div className="border-t border-[#e9e7df] bg-[#f8f7f1] px-5 py-4 sm:px-6 sm:py-4">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] transition hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50"
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] transition hover:bg-[#f1f0e9] active:scale-[0.97] disabled:opacity-50"
             >
               {cancelLabel}
             </button>
@@ -106,7 +106,7 @@ export function ConfirmDialog({
               type="button"
               onClick={onConfirm}
               disabled={loading}
-              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#526832] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#405424] active:scale-[.98] disabled:opacity-50"
+              className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#1d201b] px-4 py-2.5 text-sm font-bold text-[#d7ef91] transition hover:bg-[#2b2f28] active:scale-[0.97] disabled:opacity-50"
             >
               {loading ? 'Processing…' : confirmLabel}
             </button>

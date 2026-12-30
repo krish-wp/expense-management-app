@@ -170,14 +170,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const logout = useCallback(async () => {
-    try {
-      await api.logout()
-    } catch {
-      // Ignore logout errors — clear state regardless
-    }
+    const pending = api.logout().catch(() => {
+      // Ignore logout network errors — local session is cleared immediately.
+    })
     clearAuthTokens()
+    userRef.current = null
     setUser(null)
     setSessionExpired(false)
+    await pending
   }, [])
 
   const updateUser = useCallback((next: User) => {
