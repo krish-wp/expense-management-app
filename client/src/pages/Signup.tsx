@@ -91,7 +91,7 @@ export function Signup() {
         </p>
       }
     >
-      <form onSubmit={onSubmit} className="mt-7 grid gap-4 sm:grid-cols-2">
+      <form onSubmit={onSubmit} noValidate className="mt-7 grid gap-4 sm:grid-cols-2">
         <div className="min-w-0">
           <label
             htmlFor="signup-name"
@@ -110,16 +110,16 @@ export function Signup() {
                 setName(e.target.value)
                 setFieldError((prev) => ({ ...prev, name: undefined }))
               }}
-              className={`w-full rounded-xl border bg-[#fffefa] px-3.5 py-3 text-sm placeholder:text-neutral-400 ${
+              className={`w-full rounded-xl border bg-[#fffefa] px-3.5 py-3 text-base sm:text-sm placeholder:text-neutral-400 ${
                 fieldError.name || error
-                  ? 'border-red-500 focus:ring-red-500 focus:ring-1'
-                  : 'border-[#d9d9d1] focus:border-[#59604f] focus:ring-2 focus:ring-[#59604f]/10'
+                  ? 'border-[#8e4236] focus:border-[#8e4236] focus:ring-2 focus:ring-[#8e4236]/15'
+                  : 'border-[#d9d9d1] focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10'
               }`}
             />
             {fieldError.name && (
               <CircleAlert
                 size={14}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8e4236]"
                 aria-hidden="true"
               />
             )}
@@ -150,16 +150,16 @@ export function Signup() {
                 setEmail(e.target.value)
                 setFieldError((prev) => ({ ...prev, email: undefined }))
               }}
-              className={`w-full rounded-xl border bg-[#fffefa] px-3.5 py-3 text-sm placeholder:text-neutral-400 ${
+              className={`w-full rounded-xl border bg-[#fffefa] px-3.5 py-3 text-base sm:text-sm placeholder:text-neutral-400 ${
                 fieldError.email || error
-                  ? 'border-red-500 focus:ring-red-500 focus:ring-1'
-                  : 'border-[#d9d9d1] focus:border-[#59604f] focus:ring-2 focus:ring-[#59604f]/10'
+                  ? 'border-[#8e4236] focus:border-[#8e4236] focus:ring-2 focus:ring-[#8e4236]/15'
+                  : 'border-[#d9d9d1] focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10'
               }`}
             />
             {fieldError.email && (
               <CircleAlert
                 size={14}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8e4236]"
                 aria-hidden="true"
               />
             )}
@@ -192,16 +192,16 @@ export function Signup() {
                 setPhone(e.target.value)
                 setFieldError((prev) => ({ ...prev, phone: undefined }))
               }}
-              className={`w-full rounded-xl border bg-[#fffefa] px-3.5 py-3 text-sm placeholder:text-neutral-400 tabular-nums ${
+              className={`w-full rounded-xl border bg-[#fffefa] px-3.5 py-3 text-base sm:text-sm placeholder:text-neutral-400 tabular-nums ${
                 fieldError.phone || error
-                  ? 'border-red-500 focus:ring-red-500 focus:ring-1'
-                  : 'border-[#d9d9d1] focus:border-[#59604f] focus:ring-2 focus:ring-[#59604f]/10'
+                  ? 'border-[#8e4236] focus:border-[#8e4236] focus:ring-2 focus:ring-[#8e4236]/15'
+                  : 'border-[#d9d9d1] focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10'
               }`}
             />
             {fieldError.phone && (
               <CircleAlert
                 size={14}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8e4236]"
                 aria-hidden="true"
               />
             )}
@@ -211,7 +211,7 @@ export function Signup() {
               {fieldError.phone}
             </p>
           ) : (
-            <p className="mt-1.5 text-xs text-[#85877e]">
+            <p className="mt-1.5 text-xs text-[#73766d]">
               One account per mobile number.
             </p>
           )}
@@ -237,23 +237,16 @@ export function Signup() {
                 setPassword(e.target.value)
                 setFieldError((prev) => ({ ...prev, password: undefined }))
               }}
-              className={`w-full rounded-xl border bg-[#fffefa] px-3.5 py-3 pr-11 text-sm placeholder:text-neutral-400 ${
+              className={`w-full rounded-xl border bg-[#fffefa] px-3.5 py-3 pr-11 text-base sm:text-sm placeholder:text-neutral-400 ${
                 fieldError.password || error
-                  ? 'border-red-500 focus:ring-red-500 focus:ring-1'
-                  : 'border-[#d9d9d1] focus:border-[#59604f] focus:ring-2 focus:ring-[#59604f]/10'
+                  ? 'border-[#8e4236] focus:border-[#8e4236] focus:ring-2 focus:ring-[#8e4236]/15'
+                  : 'border-[#d9d9d1] focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10'
               }`}
             />
-            {fieldError.password && (
-              <CircleAlert
-                size={14}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
-                aria-hidden="true"
-              />
-            )}
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              className="touch-target absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[#73766d] hover:text-[#20231d] active:scale-[.95] transition"
+              className="touch-target absolute right-1 top-1/2 -translate-y-1/2 grid place-items-center rounded-lg text-[#73766d] hover:text-[#20231d] active:scale-[0.94] transition"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
               {showPassword ? (
@@ -285,7 +278,7 @@ export function Signup() {
                   </span>
                 </p>
               )}
-              <p className="mt-1.5 text-xs text-[#85877e]">
+              <p className="mt-1.5 text-xs text-[#73766d]">
                 At least 8 characters.
               </p>
             </>
@@ -300,7 +293,7 @@ export function Signup() {
         <button
           type="submit"
           disabled={pending}
-          className="w-full rounded-xl bg-[#526832] px-4 py-3 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] disabled:opacity-50 transition sm:col-span-2 touch-active"
+          className="min-h-12 w-full rounded-xl bg-[#1d201b] px-4 py-3 text-sm font-bold text-[#d7ef91] hover:bg-[#2b2f28] active:scale-[0.97] disabled:opacity-50 transition sm:col-span-2 touch-active"
         >
           {pending ? 'Creating…' : 'Create account'}
         </button>

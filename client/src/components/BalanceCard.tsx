@@ -110,7 +110,7 @@ export function BalanceCard({ balance, loading, friendName, onSettleUp }: Props)
           <button
             type="button"
             onClick={onSettleUp}
-            className="w-full rounded-xl bg-[#526832] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] transition"
+            className="min-h-12 w-full rounded-xl bg-[#1d201b] px-4 py-3 text-sm font-bold text-[#d7ef91] hover:bg-[#2b2f28] active:scale-[0.97] transition"
           >
             {getting ? `Request from ${friendName}` : `Pay ${friendName}`}
           </button>

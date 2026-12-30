@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Check, X } from 'lucide-react'
 import { formatPaise } from '../api'
 import { useCountUp } from '../hooks/useCountUp'
@@ -9,97 +10,101 @@ type Props = {
 }
 
 export function SettleToZeroCelebration({ open, onClose }: Props) {
-  const [animating, setAnimating] = useState(false)
-  const durationRef = useRef(900)
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const reduceMotion = useReducedMotion()
+  const amount = useCountUp(0, reduceMotion ? 0 : 750)
 
-  // Stagger the entrance animation when the celebration opens
   useEffect(() => {
-    if (!open) {
-      setAnimating(false)
-      return
+    if (!open) return
+    const previous =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    closeRef.current?.focus({ preventScroll: true })
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
     }
-    setAnimating(true)
-  }, [open])
-
-  // Auto-close after the celebration animation plays out
-  useEffect(() => {
-    if (!open || !animating) return
-    const t = setTimeout(() => onClose(), durationRef.current + 400)
-    return () => clearTimeout(t)
-  }, [open, animating, onClose])
-
-  const reduce =
-    typeof window !== 'undefined' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-  const amount = useCountUp(0, reduce ? 0 : 900)
-
-  const opacity = animating ? 1 : 0
-  const translateY = animating ? 0 : 20
+    window.addEventListener('keydown', onKeyDown)
+    const timer = setTimeout(() => onClose(), 2600)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      clearTimeout(timer)
+      document.body.style.overflow = previousOverflow
+      previous?.focus()
+    }
+  }, [open, onClose])
 
   if (!open) return null
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-[#1d201b]/55 backdrop-blur-sm"
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: reduceMotion ? 0.12 : 0.22, ease: 'easeOut' }}
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-[#1d201b]/55 p-4"
       onClick={onClose}
     >
-      <div
-        className="relative z-10 flex h-[100dvh] w-full flex-col items-center justify-center bg-[#f3f2eb] outline-none sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-[1.75rem] sm:border sm:border-[#e5e3db] sm:shadow-card"
+      <motion.div
+        initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: 12 }}
+        animate={reduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1, y: 0 }}
+        transition={
+          reduceMotion
+            ? { duration: 0.12 }
+            : { type: 'spring', duration: 0.42, bounce: 0.18 }
+        }
+        onClick={(e) => e.stopPropagation()}
+        className="relative z-10 flex w-full max-w-sm flex-col items-center rounded-[2rem] border border-white/10 bg-[#1d201b] px-7 py-10 text-center text-white ring-1 ring-inset ring-white/[0.06] shadow-[var(--shadow-toast)]"
         aria-modal="true"
         role="dialog"
         aria-labelledby="celebrate-title"
       >
-        <div className="mx-auto w-20 h-20 shrink-0 rounded-full bg-[#526832]/10 flex items-center justify-center mb-6 sm:mb-8 transition-all duration-700 ease-out">
-          <Check
-            size={48}
-            className={`text-[#405424] transition-transform duration-700 ease-out ${
-              animating
-                ? 'scale-100 rotate-0'
-                : 'scale-50 rotate-180'
-            }`}
-            aria-hidden="true"
-          />
-        </div>
+        <motion.div
+          initial={reduceMotion ? { scale: 1 } : { scale: 0.72, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={
+            reduceMotion
+              ? { duration: 0 }
+              : { type: 'spring', duration: 0.48, bounce: 0.3, delay: 0.06 }
+          }
+          className="mb-5 flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#d7ef91] text-[#1d201b]"
+        >
+          <Check size={32} strokeWidth={2.75} aria-hidden="true" />
+        </motion.div>
 
+        <p className="text-[0.68rem] font-bold uppercase tracking-[0.2em] text-white/55">
+          All clear
+        </p>
         <h2
           id="celebrate-title"
-          className="text-2xl font-semibold tracking-tight text-[#20231d] sm:text-3xl transition-opacity duration-500"
-          style={{ opacity, transform: `translateY(${translateY}px)` }}
+          className="mt-1.5 font-display text-3xl font-semibold tracking-[-0.04em] text-white"
         >
           You&apos;re square
         </h2>
-
-        <p className="mt-2 text-sm text-[#73766d] transition-opacity duration-500" style={{ opacity, transform: `translateY(${translateY}px)` }}>
+        <p className="mt-2 text-sm text-white/65">
           Balance cleared — no one owes anyone.
         </p>
 
-        <div className="mt-8 sm:mt-10">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#73766d]">
+        <div className="mt-7 w-full rounded-2xl bg-white/[0.06] px-4 py-4 ring-1 ring-inset ring-white/[0.06]">
+          <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-white/50">
             Net position
           </p>
-          <div className="mt-1">
-            <span
-              className={`whitespace-nowrap font-display text-6xl font-bold tracking-[-0.06em] tabular-nums text-[#20231d] transition-all duration-900`}
-              style={{
-                opacity,
-                transform: `translateY(${translateY}px)`,
-              }}
-            >
-              ₹{formatPaise(amount)}
-            </span>
-          </div>
+          <p className="mt-1 font-display text-5xl font-semibold tracking-[-0.06em] tabular-nums text-[#d7ef91]">
+            {formatPaise(amount)}
+          </p>
         </div>
 
         <button
+          ref={closeRef}
           type="button"
           onClick={onClose}
-          className="mt-10 sm:mt-12 inline-flex items-center gap-2 rounded-xl bg-[#526832] px-5 py-3 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] transition"
+          className="mt-7 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#d7ef91] px-5 py-3 text-sm font-bold text-[#1d201b] transition hover:bg-[#c8e47a] active:scale-[0.97]"
         >
           <X size={16} aria-hidden="true" />
-          Close
+          Done
         </button>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   )
 }

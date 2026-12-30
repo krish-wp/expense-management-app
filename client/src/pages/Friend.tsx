@@ -509,7 +509,7 @@ export function Friend() {
           </div>
 
           <section className="mt-6 sm:mt-8">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="flex items-end justify-between gap-3">
               <div>
                 <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
                   The running tab
@@ -518,10 +518,10 @@ export function Friend() {
                   Expenses
                 </h2>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1">
                 <Link
                   to={`/friends/${friendshipId}/activity`}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-[#59604f] hover:bg-[#f1f0e9] active:scale-[.98] transition"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold text-[#59604f] hover:bg-[#f1f0e9] active:scale-[0.97] transition"
                 >
                   <History size={14} aria-hidden="true" />
                   Activity
@@ -583,7 +583,7 @@ export function Friend() {
             </div>
           </section>
 
-          <section className="mt-6 border-t border-[#e5e3db] pt-5 sm:mt-8">
+          <section className="mt-6 border-t border-[#e5e3db] pt-5 pb-16 sm:mt-8 sm:pb-6">
             <p className="text-[0.68rem] font-bold uppercase tracking-[0.18em] text-[#73766d]">
               Connection
             </p>
@@ -697,23 +697,23 @@ export function Friend() {
             Try again
           </button>
           <Link
-            to="/"
-            className="mt-3 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d]"
+            to="/friends"
+            className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d]"
           >
             <ArrowLeft size={16} aria-hidden="true" />
             Friends
           </Link>
         </div>
       ) : null}
-      {friendship && (
+      {friendship && !friendshipLoading && (
         <button
           type="button"
           onClick={() => setExpenseSheetOpen(true)}
           aria-label="Add expense"
-          className="fixed bottom-24 right-4 sm:right-6 rounded-full bg-[#526832] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#405424] active:scale-[.98] transition shadow-card touch-active z-40"
+          className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 sm:right-6 z-40 inline-flex h-13 items-center gap-2 rounded-full border border-white/10 bg-[#1d201b] px-5 text-sm font-bold text-[#d7ef91] shadow-[var(--shadow-fab)] ring-1 ring-inset ring-white/[0.06] hover:bg-[#2b2f28] active:scale-[0.95] transition touch-active"
         >
-          <Plus size={18} aria-hidden="true" />
-          <span className="sr-only">Add expense</span>
+          <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
+          <span>Add</span>
         </button>
       )}
       {friendship && (

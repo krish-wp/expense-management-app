@@ -215,15 +215,15 @@ export function Requests() {
                   type="button"
                   disabled={busyId === f.id}
                   onClick={() => respond(f.id, 'accept')}
-                  className="rounded-xl bg-[#526832] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#405424] active:scale-[.98] disabled:opacity-50 transition"
+                  className="min-h-11 rounded-xl bg-[#526832] px-4 py-2 text-xs font-bold text-white hover:bg-[#405424] active:scale-[0.97] disabled:opacity-50 transition"
                 >
-                  Accept
+                  {busyId === f.id ? 'Accepting…' : 'Accept'}
                 </button>
                 <button
                   type="button"
                   disabled={busyId === f.id}
                   onClick={() => respond(f.id, 'reject')}
-                  className="rounded-xl border border-[#d9d9d1] bg-white px-3.5 py-2 text-xs font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50 transition"
+                  className="min-h-11 rounded-xl border border-[#d9d9d1] bg-white px-4 py-2 text-xs font-semibold text-[#4c5145] hover:bg-[#f8f7f1] active:scale-[0.97] disabled:opacity-50 transition"
                 >
                   Reject
                 </button>
@@ -302,7 +302,7 @@ export function Requests() {
                       type="button"
                       disabled={isBusy}
                       onClick={() => setConfirmingCancelId(f.id)}
-                      className="self-end rounded-lg px-3 py-1.5 text-xs font-semibold text-[#8e4236] hover:bg-[#8e4236]/10 active:scale-[.98] disabled:opacity-50 transition"
+                      className="min-h-11 self-end rounded-xl px-3.5 py-2 text-xs font-semibold text-[#8e4236] hover:bg-[#8e4236]/10 active:scale-[0.97] disabled:opacity-50 transition"
                       aria-label={`Cancel request to ${f.friend.name}`}
                     >
                       Cancel

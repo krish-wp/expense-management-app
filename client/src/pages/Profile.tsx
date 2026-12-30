@@ -131,11 +131,11 @@ export function Profile() {
     <main className="mx-auto w-full max-w-5xl px-4 pt-4 sm:px-6 sm:py-6">
       <Link
         to="/"
-        aria-label="Back to friends"
-        className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d] touch-active"
+        aria-label="Back to home"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 py-1.5 -ml-2 text-sm font-semibold text-[#59604f] hover:bg-[#f1f0e9] hover:text-[#20231d] touch-active"
       >
         <ArrowLeft size={16} aria-hidden="true" />
-        Friends
+        Home
       </Link>
 
       <header className="mt-3 sm:mt-4 flex items-center gap-3 sm:gap-4 rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-3 sm:p-4">
@@ -164,6 +164,7 @@ export function Profile() {
         </div>
         <form
           onSubmit={onSaveDetails}
+          noValidate
           className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5"
         >
           <div className="grid gap-3">
@@ -186,23 +187,23 @@ export function Profile() {
                     setName(e.target.value)
                     setFieldError((prev) => ({ ...prev, name: undefined }))
                   }}
-                  className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
+                  className={`w-full rounded-xl border bg-[#fffefa] px-3 py-2.5 text-base sm:text-sm placeholder:text-neutral-400 ${
                     fieldError.name || detailsError
-                      ? 'border-red-500 focus:ring-red-500 focus:ring-1'
-                      : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+                      ? 'border-[#8e4236] focus:border-[#8e4236] focus:ring-2 focus:ring-[#8e4236]/15'
+                      : 'border-[#d9d9d1] focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10'
                   }`}
                 />
                 {fieldError.name && (
                   <CircleAlert
                     size={14}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8e4236]"
                     aria-hidden="true"
                   />
                 )}
-                {fieldError.name && (
-                  <p className="mt-1 text-xs text-red-700">{fieldError.name}</p>
-                )}
               </div>
+              {fieldError.name && (
+                <p className="mt-1.5 text-xs text-[#8e4236]" role="alert">{fieldError.name}</p>
+              )}
             </div>
             <div>
               <label
@@ -224,26 +225,26 @@ export function Profile() {
                     setPhone(e.target.value)
                     setFieldError((prev) => ({ ...prev, phone: undefined }))
                   }}
-                  className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
+                  className={`w-full rounded-xl border bg-[#fffefa] px-3 py-2.5 text-base sm:text-sm placeholder:text-neutral-400 ${
                     fieldError.phone || detailsError
-                      ? 'border-red-500 focus:ring-red-500 focus:ring-1'
-                      : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+                      ? 'border-[#8e4236] focus:border-[#8e4236] focus:ring-2 focus:ring-[#8e4236]/15'
+                      : 'border-[#d9d9d1] focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10'
                   } tabular-nums`}
                 />
                 {fieldError.phone && (
                   <CircleAlert
                     size={14}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8e4236]"
                     aria-hidden="true"
                   />
                 )}
-                {fieldError.phone && (
-                  <p className="mt-1 text-xs text-red-700">{fieldError.phone}</p>
-                )}
-                <p className="mt-1 text-xs text-neutral-500">
-                  One account per mobile number.
-                </p>
               </div>
+              {fieldError.phone && (
+                <p className="mt-1.5 text-xs text-[#8e4236]" role="alert">{fieldError.phone}</p>
+              )}
+              <p className="mt-1 text-xs text-[#73766d]">
+                One account per mobile number.
+              </p>
             </div>
             <div>
               <label
@@ -307,6 +308,7 @@ export function Profile() {
         </div>
         <form
           onSubmit={onChangePassword}
+          noValidate
           className="rounded-[1.5rem] border border-[#e5e3db] bg-[#fffefa] p-4 sm:p-5"
         >
           <div className="grid gap-3">
@@ -329,23 +331,23 @@ export function Profile() {
                     setCurrentPassword(e.target.value)
                     setPwFieldError((prev) => ({ ...prev, current: undefined }))
                   }}
-                  className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
+                  className={`w-full rounded-xl border bg-[#fffefa] px-3 py-2.5 text-base sm:text-sm placeholder:text-neutral-400 ${
                     pwFieldError.current || pwError
-                      ? 'border-red-500 focus:ring-red-500 focus:ring-1'
-                      : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+                      ? 'border-[#8e4236] focus:border-[#8e4236] focus:ring-2 focus:ring-[#8e4236]/15'
+                      : 'border-[#d9d9d1] focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10'
                   }`}
                 />
                 {pwFieldError.current && (
                   <CircleAlert
                     size={14}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8e4236]"
                     aria-hidden="true"
                   />
                 )}
-                {pwFieldError.current && (
-                  <p className="mt-1 text-xs text-red-700">{pwFieldError.current}</p>
-                )}
               </div>
+              {pwFieldError.current && (
+                <p className="mt-1.5 text-xs text-[#8e4236]" role="alert">{pwFieldError.current}</p>
+              )}
             </div>
             <div>
               <label
@@ -367,26 +369,16 @@ export function Profile() {
                     setNewPassword(e.target.value)
                     setPwFieldError((prev) => ({ ...prev, new: undefined }))
                   }}
-                  className={`w-full rounded-lg border bg-[#fffefa] px-3 py-2.5 pr-11 text-sm placeholder:text-neutral-400 ${
+                  className={`w-full rounded-xl border bg-[#fffefa] px-3 py-2.5 pr-11 text-base sm:text-sm placeholder:text-neutral-400 ${
                     pwFieldError.new || pwError
-                      ? 'border-red-500 focus:ring-red-500 focus:ring-1'
-                      : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+                      ? 'border-[#8e4236] focus:border-[#8e4236] focus:ring-2 focus:ring-[#8e4236]/15'
+                      : 'border-[#d9d9d1] focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10'
                   }`}
                 />
-                {pwFieldError.new && (
-                  <CircleAlert
-                    size={14}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
-                    aria-hidden="true"
-                  />
-                )}
-                {pwFieldError.new && (
-                  <p className="mt-1 text-xs text-red-700">{pwFieldError.new}</p>
-                )}
                 <button
                   type="button"
                   onClick={() => setShowNew((v) => !v)}
-                  className="touch-target absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-neutral-500 hover:text-neutral-700 active:scale-[.95] transition"
+                  className="touch-target absolute right-1 top-1/2 -translate-y-1/2 grid place-items-center rounded-lg text-[#73766d] hover:text-[#20231d] active:scale-[0.94] transition"
                   aria-label={showNew ? 'Hide password' : 'Show password'}
                 >
                   {showNew ? (
@@ -396,6 +388,9 @@ export function Profile() {
                   )}
                 </button>
               </div>
+              {pwFieldError.new && (
+                <p className="mt-1.5 text-xs text-[#8e4236]" role="alert">{pwFieldError.new}</p>
+              )}
               <p className="mt-1 text-xs text-neutral-500">At least 8 characters.</p>
             </div>
             <div>
@@ -418,23 +413,23 @@ export function Profile() {
                     setConfirmPassword(e.target.value)
                     setPwFieldError((prev) => ({ ...prev, confirm: undefined }))
                   }}
-                  className={`w-full rounded-lg border bg-white px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
+                  className={`w-full rounded-xl border bg-[#fffefa] px-3 py-2.5 text-base sm:text-sm placeholder:text-neutral-400 ${
                     pwFieldError.confirm || pwError
-                      ? 'border-red-500 focus:ring-red-500 focus:ring-1'
-                      : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+                      ? 'border-[#8e4236] focus:border-[#8e4236] focus:ring-2 focus:ring-[#8e4236]/15'
+                      : 'border-[#d9d9d1] focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10'
                   }`}
                 />
                 {pwFieldError.confirm && (
                   <CircleAlert
                     size={14}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-red-500"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8e4236]"
                     aria-hidden="true"
                   />
                 )}
-                {pwFieldError.confirm && (
-                  <p className="mt-1 text-xs text-red-700">{pwFieldError.confirm}</p>
-                )}
               </div>
+              {pwFieldError.confirm && (
+                <p className="mt-1.5 text-xs text-[#8e4236]" role="alert">{pwFieldError.confirm}</p>
+              )}
             </div>
           </div>
           {pwError && <p className="mt-2 text-sm text-[#8e4236]" role="alert">{pwError}</p>}

@@ -1,4 +1,13 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react'
 
 type ToastType = 'success' | 'error' | 'info'
 
@@ -6,6 +15,7 @@ type Toast = {
   id: string
   type: ToastType
   message: string
+  duration: number
   exiting?: boolean
 }
 
@@ -20,30 +30,56 @@ let idCounter = 0
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map())
+
+  const removeNow = useCallback((id: string) => {
+    const existing = timersRef.current.get(id)
+    if (existing) {
+      clearTimeout(existing)
+      timersRef.current.delete(id)
+    }
+    setToasts((prev) => prev.filter((t) => t.id !== id))
+  }, [])
+
+  const dismissToast = useCallback(
+    (id: string) => {
+      const existing = timersRef.current.get(id)
+      if (existing) {
+        clearTimeout(existing)
+        timersRef.current.delete(id)
+      }
+      setToasts((prev) =>
+        prev.map((t) => (t.id === id ? { ...t, exiting: true } : t)),
+      )
+      const removeTimer = setTimeout(() => removeNow(id), 200)
+      timersRef.current.set(id, removeTimer)
+    },
+    [removeNow],
+  )
 
   const showToast = useCallback(
     (type: ToastType, message: string, duration = 4000) => {
       const id = String(++idCounter)
-      const toast: Toast = { id, type, message }
-      setToasts((prev) => [...prev, toast])
-      setTimeout(() => {
-        setToasts((prev) =>
-          prev.map((t) => (t.id === id ? { ...t, exiting: true } : t)),
-        )
-        setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 200)
-      }, duration)
+      const toast: Toast = { id, type, message, duration }
+      setToasts((prev) => [...prev.slice(-2), toast])
+      const timer = setTimeout(() => dismissToast(id), duration)
+      timersRef.current.set(id, timer)
     },
-    [],
+    [dismissToast],
   )
 
-  const dismissToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id))
+  useEffect(() => {
+    const timers = timersRef.current
+    return () => {
+      for (const timer of timers.values()) clearTimeout(timer)
+      timers.clear()
+    }
   }, [])
 
   return (
     <ToastContext.Provider value={{ showToast, dismissToast }}>
       {children}
-      <div className="toast-container pointer-events-none">
+      <div className="toast-container" aria-live="polite">
         {toasts.map((t) => (
           <ToastItem key={t.id} toast={t} onDismiss={dismissToast} />
         ))}
@@ -55,42 +91,49 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 type ToastItemProps = { toast: Toast; onDismiss: (id: string) => void }
 
 function ToastItem({ toast, onDismiss }: ToastItemProps) {
-  const typeClass =
-    toast.type === 'success' ? 'toast--success' : toast.type === 'error' ? 'toast--error' : 'toast--info'
-  const icon =
-    toast.type === 'success' ? (
-      <svg className="toast-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-      </svg>
-    ) : toast.type === 'error' ? (
-      <svg className="toast-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-      </svg>
-    ) : (
-      <svg className="toast-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-      </svg>
-    )
+  const [visible, setVisible] = useState(false)
 
-  const exitingClass = toast.exiting ? 'toast--exit' : ''
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setVisible(true))
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  const typeClass =
+    toast.type === 'success'
+      ? 'toast--success'
+      : toast.type === 'error'
+        ? 'toast--error'
+        : 'toast--info'
+
+  const Icon =
+    toast.type === 'success'
+      ? CheckCircle2
+      : toast.type === 'error'
+        ? AlertCircle
+        : Info
 
   return (
     <div
-      className={`toast ${typeClass} ${exitingClass}`}
-      role="alert"
-      aria-live="polite"
+      className={`toast ${typeClass}`}
+      data-visible={visible && !toast.exiting}
+      data-exiting={Boolean(toast.exiting)}
+      role={toast.type === 'error' ? 'alert' : 'status'}
     >
-      {icon}
+      <Icon className="toast-icon" size={18} aria-hidden="true" />
       <span className="toast-message">{toast.message}</span>
-      <div className="toast-progress" />
       <button
         type="button"
         className="toast-close"
-        aria-label="Dismiss"
+        aria-label="Dismiss notification"
         onClick={() => onDismiss(toast.id)}
       >
-        ✕
+        <X size={15} aria-hidden="true" />
       </button>
+      <div
+        className="toast-progress"
+        style={{ animationDuration: `${toast.duration}ms` }}
+        aria-hidden="true"
+      />
     </div>
   )
 }

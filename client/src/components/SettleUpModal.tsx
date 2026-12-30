@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { X } from 'lucide-react'
 import {
   formatPaise,
@@ -40,9 +41,9 @@ const METHOD_OPTIONS: { value: SettlementMethod; label: string }[] = [
   { value: 'OTHER', label: 'Other' },
 ]
 
-const RADIO_ACTIVE = 'border-[#d7ef91] bg-[#d7ef91] text-[#20231d]'
+const RADIO_ACTIVE = 'border-[#1d201b] bg-[#1d201b] text-[#d7ef91]'
 const RADIO_IDLE =
-  'border-[#d9d9d1] bg-[#fffefa] text-[#4c5145] hover:bg-[#f8f7f1] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#59604f]'
+  'border-[#d9d9d1] bg-[#fffefa] text-[#4c5145] hover:bg-[#f8f7f1] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#526832]'
 
 export function SettleUpModal({
   me,
@@ -67,6 +68,7 @@ export function SettleUpModal({
   const [amountError, setAmountError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const dialogRef = useRef<HTMLDivElement>(null)
+  const reduceMotion = useReducedMotion()
 
   const busy = submitting
 
@@ -97,6 +99,7 @@ export function SettleUpModal({
   const parsedAmount = parseRupeesToPaise(amount)
   const previewAmount =
     parsedAmount !== null && parsedAmount <= absNet ? parsedAmount : null
+  const remainingPaise = previewAmount !== null ? absNet - previewAmount : null
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -138,24 +141,44 @@ export function SettleUpModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-stretch justify-center sm:items-center sm:p-4">
-      <div
-        className="absolute inset-0 bg-[#1d201b]/45"
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: reduceMotion ? 0.12 : 0.22, ease: 'easeOut' }}
+        className="absolute inset-0 bg-[#1d201b]/50"
         aria-hidden="true"
         onClick={() => {
           if (!busy) onClose()
         }}
       />
-      <div
+      <motion.div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="settle-up-title"
         aria-describedby="settle-up-outstanding"
         tabIndex={-1}
-        className="relative z-10 flex h-[100dvh] w-full max-w-xl flex-col overflow-hidden bg-[#f3f2eb] outline-none sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-[1.75rem] sm:border sm:border-[#e5e3db] sm:shadow-card"
+        initial={
+          reduceMotion
+            ? { opacity: 0 }
+            : { opacity: 0, y: 24, scale: 0.98 }
+        }
+        animate={
+          reduceMotion
+            ? { opacity: 1 }
+            : { opacity: 1, y: 0, scale: 1 }
+        }
+        transition={{
+          duration: reduceMotion ? 0.12 : 0.28,
+          ease: [0.32, 0.72, 0, 1],
+        }}
+        className="relative z-10 flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-[1.75rem] bg-[#fffefa] outline-none sm:max-h-[calc(100dvh-2rem)] sm:rounded-[1.75rem] sm:border sm:border-[#e5e3db] sm:shadow-card"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[#e9e7df] px-4 pb-2.5 pt-[calc(0.5rem+env(safe-area-inset-top))] sm:border-b-0 sm:px-6 sm:pb-4 sm:pt-6">
+        <div className="flex shrink-0 justify-center pt-3 pb-1 sm:hidden" aria-hidden="true">
+          <span className="h-1.5 w-11 rounded-full bg-[#d9d9d1]" />
+        </div>
+        <div className="flex items-start justify-between gap-3 border-b border-[#e9e7df] px-5 pb-3 pt-2 sm:border-b-0 sm:px-6 sm:pb-4 sm:pt-6">
           <div className="min-w-0">
             <p className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-[#73766d]">
               Settle up
@@ -202,6 +225,13 @@ export function SettleUpModal({
               error={amountError}
               tone="warm"
             />
+            {remainingPaise !== null && !amountError && (
+              <p className="mt-2 inline-flex items-center rounded-lg bg-[#edf6da] px-2.5 py-1 text-xs font-semibold text-[#405424] tabular-nums">
+                {remainingPaise === 0
+                  ? 'Clears balance completely'
+                  : `${formatPaise(remainingPaise)} left after this`}
+              </p>
+            )}
 
             <fieldset className="mt-3 sm:mt-4">
               <legend className="text-xs font-semibold text-[#4c5145]">
@@ -294,7 +324,7 @@ export function SettleUpModal({
             </p>
           </div>
 
-          <div className="border-t border-[#e9e7df] bg-[#f3f2eb] px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-5 sm:pt-4">
+          <div className="border-t border-[#e9e7df] bg-[#f8f7f1] px-5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-5 sm:pt-4">
             {error && (
               <p
                 className="mb-3 rounded-xl bg-[#8e4236]/10 px-3 py-2 text-sm leading-5 text-[#8e4236]"
@@ -303,11 +333,11 @@ export function SettleUpModal({
                 {error}
               </p>
             )}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-[#526832] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#405424] active:scale-[.98] disabled:opacity-50"
+                className="inline-flex min-h-12 flex-1 items-center justify-center rounded-xl bg-[#1d201b] px-4 py-3 text-sm font-bold text-[#d7ef91] transition hover:bg-[#2b2f28] active:scale-[0.97] disabled:opacity-50"
               >
                 {submitting
                   ? 'Recording…'
@@ -319,14 +349,14 @@ export function SettleUpModal({
                 type="button"
                 onClick={onClose}
                 disabled={busy}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-2.5 text-sm font-semibold text-[#4c5145] transition hover:bg-[#f8f7f1] active:scale-[.98] disabled:opacity-50"
+                className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl border border-[#d9d9d1] bg-[#fffefa] px-4 py-3 text-sm font-semibold text-[#4c5145] transition hover:bg-[#f1f0e9] active:scale-[0.97] disabled:opacity-50"
               >
                 Cancel
               </button>
             </div>
           </div>
         </form>
-      </div>
+      </motion.div>
     </div>
   )
 }

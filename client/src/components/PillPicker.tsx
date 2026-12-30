@@ -17,22 +17,22 @@ export function PillPicker<T extends string>({
 }: Props<T>) {
   const warm = tone === 'warm'
   return (
-    <fieldset>
-      <legend className={`text-xs font-normal ${warm ? 'text-[#73766d]' : 'text-neutral-600'}`}>
+    <fieldset className="mt-4">
+      <legend className={`text-xs font-semibold ${warm ? 'text-[#4c5145]' : 'text-neutral-600'}`}>
         {legend}
       </legend>
-      <div className="mt-1.5 flex flex-wrap gap-2">
+      <div className="mt-2 flex flex-wrap gap-2">
         {options.map((opt) => (
           <label
             key={opt.value}
-            className={`cursor-pointer rounded-full px-3 py-1.5 text-sm font-semibold transition ${
+            className={`inline-flex min-h-11 cursor-pointer select-none items-center justify-center rounded-xl border px-3.5 py-2 text-sm font-semibold active:scale-[0.97] transition ${
               value === opt.value
                 ? warm
-                  ? 'bg-[#d7ef91] text-[#20231d]'
-                  : 'bg-indigo-600 text-white'
+                  ? 'border-[#1d201b] bg-[#1d201b] text-[#d7ef91]'
+                  : 'border-indigo-600 bg-indigo-600 text-white'
                 : warm
-                  ? 'border border-[#d9d9d1] bg-[#fffefa] text-[#4c5145] hover:bg-[#f8f7f1] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#59604f]'
-                  : 'border border-neutral-300 bg-[#fffefa] text-neutral-700 hover:bg-neutral-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-600'
+                  ? 'border-[#d9d9d1] bg-[#fffefa] text-[#4c5145] hover:bg-[#f8f7f1] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#526832]'
+                  : 'border-neutral-300 bg-[#fffefa] text-neutral-700 hover:bg-neutral-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-600'
             }`}
           >
             <input

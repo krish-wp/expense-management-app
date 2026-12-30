@@ -68,8 +68,8 @@ export function PendingSettlement({
               </>
             )}
           </p>
-          <p className="mt-1 truncate text-xs text-[#85877e]">{detail}</p>
-          <p className="mt-1 text-xs text-[#85877e] tabular-nums">
+          <p className="mt-1 truncate text-xs text-[#73766d]">{detail}</p>
+          <p className="mt-1 text-xs text-[#73766d] tabular-nums">
             {new Date(s.createdAt).toLocaleString('en-IN', {
               day: 'numeric',
               month: 'short',

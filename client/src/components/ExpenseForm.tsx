@@ -27,6 +27,7 @@ type Props = {
   tone?: 'warm' | 'plain'
   autoFocus?: boolean
   onPreviewChange?: (preview: SplitPreview | null) => void
+  onBusyChange?: (busy: boolean) => void
 }
 
 type FormHandle = {
@@ -119,7 +120,7 @@ const splitOptions: { value: SplitMode; label: string }[] = [
 ]
 
 const ExpenseForm = forwardRef<FormHandle, Props>(
-  ({ me, friend, expense, onSubmit, onCancel, tone, autoFocus, onPreviewChange }, ref) => {
+  ({ me, friend, expense, onSubmit, onCancel, tone, autoFocus, onPreviewChange, onBusyChange }, ref) => {
     const warm = tone === 'warm'
     const plain = tone === 'plain'
     const initial = expense
@@ -213,6 +214,7 @@ const ExpenseForm = forwardRef<FormHandle, Props>(
       }
 
       setBusy(true)
+      onBusyChange?.(true)
       try {
         await onSubmit({
           title: title.trim(),
@@ -232,6 +234,7 @@ const ExpenseForm = forwardRef<FormHandle, Props>(
         setError(err instanceof Error ? err.message : 'Failed to save expense')
       } finally {
         setBusy(false)
+        onBusyChange?.(false)
       }
     }
 
@@ -280,11 +283,11 @@ const ExpenseForm = forwardRef<FormHandle, Props>(
                 setFieldErrors((current) => ({ ...current, title: undefined }))
                 setError(null)
               }}
-              className={`w-full rounded-lg border bg-[#fffefa] px-3 py-2.5 text-sm placeholder:text-neutral-400 ${
+              className={`mt-1 w-full rounded-xl border bg-[#fffefa] px-3 py-2.5 text-base sm:text-sm placeholder:text-neutral-400 ${
                 fieldErrors.title
-                  ? 'border-red-500 focus:ring-red-500 focus:ring-1'
-                  : warm
-                    ? 'border-[#d9d9d1] focus:border-[#59604f] focus:ring-2 focus:ring-[#59604f]/10'
+                  ? 'border-[#8e4236] focus:border-[#8e4236] focus:ring-2 focus:ring-[#8e4236]/15'
+                  : warm || plain
+                    ? 'border-[#d9d9d1] focus:border-[#20231d] focus:ring-2 focus:ring-[#20231d]/10'
                     : 'border-neutral-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
               }`}
             />
@@ -311,7 +314,7 @@ const ExpenseForm = forwardRef<FormHandle, Props>(
                 setError(null)
               }}
               error={fieldErrors.amount}
-              tone={warm ? 'warm' : undefined}
+              tone={warm || plain ? 'warm' : undefined}
             />
           </div>
         </div>
@@ -321,7 +324,7 @@ const ExpenseForm = forwardRef<FormHandle, Props>(
           options={splitOptions}
           value={split}
           onChange={setSplit}
-          tone={warm ? 'warm' : undefined}
+          tone={warm || plain ? 'warm' : undefined}
         />
 
         {split === 'CUSTOM' && (
@@ -337,9 +340,9 @@ const ExpenseForm = forwardRef<FormHandle, Props>(
                 setError(null)
               }}
               error={fieldErrors.friendShare}
-              tone={warm ? 'warm' : undefined}
+              tone={warm || plain ? 'warm' : undefined}
             />
-            <p className={`mt-1.5 text-xs ${warm ? 'text-[#73766d]' : 'text-neutral-500'}`}>
+            <p className={`mt-1.5 text-xs ${warm || plain ? 'text-[#73766d]' : 'text-neutral-500'}`}>
               The rest is yours. Friend owes you their share if you paid.
             </p>
           </div>
@@ -350,12 +353,12 @@ const ExpenseForm = forwardRef<FormHandle, Props>(
           options={modeOptions}
           value={mode}
           onChange={setMode}
-          tone={warm ? 'warm' : undefined}
+          tone={warm || plain ? 'warm' : undefined}
         />
 
         {error && (
           <p
-            className={`mt-2 text-sm ${warm ? 'text-[#8e4236]' : 'text-red-700'}`}
+            className="mt-3 rounded-xl bg-[#8e4236]/10 px-3 py-2 text-sm text-[#8e4236]"
             role="alert"
           >
             {error}

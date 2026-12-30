@@ -41,6 +41,7 @@ export function Avatar({
   const palette = palettes[hash(name) % palettes.length]
   return (
     <span
+      role="img"
       aria-label={ariaLabel ?? name}
       className={`flex shrink-0 items-center justify-center rounded-full font-semibold select-none ${sizes[size]} ${palette} ${className}`}
     >

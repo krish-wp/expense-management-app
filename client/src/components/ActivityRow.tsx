@@ -47,7 +47,7 @@ export function ExpenseRow({ item, me, friend }: ExpenseRowProps) {
         <p className="mt-0.5 truncate text-xs text-[#73766d]">
           {e.addedBy.id === me.id ? 'You' : e.addedBy.name} added · paid by {payer} · {splitNote}
         </p>
-        <p className="mt-1 text-xs text-[#85877e] tabular-nums">
+        <p className="mt-1 text-xs text-[#73766d] tabular-nums">
           {shortDateTime(item.at)}
         </p>
       </div>
@@ -113,8 +113,8 @@ export function SettlementDisplay({
             {payerName} paid {payeeName}
             {!warm && ` ${formatPaise(s.amountPaise)}`}
           </p>
-          <p className="mt-0.5 truncate text-xs text-[#85877e]">{detail}</p>
-          <p className={`${warm ? 'mt-1 text-xs text-[#85877e]' : 'mt-0.5 text-xs text-neutral-500'} tabular-nums`}>
+          <p className="mt-0.5 truncate text-xs text-[#73766d]">{detail}</p>
+          <p className={`${warm ? 'mt-1 text-xs text-[#73766d]' : 'mt-0.5 text-xs text-neutral-500'} tabular-nums`}>
             {shortDateTime(item.at)}
           </p>
         </div>

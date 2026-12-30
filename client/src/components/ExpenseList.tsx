@@ -137,7 +137,7 @@ export function ExpenseList({
             <li key={`e-${e.id}`}>
               <Link
                 to={`/expenses/${e.id}`}
-                className="group flex items-center gap-3 px-4 py-4 transition-colors hover:bg-[#f8f7f1] sm:px-5"
+                className="group flex items-center gap-3 px-4 py-4 transition-colors hover:bg-[#f8f7f1] active:bg-[#f1f0e9] sm:px-5"
               >
                 <Avatar
                   name={e.paidBy.name}
@@ -149,21 +149,21 @@ export function ExpenseList({
                   <p className="mt-0.5 truncate text-xs text-[#73766d] tabular-nums">
                     {formatPaise(e.amountPaise)} · {splitLabel(e, me, friend)}
                   </p>
-                  <p className="mt-0.5 truncate text-xs text-[#85877e]">
+                  <p className="mt-0.5 truncate text-xs text-[#73766d]">
                     Added by{' '}
                     {e.addedBy.id === me.id ? 'you' : e.addedBy.name} ·{' '}
                     {shortDate(e.createdAt)}
                   </p>
                 </div>
                 <div
-                  className={`shrink-0 flex items-center gap-1.5 text-right ${c.color}`}
+                  className={`shrink-0 flex flex-col items-end gap-1 text-right sm:flex-row sm:items-center sm:gap-1.5 ${c.color}`}
                 >
                   <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ${c.bg}`}
+                    className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ${c.bg}`}
                   >
                     {c.label}
                   </span>
-                  <p className="text-sm font-bold tabular-nums leading-none">
+                  <p className="whitespace-nowrap text-sm font-bold tabular-nums leading-none">
                     {formatPaise(c.amountPaise)}
                   </p>
                 </div>
